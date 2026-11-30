@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { IPC, type OverlayApi, type SettingsApi } from '../shared/ipc'
+import { IPC, type OverlayApi, type PanelApi, type SettingsApi } from '../shared/ipc'
 
 const on =
   <T>(channel: string) =>
@@ -14,20 +14,28 @@ const api: OverlayApi = {
   onBuddyState: on(IPC.buddyState),
   onBubble: on(IPC.bubble),
   onPoint: on(IPC.point),
+  onAnnotate: on(IPC.annotate),
   onMic: on(IPC.mic),
   sendMicResult: (r) => ipcRenderer.send(IPC.micResult, r),
-  onPlay: on(IPC.play),
+  onClip: on(IPC.playClip),
   onStopAudio: (cb) => {
     ipcRenderer.on(IPC.stopAudio, () => cb())
   },
-  sendPlayEnded: (error) => ipcRenderer.send(IPC.playEnded, error),
+  sendClipEvent: (e) => ipcRenderer.send(IPC.clipEvent, e),
   onConfig: on(IPC.overlayConfig)
 }
 
 // One preload for both windows (sandboxed preloads can't load shared chunks). Each page only
 // gets its own API; the main process also checks which window a settings request came from.
 const page = (globalThis as unknown as { location: { pathname: string } }).location.pathname
-if (page.endsWith('settings.html')) {
+if (page.endsWith('panel.html')) {
+  const panelApi: PanelApi = {
+    onInit: on(IPC.panelInit),
+    ask: (text) => ipcRenderer.send(IPC.panelAsk, text),
+    close: () => ipcRenderer.send(IPC.panelClose)
+  }
+  contextBridge.exposeInMainWorld('openrobinPanel', panelApi)
+} else if (page.endsWith('settings.html')) {
   const settingsApi: SettingsApi = {
     get: () => ipcRenderer.invoke(IPC.settingsGet),
     save: (s) => ipcRenderer.invoke(IPC.settingsSave, s),

@@ -1,0 +1,105 @@
+:root {
+  --accent: #f26b3a;
+  --pill: #2a2f3a;
+  --night: rgb(16 18 23 / 92%);
+  --font: Inter, system-ui, 'Segoe UI', sans-serif;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  font-family: var(--font);
+  color: #eceef3;
+}
+
+/* The typed question: a dark pill with an orange send button. */
+.ask {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 48px;
+  margin: 8px 0;
+  padding: 6px 6px 6px 16px;
+  border-radius: 999px;
+  background: var(--night);
+  border: 1px solid #3a3f4b;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 35%);
+}
+.ask[hidden],
+.pills[hidden] {
+  display: none;
+}
+.ask input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #fff;
+  font: 14px var(--font);
+}
+.ask input::placeholder {
+  color: #a3a9b7;
+}
+.ask button {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 16px;
+  background: var(--accent);
+  color: #1a1206;
+  font: 600 13px var(--font);
+  cursor: pointer;
+}
+.ask button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Follow-up suggestions: one dark pill each. */
+.pills {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 6px 0;
+}
+.pill {
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid #3a3f4b;
+  border-radius: 999px;
+  padding: 7px 14px;
+  background: var(--night);
+  color: #fff;
+  font: 13px var(--font);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgb(0 0 0 / 30%);
+  animation: rise 220ms ease both;
+}
+.pill:nth-child(2) {
+  animation-delay: 60ms;
+}
+.pill:nth-child(3) {
+  animation-delay: 120ms;
+}
+.pill:hover,
+.pill:focus-visible {
+  border-color: var(--accent);
+  outline: 0;
+  background: var(--pill);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

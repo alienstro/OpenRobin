@@ -1,7 +1,7 @@
 import { Menu, Tray, app, nativeImage } from 'electron'
 import { join } from 'node:path'
 import { getApiKey } from './keystore'
-import { newConversation, stopAll } from './loop'
+import { newConversation, openTyped, stopAll } from './loop'
 import { openSettings } from './settings-window'
 
 let tray: Tray | null = null
@@ -14,6 +14,7 @@ function buildMenu(): Menu {
       label: getApiKey() ? `OpenRobin: ${activity}` : 'OpenRobin: needs an API key',
       enabled: false
     },
+    { label: 'Type a question…', click: () => openTyped() },
     { label: 'Stop', enabled: busy, click: () => stopAll() },
     { label: 'New conversation', click: () => newConversation() },
     { type: 'separator' },

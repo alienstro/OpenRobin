@@ -233,34 +233,67 @@ body.pointing.mirror .p-pointing {
   stroke-dasharray: 2 9;
   stroke-linecap: round;
 }
-.target {
+
+/* ---- annotations: ring, highlight box, arrow, line ---- */
+.ann-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.ann-layer .ann {
+  opacity: 1;
+  transition: opacity 500ms ease;
+  animation: ann-in 260ms ease-out both;
+}
+.ann-layer .ann.out {
+  opacity: 0;
+}
+.ann-layer .halo {
+  fill: none;
+  stroke: rgb(255 255 255 / 70%);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.ann-layer .main {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.ann-layer .box.main {
+  fill: rgb(242 107 58 / 14%);
+}
+.ann-layer .ann-arrow .main,
+.ann-layer .ann-line .main {
+  stroke-width: 4;
+}
+.ann-layer .ann-ring circle {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes ann-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+.ann-layer .ann-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.ann-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ann-label {
   position: absolute;
   left: 0;
   top: 0;
-  width: 56px;
-  height: 56px;
-  margin: -28px 0 0 -28px;
-  border-radius: 50%;
-  border: 3px solid var(--accent);
-  box-sizing: border-box;
-  box-shadow: 0 0 0 2px rgb(255 255 255 / 70%);
-  opacity: 0;
-  transform: scale(0.6);
-  transition:
-    opacity 250ms ease,
-    transform 250ms ease;
-  pointer-events: none;
-}
-.target.show {
-  opacity: 1;
-  transform: scale(1);
-}
-.target span {
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  transform: translateX(-50%);
-  margin-top: 8px;
+  max-width: 260px;
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--accent);
@@ -268,8 +301,20 @@ body.pointing.mirror .p-pointing {
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
+  transition: opacity 500ms ease;
+  will-change: transform;
 }
-.target span:empty {
+.ann-label.out {
+  opacity: 0;
+}
+
+/* The pointer is on another display: this overlay shows no robin. */
+body.away .buddy,
+body.away .bubble,
+body.away .trail {
+  visibility: hidden;
+}
+body:not(.primary) .hint {
   display: none;
 }
 

@@ -4,7 +4,7 @@
  * The API key is only ever put in the Authorization header; it is never logged.
  */
 import { AppError, apiMessage, bodyCode, kindForStatus, type Stage } from '../shared/errors'
-import { REPLY_SCHEMA } from '../shared/pointing'
+import { parseChatChunk, readSse } from '../shared/sse'
 
 export const DEFAULT_BASE_URL = 'https://openrouter.ai/api/v1'
 
@@ -83,38 +83,52 @@ export class OpenRouterClient {
   }
 
   /**
-   * POST /chat/completions. With `schema` set, asks for strict structured output; callers
-   * should still parse tolerantly (see parseReply). Returns the assistant text.
+   * POST /chat/completions with `stream: true`. Yields the text of the reply as it arrives.
+   * The timeout counts the time without new data, not the time of the whole reply.
    */
-  async chat(
+  async *chatStream(
     model: string,
     messages: ChatMessage[],
-    opts: { schema?: boolean; maxTokens?: number; signal?: AbortSignal } = {}
-  ): Promise<string> {
-    const payload: Record<string, unknown> = {
-      model,
-      messages,
-      max_tokens: opts.maxTokens ?? 700,
-      stream: false
-    }
-    if (opts.schema) {
-      payload['response_format'] = {
-        type: 'json_schema',
-        json_schema: { name: 'buddy_reply', strict: true, schema: REPLY_SCHEMA }
+    opts: { maxTokens?: number; signal?: AbortSignal } = {}
+  ): AsyncGenerator<string> {
+    const guard = new IdleGuard(this.timeoutMs)
+    try {
+      const res = await this.send(
+        'chat',
+        'POST',
+        '/chat/completions',
+        { model, messages, max_tokens: opts.maxTokens ?? 700, stream: true },
+        opts.signal,
+        undefined,
+        guard
+      )
+      if (!res.body) throw new AppError('server', 'The model sent no data.', 'chat')
+      let any = false
+      const source = (async function* (): AsyncGenerator<Uint8Array> {
+        for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
+          guard.touch()
+          yield chunk
+        }
+      })()
+      try {
+        for await (const payload of readSse(source)) {
+          const delta = parseChatChunk(payload)
+          if (!delta) continue
+          if ('error' in delta) {
+            throw this.fromBody('chat', delta.error.code, { error: delta.error })
+          }
+          any = true
+          yield delta.text
+        }
+      } catch (e) {
+        if (e instanceof AppError || opts.signal?.aborted) throw e
+        if (guard.timedOut) throw new AppError('timeout', 'Timed out', 'chat')
+        throw new AppError('network', (e as Error).message, 'chat')
       }
+      if (!any) throw new AppError('server', 'The model returned an empty answer.', 'chat')
+    } finally {
+      guard.stop()
     }
-    const res = await this.send('chat', 'POST', '/chat/completions', payload, opts.signal)
-    const body = (await res.json().catch(() => ({}))) as ChatBody
-    // Errors can also arrive inside a 200 response.
-    const err = body.error ?? body.choices?.[0]?.error
-    if (err)
-      throw this.fromBody('chat', typeof err.code === 'number' ? err.code : 500, { error: err })
-    const content = body.choices?.[0]?.message?.content
-    const text = Array.isArray(content)
-      ? content.map((p) => (typeof p?.text === 'string' ? p.text : '')).join('')
-      : (content ?? '')
-    if (!text.trim()) throw new AppError('server', 'The model returned an empty answer.', 'chat')
-    return text
   }
 
   /** POST /audio/speech. Returns mp3 bytes. */
@@ -150,11 +164,12 @@ export class OpenRouterClient {
     path: string,
     json: unknown,
     signal?: AbortSignal,
-    keyOverride?: string
+    keyOverride?: string,
+    guard?: IdleGuard
   ): Promise<Response> {
     const key = keyOverride ?? this.opts.getKey()
     if (!key) throw new AppError('no-key', 'No API key', stage)
-    const timeout = AbortSignal.timeout(this.timeoutMs)
+    const timeout = guard ? guard.signal : AbortSignal.timeout(this.timeoutMs)
     const combined = signal ? AbortSignal.any([signal, timeout]) : timeout
     let res: Response
     try {
@@ -181,10 +196,29 @@ export class OpenRouterClient {
   }
 }
 
-interface ChatBody {
-  error?: { code?: number; message?: string }
-  choices?: Array<{
-    message?: { content?: string | Array<{ text?: string }> | null }
-    error?: { code?: number; message?: string }
-  }>
+/** A timeout that restarts on each `touch()`. It aborts when no data arrives for `ms`. */
+class IdleGuard {
+  private readonly ctl = new AbortController()
+  private timer: ReturnType<typeof setTimeout> | undefined
+  timedOut = false
+
+  constructor(private readonly ms: number) {
+    this.touch()
+  }
+
+  get signal(): AbortSignal {
+    return this.ctl.signal
+  }
+
+  touch(): void {
+    clearTimeout(this.timer)
+    this.timer = setTimeout(() => {
+      this.timedOut = true
+      this.ctl.abort()
+    }, this.ms)
+  }
+
+  stop(): void {
+    clearTimeout(this.timer)
+  }
 }

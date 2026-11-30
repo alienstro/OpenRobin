@@ -1,30 +1,30 @@
-import { desktopCapturer, nativeImage, screen } from 'electron'
+import { desktopCapturer, nativeImage, screen, type Display, type NativeImage } from 'electron'
 import { execFile } from 'node:child_process'
-import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { log } from './log'
-import { fitSize, primaryCropRect, type Size } from '../shared/pointing'
+import type { ScreenShot } from '../shared/annotations'
+import { displayCropRect, fitSize, orderDisplays, type Point, type Size } from '../shared/pointing'
 
 const run = promisify(execFile)
 
-export interface Capture {
-  path: string
-  method: 'spectacle' | 'desktopCapturer'
-  width: number
-  height: number
-}
+/** The model gets at most this many screens. Each image costs tokens. */
+const MAX_SCREENS = 4
+/** Longest side of one image that we send to the model. */
+const MAX_EDGE = 1568
 
-/** Native screen size in physical px (what the screenshot should be). */
-function physicalSize(): { width: number; height: number } {
-  const d = screen.getPrimaryDisplay()
+type Method = 'spectacle' | 'desktopCapturer'
+
+/** Native size of a display in physical px. */
+function physicalSize(d: Display): Size {
   return {
     width: Math.round(d.size.width * d.scaleFactor),
     height: Math.round(d.size.height * d.scaleFactor)
   }
 }
 
-/** KDE: Spectacle's CLI uses KWin's privileged ScreenShot2 interface, so no prompt, ever. */
+/** KDE: the Spectacle CLI uses the KWin ScreenShot2 interface, so it never shows a prompt. */
 async function viaSpectacle(file: string): Promise<void> {
   await run('spectacle', ['--background', '--nonotify', '--fullscreen', '--output', file], {
     timeout: 10000
@@ -32,82 +32,89 @@ async function viaSpectacle(file: string): Promise<void> {
 }
 
 /**
- * Electron desktopCapturer. On Wayland this goes through the ScreenCast portal and shows a
- * picker/permission prompt each session (Chromium does not persist restore tokens).
+ * Electron desktopCapturer. On Wayland this uses the ScreenCast portal. The portal shows a
+ * picker each session, and the user can pick only some screens.
  */
-async function viaDesktopCapturer(file: string): Promise<void> {
-  const { width, height } = physicalSize()
-  const sources = await desktopCapturer.getSources({
-    types: ['screen'],
-    thumbnailSize: { width, height }
+async function viaDesktopCapturer(displays: Display[]): Promise<Map<number, NativeImage>> {
+  const big = displays
+    .map(physicalSize)
+    .reduce(
+      (m, s) => ({ width: Math.max(m.width, s.width), height: Math.max(m.height, s.height) }),
+      { width: 1, height: 1 }
+    )
+  const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: big })
+  const out = new Map<number, NativeImage>()
+  displays.forEach((d, i) => {
+    const src =
+      sources.find((s) => s.display_id === String(d.id)) ??
+      (sources.length === displays.length ? sources[i] : undefined)
+    if (src && !src.thumbnail.isEmpty()) out.set(d.id, src.thumbnail)
   })
-  const src = sources[0]
-  if (!src || src.thumbnail.isEmpty()) throw new Error('desktopCapturer returned no frame')
-  await writeFile(file, src.thumbnail.toPNG())
+  if (out.size === 0) throw new Error('desktopCapturer returned no frame')
+  return out
 }
 
-export async function captureScreen(dir: string): Promise<Capture> {
+async function grab(
+  dir: string,
+  displays: Display[]
+): Promise<{ images: Map<number, NativeImage>; method: Method }> {
   await mkdir(dir, { recursive: true })
-  const file = join(dir, `screen-${Date.now()}.png`)
   const kde =
     process.env['OPENROBIN_CAPTURE'] !== 'electron' &&
     (process.env['XDG_CURRENT_DESKTOP'] ?? '').includes('KDE')
   if (kde) {
+    const file = join(dir, `screen-${Date.now()}.png`)
     try {
       await viaSpectacle(file)
-      return { path: file, method: 'spectacle', ...physicalSize() }
+      const whole = nativeImage.createFromBuffer(await readFile(file))
+      if (whole.isEmpty()) throw new Error('capture produced an empty image')
+      const all = screen.getAllDisplays().map((d) => d.bounds)
+      const images = new Map<number, NativeImage>()
+      for (const d of displays) {
+        const crop = displayCropRect(whole.getSize(), d.bounds, all)
+        images.set(d.id, crop ? whole.crop(crop) : whole)
+      }
+      return { images, method: 'spectacle' }
     } catch (e) {
       log('capture', 'spectacle failed, falling back:', (e as Error).message)
+    } finally {
+      // Screenshots are private: delete the file unless the developer keeps it.
+      if (process.env['OPENROBIN_KEEP_CAPTURES'] !== '1') await rm(file, { force: true })
     }
   }
-  await viaDesktopCapturer(file)
-  return { path: file, method: 'desktopCapturer', ...physicalSize() }
+  return { images: await viaDesktopCapturer(displays), method: 'desktopCapturer' }
 }
 
-/** Longest side of the image we send to the model (Claude downsizes anything bigger anyway). */
-const MAX_EDGE = 1568
-
-export interface ModelShot {
-  /** data: URL of the JPEG sent to the model */
-  dataUrl: string
-  /** pixel size of that JPEG: the coordinate space the model answers in */
-  sent: Size
-  method: Capture['method']
-  /** real size of the capture before cropping/scaling */
-  captured: Size
+export interface ModelShots {
+  screens: ScreenShot[]
+  method: Method
   ms: number
 }
 
 /**
- * Capture the primary display and prepare it for the model: crop to the primary display if the
- * capture spans several monitors, downscale to a known size, encode as JPEG. The temp file is
- * deleted unless OPENROBIN_KEEP_CAPTURES=1 (screenshots are private).
+ * Capture every screen (up to MAX_SCREENS) and prepare each one for the model: scale it down
+ * and encode it as JPEG. The screen with the pointer is screen 1.
  */
-export async function captureForModel(dir: string): Promise<ModelShot> {
+export async function captureForModel(dir: string, pointer: Point | null): Promise<ModelShots> {
   const t0 = Date.now()
-  const cap = await captureScreen(dir)
-  try {
-    let img = nativeImage.createFromPath(cap.path)
-    if (img.isEmpty()) throw new Error('capture produced an empty image')
-    const captured = img.getSize()
-    const crop = primaryCropRect(
-      captured,
-      screen.getPrimaryDisplay().bounds,
-      screen.getAllDisplays().map((d) => d.bounds)
-    )
-    if (crop) img = img.crop({ x: crop.x, y: crop.y, width: crop.width, height: crop.height })
+  const all = screen.getAllDisplays()
+  const displays = orderDisplays(all, pointer, screen.getPrimaryDisplay()).slice(0, MAX_SCREENS)
+  const { images, method } = await grab(dir, displays)
+  const screens: ScreenShot[] = []
+  for (const d of displays) {
+    let img = images.get(d.id)
+    if (!img) continue
     const full = img.getSize()
     const sent = fitSize(full.width, full.height, MAX_EDGE)
     if (sent.width !== full.width) img = img.resize({ ...sent, quality: 'best' })
-    const jpeg = img.toJPEG(80)
-    return {
-      dataUrl: `data:image/jpeg;base64,${jpeg.toString('base64')}`,
+    screens.push({
+      index: screens.length + 1,
+      displayId: d.id,
+      dataUrl: `data:image/jpeg;base64,${img.toJPEG(80).toString('base64')}`,
       sent,
-      method: cap.method,
-      captured,
-      ms: Date.now() - t0
-    }
-  } finally {
-    if (process.env['OPENROBIN_KEEP_CAPTURES'] !== '1') await rm(cap.path, { force: true })
+      display: { width: d.bounds.width, height: d.bounds.height }
+    })
   }
+  if (screens.length === 0) throw new Error('capture produced no image')
+  return { screens, method, ms: Date.now() - t0 }
 }

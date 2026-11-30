@@ -5,6 +5,8 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { log } from './log'
 import { getBus, type DBusIface } from './dbus-types'
+import { displayAt } from '../shared/pointing'
+import type { BuddyMove } from '../shared/ipc'
 
 const SCRIPT_NAME = 'openrobin-kwin'
 
@@ -18,6 +20,24 @@ export interface CursorSource {
   stop(): Promise<void>
 }
 
+/** Where the KWin script must put the question panel (Wayland clients cannot place themselves). */
+export interface PanelPlacement {
+  caption: string
+  /** Global logical px. */
+  x: number
+  y: number
+  width: number
+  height: number
+  /** Give the panel the keyboard focus. */
+  activate: boolean
+}
+
+let placement: PanelPlacement | null = null
+/** Ask the KWin script to place a panel window. Pass null to cancel. */
+export const setPanelPlacement = (p: PanelPlacement | null): void => {
+  placement = p
+}
+
 /** Tiny loopback server the KWin script reports to (KWin 6 QML scripts have no callDBus). */
 function listen(cb: (p: CursorPoint) => void): Promise<{ server: Server; port: number }> {
   return new Promise((resolve, reject) => {
@@ -26,6 +46,11 @@ function listen(cb: (p: CursorPoint) => void): Promise<{ server: Server; port: n
       const x = Number(u.searchParams.get('x'))
       const y = Number(u.searchParams.get('y'))
       if (u.pathname === '/cursor' && Number.isFinite(x) && Number.isFinite(y)) cb({ x, y })
+      if (u.pathname === '/place' && placement) {
+        res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(placement))
+        return
+      }
+      if (u.pathname === '/placed') placement = null
       res.writeHead(204).end()
     })
     server.once('error', reject)
@@ -97,14 +122,23 @@ export async function startKwinCursor(
   }
 }
 
-/** Convert global compositor coords to overlay-local coords for the primary display. */
-export function toOverlayLocal(p: CursorPoint): CursorPoint {
-  const b = screen.getPrimaryDisplay().bounds
-  return { x: p.x - b.x, y: p.y - b.y }
+let lastPointer: CursorPoint | null = null
+
+/** The last pointer position in global logical px, or null before the first report. */
+export const getLastPointer = (): CursorPoint | null => lastPointer
+
+/** Convert a global pointer position to a move of the robin on the display that holds it. */
+export function toBuddyMove(p: CursorPoint, source: BuddyMove['source']): BuddyMove | null {
+  lastPointer = p
+  const d = displayAt(
+    screen.getAllDisplays().map((x) => ({ bounds: x.bounds, id: x.id })),
+    p
+  )
+  return d ? { displayId: d.id, x: p.x - d.bounds.x, y: p.y - d.bounds.y, source } : null
 }
 
-/** Fallback when the pointer is unknowable: park in the bottom-right corner. */
+/** Fallback when the pointer is unknowable: park in the bottom-right corner (global px). */
 export function fixedCorner(): CursorPoint {
   const b = screen.getPrimaryDisplay().bounds
-  return { x: b.width - 260, y: b.height - 120 }
+  return { x: b.x + b.width - 260, y: b.y + b.height - 120 }
 }

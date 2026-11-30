@@ -91,36 +91,88 @@ function micErrorMessage(e: unknown): string {
   return `Couldn't open the microphone: ${(e as Error)?.message ?? e}`
 }
 
-/** Play mp3 bytes; resolves when finished. `stop()` ends it early. */
-export class Player {
+/**
+ * Plays a queue of clips one after the other with no gap. One AudioContext schedules each clip
+ * to start when the one before it ends. A clip without audio (the voice failed) waits for
+ * `silentMs`, so the caption and the tags keep their order.
+ */
+export class ClipPlayer {
   private ctx: AudioContext | null = null
-  private source: AudioBufferSourceNode | null = null
+  /** Context time when the last scheduled clip ends. */
+  private tail = 0
+  /** Decoding is async: this chain keeps the clips in order. */
+  private chain: Promise<void> = Promise.resolve()
+  private generation = 0
+  private timers = new Set<number>()
+  private sources = new Set<AudioBufferSourceNode>()
 
-  async play(mp3: Uint8Array): Promise<void> {
-    this.stop()
-    const ctx = new AudioContext()
-    this.ctx = ctx
-    const decoded = await ctx.decodeAudioData(
-      mp3.buffer.slice(mp3.byteOffset, mp3.byteOffset + mp3.byteLength) as ArrayBuffer
-    )
-    const source = ctx.createBufferSource()
-    source.buffer = decoded
-    source.connect(ctx.destination)
-    this.source = source
-    await new Promise<void>((resolve) => {
-      source.onended = (): void => resolve()
-      source.start()
+  constructor(
+    private readonly onEvent: (e: { id: number; type: 'started' | 'ended'; error?: string }) => void
+  ) {}
+
+  /** Open the audio output now, so the first clip has no start-up delay. */
+  warm(): void {
+    if (!this.ctx) this.ctx = new AudioContext()
+    void this.ctx.resume()
+  }
+
+  enqueue(id: number, mp3: Uint8Array | null, silentMs: number): void {
+    const gen = this.generation
+    this.chain = this.chain.then(async () => {
+      if (gen !== this.generation) return
+      const ctx = (this.ctx ??= new AudioContext())
+      let buffer: AudioBuffer | null = null
+      let error: string | undefined
+      if (mp3) {
+        try {
+          const copy = mp3.buffer.slice(mp3.byteOffset, mp3.byteOffset + mp3.byteLength)
+          buffer = await ctx.decodeAudioData(copy as ArrayBuffer)
+        } catch (e) {
+          error = `Couldn't play the voice: ${(e as Error).message}`
+        }
+        if (gen !== this.generation) return
+      }
+      const startAt = Math.max(ctx.currentTime + 0.03, this.tail)
+      const length = buffer ? buffer.duration : error ? 0 : silentMs / 1000
+      this.tail = startAt + length
+      if (buffer) {
+        const source = ctx.createBufferSource()
+        source.buffer = buffer
+        source.connect(ctx.destination)
+        source.start(startAt)
+        this.sources.add(source)
+      }
+      this.at(gen, startAt, () => this.onEvent({ id, type: 'started' }))
+      this.at(gen, startAt + length, () => this.onEvent({ id, type: 'ended', error }))
     })
   }
 
+  /** Run `fn` when the context clock reaches `time`. */
+  private at(gen: number, time: number, fn: () => void): void {
+    const ms = Math.max(0, (time - (this.ctx?.currentTime ?? 0)) * 1000)
+    const t = window.setTimeout(() => {
+      this.timers.delete(t)
+      if (gen === this.generation) fn()
+    }, ms)
+    this.timers.add(t)
+  }
+
+  /** Stop now and drop every queued clip. */
   stop(): void {
-    try {
-      this.source?.stop()
-    } catch {
-      /* already stopped */
+    this.generation++
+    this.timers.forEach((t) => window.clearTimeout(t))
+    this.timers.clear()
+    for (const s of this.sources) {
+      try {
+        s.stop()
+      } catch {
+        /* already stopped */
+      }
     }
+    this.sources.clear()
     void this.ctx?.close().catch(() => undefined)
-    this.source = null
     this.ctx = null
+    this.tail = 0
+    this.chain = Promise.resolve()
   }
 }

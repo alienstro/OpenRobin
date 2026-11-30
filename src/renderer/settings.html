@@ -68,6 +68,26 @@
         <label class="check"
           ><input id="captions" type="checkbox" /> Show captions while speaking</label
         >
+        <label class="check"
+          ><input id="suggestions" type="checkbox" /> Show follow-up questions after an
+          answer</label
+        >
+      </section>
+
+      <section class="card" aria-labelledby="h-type">
+        <h2 id="h-type">Typing</h2>
+        <label for="typed">Tap twice to type a question</label>
+        <select id="typed">
+          <option value="double-ctrl">Ctrl, twice</option>
+          <option value="double-alt">Alt, twice</option>
+          <option value="double-shift">Shift, twice</option>
+          <option value="off">Off</option>
+        </select>
+        <p id="typed-status" class="muted small"></p>
+        <p class="muted small">
+          On Wayland the system gives apps no global key events. There, use the shortcut
+          <kbd>Ctrl+Alt+A</kbd> (change it in System Settings › Shortcuts), or the tray menu.
+        </p>
       </section>
     </main>
     <footer class="foot">

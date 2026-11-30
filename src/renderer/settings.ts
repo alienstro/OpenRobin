@@ -282,7 +282,9 @@ $('save').addEventListener('click', async () => {
     ttsModel: combos.tts.value,
     ttsVoice: voiceSelect.value,
     followCursor: $<HTMLInputElement>('follow').checked,
-    showCaptions: $<HTMLInputElement>('captions').checked
+    showCaptions: $<HTMLInputElement>('captions').checked,
+    showSuggestions: $<HTMLInputElement>('suggestions').checked,
+    typedTrigger: $<HTMLSelectElement>('typed').value as Settings['typedTrigger']
   }
   await api.save(next)
   say(saveStatus, 'Saved.', 'ok')
@@ -296,6 +298,9 @@ async function init(): Promise<void> {
   $('hotkey-status').textContent = snap.hotkey.status
   $<HTMLInputElement>('follow').checked = s.followCursor
   $<HTMLInputElement>('captions').checked = s.showCaptions
+  $<HTMLInputElement>('suggestions').checked = s.showSuggestions
+  $<HTMLSelectElement>('typed').value = s.typedTrigger
+  $('typed-status').textContent = snap.typedStatus
   combos.chat.set(s.chatModel)
   combos.stt.set(s.sttModel)
   combos.tts.set(s.ttsModel)

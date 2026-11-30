@@ -10,7 +10,14 @@ export interface Settings {
   ttsVoice: string
   followCursor: boolean
   showCaptions: boolean
+  /** Show follow-up questions as pills after an answer. */
+  showSuggestions: boolean
+  /** Key that you tap twice to type a question. */
+  typedTrigger: TypedTrigger
 }
+
+export const TYPED_TRIGGERS = ['double-ctrl', 'double-alt', 'double-shift', 'off'] as const
+export type TypedTrigger = (typeof TYPED_TRIGGERS)[number]
 
 export const DEFAULT_SETTINGS: Settings = {
   chatModel: 'anthropic/claude-sonnet-5.5',
@@ -18,7 +25,9 @@ export const DEFAULT_SETTINGS: Settings = {
   ttsModel: 'hexgrad/kokoro-82m',
   ttsVoice: 'af_heart',
   followCursor: true,
-  showCaptions: true
+  showCaptions: true,
+  showSuggestions: true,
+  typedTrigger: 'double-ctrl'
 }
 
 /** Merge untrusted stored JSON over the defaults, keeping only known keys of the right type. */
@@ -30,8 +39,10 @@ export function normalizeSettings(raw: unknown): Settings {
     const v = o[k]
     if (typeof v === 'string' && v.trim()) out[k] = v.trim()
   }
-  for (const k of ['followCursor', 'showCaptions'] as const) {
+  for (const k of ['followCursor', 'showCaptions', 'showSuggestions'] as const) {
     if (typeof o[k] === 'boolean') out[k] = o[k]
   }
+  const trigger = TYPED_TRIGGERS.find((t) => t === o['typedTrigger'])
+  if (trigger) out.typedTrigger = trigger
   return out
 }

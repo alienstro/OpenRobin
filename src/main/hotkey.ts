@@ -7,11 +7,14 @@ export type PttSource = 'portal' | 'globalShortcut'
 export interface PttHandlers {
   onDown(source: PttSource): void
   onUp(source: PttSource): void
+  /** The user asked for the text box (portal shortcut). */
+  onAsk?(): void
 }
 
 const PORTAL = 'org.freedesktop.portal.Desktop'
 const PATH = '/org/freedesktop/portal/desktop'
 const SHORTCUT_ID = 'push-to-talk'
+const ASK_ID = 'ask-typed'
 
 /**
  * Wayland: xdg-desktop-portal GlobalShortcuts. Gives Activated (key down) and Deactivated (key up).
@@ -19,7 +22,8 @@ const SHORTCUT_ID = 'push-to-talk'
  */
 export async function startPortalHotkey(
   h: PttHandlers,
-  preferred = 'CTRL+ALT+space'
+  preferred = 'CTRL+ALT+space',
+  askPreferred = 'CTRL+ALT+a'
 ): Promise<void> {
   await registerAppId()
   const bus = getBus()
@@ -67,6 +71,13 @@ export async function startPortalHotkey(
           description: V('s', 'OpenRobin push-to-talk (hold)'),
           preferred_trigger: V('s', preferred)
         }
+      ],
+      [
+        ASK_ID,
+        {
+          description: V('s', 'OpenRobin: type a question'),
+          preferred_trigger: V('s', askPreferred)
+        }
       ]
     ],
     '',
@@ -85,6 +96,7 @@ export async function startPortalHotkey(
     'Activated',
     ((_s: string, id: string) => id === SHORTCUT_ID && h.onDown('portal')) as never
   )
+  gs.on('Activated', ((_s: string, id: string) => id === ASK_ID && h.onAsk?.()) as never)
   gs.on(
     'Deactivated',
     ((_s: string, id: string) => id === SHORTCUT_ID && h.onUp('portal')) as never

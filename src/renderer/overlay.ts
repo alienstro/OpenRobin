@@ -1,5 +1,18 @@
-import type { BubbleMessage, BuddyState, OverlayConfig, PointMessage } from '../shared/ipc'
-import { Player, Recorder } from './mic'
+import type {
+  AnnotationItem,
+  BubbleMessage,
+  BuddyState,
+  OverlayConfig,
+  PointMessage
+} from '../shared/ipc'
+import { ClipPlayer, Recorder } from './mic'
+import { Annotations } from './annotations'
+
+// One overlay window covers each display. The primary one also owns the mic and the voice.
+const query = new URLSearchParams(location.search)
+const myDisplay = Number(query.get('display'))
+const isPrimary = query.get('primary') === '1'
+document.body.classList.toggle('primary', isPrimary)
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T
 const buddy = $<HTMLDivElement>('buddy')
@@ -9,8 +22,10 @@ const bubble = $<HTMLDivElement>('bubble')
 const bars = Array.from(document.querySelectorAll<HTMLElement>('.bars i'))
 const trail = document.getElementById('trail') as unknown as SVGSVGElement
 const trailPath = document.getElementById('trail-path') as unknown as SVGPathElement
-const target = $<HTMLDivElement>('target')
-const targetLabel = $<HTMLSpanElement>('target-label')
+const annotations = new Annotations(
+  document.getElementById('ann') as unknown as SVGSVGElement,
+  $<HTMLDivElement>('ann-labels')
+)
 
 let config: OverlayConfig = {
   followCursor: true,
@@ -24,7 +39,9 @@ let pos = { x: 0, y: 0 }
 let pointing = false
 let bubbleTimer: number | undefined
 let dimTimer: number | undefined
-let pointTimers: number[] = []
+let returnTimer: number | undefined
+/** True while the pointer is on another display: this overlay hides the robin. */
+let away = false
 
 const BIRD = 56
 const BIRD_OFFSET = 24
@@ -46,7 +63,20 @@ function homePos(): { x: number; y: number } {
   return config.followCursor ? home : { x: window.innerWidth - 240, y: window.innerHeight - 140 }
 }
 
+function setAway(v: boolean): void {
+  away = v
+  document.body.classList.toggle('away', v)
+}
+
 window.openrobin.onBuddyMove((m) => {
+  // The robin lives on the display that holds the pointer. The fixed corner is on the primary.
+  setAway(
+    m.source === 'fixed-corner' || !config.followCursor ? !isPrimary : m.displayId !== myDisplay
+  )
+  if (away) {
+    if (pointing) endPointing()
+    return
+  }
   const moved = m.x !== home.x || m.y !== home.y
   home = { x: m.x, y: m.y }
   label.textContent = m.source === 'fixed-corner' ? 'fixed corner (cursor unknown)' : ''
@@ -82,34 +112,33 @@ window.openrobin.onConfig((c) => {
   if (!pointing && !c.followCursor) place(h.x, h.y)
 })
 
-// ---- microphone + audio ----
+// ---- microphone + audio (primary overlay only) ----
 
-const recorder = new Recorder((rms) => {
-  // Map RMS (speech is roughly 0.02-0.3) to 5 bars with a little per-bar variation.
-  const level = Math.min(1, rms * 6)
-  bars.forEach((b, i) => {
-    const k = 0.45 + 0.55 * Math.sin((i + 1) * 1.7 + performance.now() / 90) ** 2
-    b.style.height = `${3 + Math.round(11 * level * k)}px`
+let clipRun = 0
+const player = new ClipPlayer((e) => window.openrobin.sendClipEvent({ run: clipRun, ...e }))
+
+if (isPrimary) {
+  const recorder = new Recorder((rms) => {
+    // Map RMS (speech is roughly 0.02-0.3) to 5 bars with a little per-bar variation.
+    const level = Math.min(1, rms * 6)
+    bars.forEach((b, i) => {
+      const k = 0.45 + 0.55 * Math.sin((i + 1) * 1.7 + performance.now() / 90) ** 2
+      b.style.height = `${3 + Math.round(11 * level * k)}px`
+    })
   })
-})
-const player = new Player()
-
-window.openrobin.onMic(({ cmd }) => {
-  if (cmd === 'start') recorder.start()
-  else if (cmd === 'cancel') recorder.cancel()
-  else void recorder.stop().then((r) => window.openrobin.sendMicResult(r))
-})
-
-window.openrobin.onPlay((mp3) => {
-  player
-    .play(mp3)
-    .then(() => window.openrobin.sendPlayEnded())
-    .catch((e: Error) => window.openrobin.sendPlayEnded(e.message))
-})
-window.openrobin.onStopAudio(() => {
-  player.stop()
-  window.openrobin.sendPlayEnded()
-})
+  window.openrobin.onMic(({ cmd }) => {
+    if (cmd === 'start') {
+      player.warm()
+      recorder.start()
+    } else if (cmd === 'cancel') recorder.cancel()
+    else void recorder.stop().then((r) => window.openrobin.sendMicResult(r))
+  })
+  window.openrobin.onClip((c) => {
+    clipRun = c.run
+    player.enqueue(c.id, c.mp3, c.silentMs)
+  })
+  window.openrobin.onStopAudio(() => player.stop())
+}
 
 // ---- caption bubble ----
 
@@ -144,21 +173,13 @@ window.openrobin.onBubble((b: BubbleMessage | null) => {
   if (!b.sticky) bubbleTimer = window.setTimeout(hideBubble, b.ttlMs ?? 6000)
 })
 
-// ---- pointing: fly to the spot, ring it, fly back ----
+// ---- pointing: the robin flies to the spot and back. The ring is an annotation. ----
 
-const later = (fn: () => void, ms: number): void => {
-  pointTimers.push(window.setTimeout(fn, ms))
-}
-
-function clearPointing(): void {
-  pointTimers.forEach((t) => window.clearTimeout(t))
-  pointTimers = []
-  target.classList.remove('show')
-  trail.classList.remove('show')
-}
+const FLY_MS = 800
 
 function endPointing(): void {
-  clearPointing()
+  window.clearTimeout(returnTimer)
+  trail.classList.remove('show')
   buddy.classList.remove('flying')
   pointing = false
   document.body.classList.remove('pointing', 'mirror')
@@ -168,12 +189,12 @@ function endPointing(): void {
 
 window.openrobin.onPoint((p: PointMessage | null) => {
   if (!p) return endPointing()
-  clearPointing()
+  if (p.displayId !== myDisplay || away) return
+  window.clearTimeout(returnTimer)
   wake()
   pointing = true
   document.body.classList.add('pointing')
   document.body.classList.toggle('mirror', p.x + 8 > pos.x)
-  const FLY_MS = 800
   // Park the bird just below-right of the target so the beak points at the ring.
   const ax = Math.max(0, Math.min(p.x + 8, window.innerWidth - BIRD_OFFSET - BIRD - 8))
   const ay = Math.max(0, Math.min(p.y + 8, window.innerHeight - BIRD_OFFSET - BIRD - 8))
@@ -183,18 +204,20 @@ window.openrobin.onPoint((p: PointMessage | null) => {
   trail.classList.add('show')
   buddy.classList.add('flying')
   place(ax, ay)
-  target.style.transform = ''
-  target.style.left = `${p.x}px`
-  target.style.top = `${p.y}px`
-  targetLabel.textContent = p.label ?? ''
-  later(() => target.classList.add('show'), FLY_MS - 150)
-  later(() => trail.classList.remove('show'), FLY_MS + 300)
-  later(() => {
-    target.classList.remove('show')
+  window.setTimeout(() => trail.classList.remove('show'), FLY_MS + 300)
+  // A new POINT restarts this timer, so the robin stays until the last one is done.
+  returnTimer = window.setTimeout(() => {
     const h = homePos()
     place(h.x, h.y) // flies back (the .flying transition is still on)
-    later(endPointing, FLY_MS + 50)
+    returnTimer = window.setTimeout(endPointing, FLY_MS + 50)
   }, FLY_MS + p.holdMs)
+})
+
+// ---- annotations: rings, boxes, arrows and lines that fade out ----
+
+window.openrobin.onAnnotate((items: AnnotationItem[] | null) => {
+  if (!items) return annotations.clear()
+  for (const item of items) annotations.add(item)
 })
 
 wake()
