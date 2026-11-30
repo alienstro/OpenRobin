@@ -72,6 +72,10 @@
           ><input id="suggestions" type="checkbox" /> Show follow-up questions after an
           answer</label
         >
+        <label class="check"
+          ><input id="pin" type="checkbox" /> Keep rings and arrows on their target when I
+          scroll</label
+        >
       </section>
 
       <section class="card" aria-labelledby="h-type">
@@ -88,6 +92,45 @@
           On Wayland the system gives apps no global key events. There, use the shortcut
           <kbd>Ctrl+Alt+A</kbd> (change it in System Settings › Shortcuts), or the tray menu.
         </p>
+      </section>
+
+      <section class="card" aria-labelledby="h-memory">
+        <h2 id="h-memory">Memory</h2>
+        <label class="check"
+          ><input id="memory-on" type="checkbox" /> Remember my preferences and short notes of past
+          chats</label
+        >
+        <p class="muted small">
+          Text only: OpenRobin never keeps a screenshot. The notes stay on this computer<span
+            id="memory-dir"
+          ></span
+          >. Turn this off and OpenRobin neither reads nor writes them. Tell it "keep answers short"
+          and it notes that for you.
+        </p>
+        <label for="profile">Preferences (PROFILE.md)</label>
+        <textarea
+          id="profile"
+          rows="6"
+          spellcheck="false"
+          placeholder="- answer length: short"
+        ></textarea>
+        <div class="row">
+          <button id="profile-save" type="button" class="secondary">Save preferences</button>
+          <span id="profile-status" class="status" role="status"></span>
+        </div>
+        <h3 id="h-history">Past chats</h3>
+        <ul id="history" class="history" aria-labelledby="h-history"></ul>
+        <p id="history-empty" class="muted small" hidden>No notes yet.</p>
+        <div class="row">
+          <button id="memory-clear" type="button" class="secondary danger">Clear all memory</button>
+          <span id="memory-status" class="status" role="status"></span>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="h-tour">
+        <h2 id="h-tour">Welcome tour</h2>
+        <p class="muted small">Set up the key, the microphone and the shortcuts again.</p>
+        <button id="tour" type="button" class="secondary">Open the welcome tour</button>
       </section>
     </main>
     <footer class="foot">

@@ -277,6 +277,7 @@ $('save').addEventListener('click', async () => {
   say(saveStatus, 'Saving…')
   if (!(await persistTypedKey())) return say(saveStatus, 'Key not saved.', 'bad')
   const next: Settings = {
+    ...snap.settings,
     chatModel: combos.chat.value,
     sttModel: combos.stt.value,
     ttsModel: combos.tts.value,
@@ -284,6 +285,8 @@ $('save').addEventListener('click', async () => {
     followCursor: $<HTMLInputElement>('follow').checked,
     showCaptions: $<HTMLInputElement>('captions').checked,
     showSuggestions: $<HTMLInputElement>('suggestions').checked,
+    pinAnnotations: $<HTMLInputElement>('pin').checked,
+    memoryEnabled: $<HTMLInputElement>('memory-on').checked,
     typedTrigger: $<HTMLSelectElement>('typed').value as Settings['typedTrigger']
   }
   await api.save(next)
@@ -299,6 +302,8 @@ async function init(): Promise<void> {
   $<HTMLInputElement>('follow').checked = s.followCursor
   $<HTMLInputElement>('captions').checked = s.showCaptions
   $<HTMLInputElement>('suggestions').checked = s.showSuggestions
+  $<HTMLInputElement>('pin').checked = s.pinAnnotations
+  $<HTMLInputElement>('memory-on').checked = s.memoryEnabled
   $<HTMLSelectElement>('typed').value = s.typedTrigger
   $('typed-status').textContent = snap.typedStatus
   combos.chat.set(s.chatModel)
@@ -319,4 +324,57 @@ async function init(): Promise<void> {
   }
 }
 
+// ---- memory: view, edit and clear ----
+
+const profileBox = $<HTMLTextAreaElement>('profile')
+const historyList = $<HTMLUListElement>('history')
+
+function renderHistory(entries: { id: string; at: string; summary: string }[]): void {
+  $('history-empty').hidden = entries.length > 0
+  historyList.replaceChildren(
+    ...[...entries].reverse().map((e) => {
+      const li = document.createElement('li')
+      const when = document.createElement('span')
+      when.className = 'when'
+      when.textContent = e.at.slice(0, 10)
+      const what = document.createElement('span')
+      what.className = 'what'
+      what.textContent = e.summary
+      const del = document.createElement('button')
+      del.type = 'button'
+      del.className = 'secondary'
+      del.textContent = 'Delete'
+      del.setAttribute('aria-label', `Delete the note of ${e.at.slice(0, 10)}`)
+      del.addEventListener('click', async () => {
+        await api.deleteMemoryEntry(e.id)
+        void loadMemory()
+      })
+      li.append(when, what, del)
+      return li
+    })
+  )
+}
+
+async function loadMemory(): Promise<void> {
+  const m = await api.getMemory()
+  profileBox.value = m.profile
+  $('memory-dir').textContent = ` (${m.dir})`
+  renderHistory(m.history)
+}
+
+$('profile-save').addEventListener('click', async () => {
+  profileBox.value = await api.saveProfile(profileBox.value)
+  say($('profile-status'), 'Saved.', 'ok')
+})
+
+$('memory-clear').addEventListener('click', async () => {
+  if (!window.confirm('Forget all preferences and notes of past chats?')) return
+  await api.clearMemory()
+  await loadMemory()
+  say($('memory-status'), 'Memory is empty.', 'ok')
+})
+
+$('tour').addEventListener('click', () => api.openOnboarding())
+
 void init()
+void loadMemory()

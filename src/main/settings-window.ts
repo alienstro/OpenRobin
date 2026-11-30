@@ -2,16 +2,22 @@ import { BrowserWindow, app, ipcMain, shell } from 'electron'
 import { join } from 'node:path'
 import { AppError, toAppError, userMessage } from '../shared/errors'
 import { DEFAULT_SETTINGS } from '../shared/settings'
-import { IPC, type KeyTestResult, type SettingsSnapshot } from '../shared/ipc'
+import { IPC, type KeyTestResult, type MemoryView, type SettingsSnapshot } from '../shared/ipc'
 import { clearApiKey, getApiKey, keyStatus, saveApiKey } from './keystore'
 import { applyTypedTrigger, typedStatus } from './key-trigger'
-import { client } from './loop'
+import { client, getMemory } from './loop'
 import { listModels, listVoices } from './models'
 import { getSettings, saveSettings } from './settings-store'
 import { sendConfig } from './overlay'
 import { log } from './log'
 
 let win: BrowserWindow | null = null
+let onOpenOnboarding: () => void = () => undefined
+
+/** The tour is its own module; the settings window only asks for it. */
+export function setOnboardingOpener(fn: () => void): void {
+  onOpenOnboarding = fn
+}
 let hotkeyInfo = { label: 'Ctrl+Alt+Space', status: 'starting…' }
 
 export const HOTKEY_LABEL = 'Ctrl+Alt+Space'
@@ -89,12 +95,22 @@ export function registerSettingsIpc(): void {
       return { ok: false, message: userMessage(err) }
     }
   })
+  handle(IPC.memoryGet, async (): Promise<MemoryView> => {
+    const snap = await getMemory().snapshot()
+    return { ...snap, dir: join(app.getPath('userData'), 'memory') }
+  })
+  handle(IPC.memorySaveProfile, (t: unknown) =>
+    getMemory().setProfileText(String(t).slice(0, 8000))
+  )
+  handle(IPC.memoryDelete, (id: unknown) => getMemory().deleteEntry(String(id)))
+  handle(IPC.memoryClear, () => getMemory().clear())
   handle(IPC.modelsList, () => listModels())
   handle(IPC.voicesList, (m: unknown) => listVoices(String(m)))
   ipcMain.on(IPC.openExternal, (e, url: unknown) => {
     if (!trusted(e)) return
     if (typeof url === 'string' && URL_ALLOWED.test(url)) void shell.openExternal(url)
   })
+  ipcMain.on(IPC.openOnboarding, (e) => trusted(e) && onOpenOnboarding())
   ipcMain.on(IPC.closeSettings, (e) => trusted(e) && win?.close())
 }
 

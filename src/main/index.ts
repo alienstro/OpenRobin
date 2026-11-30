@@ -2,7 +2,7 @@ import { app, screen } from 'electron'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { createOverlays, overlayBounds, sendBuddyMove, sendPtt, sendStatus } from './overlay'
-import { askText, initLoop, openTyped, pttDown, pttUp } from './loop'
+import { askText, initLoop, onWalkAction, openTyped, panelDismissed, pttDown, pttUp } from './loop'
 import { initPanel } from './panel'
 import { applyTypedTrigger } from './key-trigger'
 import { loadSettings } from './settings-store'
@@ -21,7 +21,12 @@ import { runSelfShot } from './selfshot'
 import type { BuddyMove } from '../shared/ipc'
 
 // productName is 'OpenRobin' but the data dir stays lowercase (stable path, matches phase 1).
-app.setPath('userData', join(app.getPath('appData'), 'openrobin'))
+// OPENROBIN_DATA_DIR is a dev switch: it keeps test runs apart from the real settings and memory.
+app.setPath(
+  'userData',
+  (!app.isPackaged && process.env['OPENROBIN_DATA_DIR']) ||
+    join(app.getPath('appData'), 'openrobin')
+)
 
 if (!app.requestSingleInstanceLock()) app.quit()
 
@@ -118,7 +123,11 @@ app.whenReady().then(async () => {
   await initKeystore()
   registerSettingsIpc()
   initLoop({ openSettings, setStatus, onActivity: setTrayStatus })
-  initPanel({ onAsk: (text) => void askText(text) })
+  initPanel({
+    onAsk: (text) => void askText(text),
+    onWalk: onWalkAction,
+    onDismiss: panelDismissed
+  })
   createTray()
   log('app', 'ready', {
     ozone: app.commandLine.getSwitchValue('ozone-platform') || '(default)',

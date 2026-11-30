@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { IPC } from '../shared/ipc'
 import type {
   AnnotationItem,
+  AnnotationMove,
   BubbleMessage,
   BuddyMove,
   BuddyState,
@@ -156,6 +157,11 @@ export function sendAnnotations(items: AnnotationItem[] | null): void {
     o.win.webContents.send(IPC.annotate, items && items.filter((i) => i.displayId === id))
   }
 }
+
+/** Move pinned shapes. Each overlay ignores the ids that it does not draw. */
+export const sendAnnotationMoves = (moves: AnnotationMove[]): void => send(IPC.annotateMove, moves)
+/** Fade out shapes whose target is gone. */
+export const sendAnnotationDrops = (ids: number[]): void => send(IPC.annotateDrop, ids)
 
 /** Run `cb` for each clip event of the primary overlay. */
 export function onClipEvent(cb: (e: ClipEvent) => void): void {

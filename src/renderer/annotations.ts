@@ -1,3 +1,4 @@
+import type { Shape } from '../shared/annotations'
 import type { AnnotationItem } from '../shared/ipc'
 
 const NS = 'http://www.w3.org/2000/svg'
@@ -13,9 +14,16 @@ function svg<K extends keyof SVGElementTagNameMap>(
   return el
 }
 
+interface Live {
+  g: SVGGElement
+  label: HTMLElement | null
+  item: AnnotationItem
+  timers: number[]
+}
+
 /** Draws rings, boxes, arrows and lines on one overlay. Each one fades after `holdMs`. */
 export class Annotations {
-  private readonly live = new Map<number, { els: Element[]; timers: number[] }>()
+  private readonly live = new Map<number, Live>()
 
   constructor(
     private readonly layer: SVGSVGElement,
@@ -23,9 +31,54 @@ export class Annotations {
   ) {}
 
   add(item: AnnotationItem): void {
-    const shape = item.shape
+    // A new item with the same id replaces the old one (a walkthrough step shows again).
+    this.remove(item.id)
+    const g = svg('g', { class: `ann ann-${item.shape.kind}` })
+    this.layer.append(g)
+    const entry: Live = { g, label: null, item, timers: [] }
+    this.draw(entry)
+    if (item.label) {
+      entry.label = document.createElement('span')
+      entry.label.className = 'ann ann-label'
+      entry.label.textContent = item.label
+      this.labels.append(entry.label)
+      this.placeLabel(entry)
+    }
+    // `holdMs: null` means that the app removes the shape: a pinned or walkthrough shape.
+    if (item.holdMs !== null) {
+      const out = window.setTimeout(() => this.fadeOut(entry), item.holdMs)
+      const gone = window.setTimeout(() => this.remove(item.id), item.holdMs + FADE_MS + 50)
+      entry.timers.push(out, gone)
+    }
+    this.live.set(item.id, entry)
+  }
+
+  /** Move a shape that is already drawn (a pinned shape follows its target). */
+  update(id: number, shape: Shape): void {
+    const entry = this.live.get(id)
+    if (!entry) return
+    entry.item = { ...entry.item, shape }
+    this.draw(entry)
+    if (entry.label) this.placeLabel(entry)
+  }
+
+  private fadeOut(entry: Live): void {
+    entry.g.classList.add('out')
+    entry.label?.classList.add('out')
+  }
+
+  /** Fade a shape that has no timer, then remove it. */
+  drop(id: number): void {
+    const entry = this.live.get(id)
+    if (!entry) return
+    this.fadeOut(entry)
+    entry.timers.push(window.setTimeout(() => this.remove(id), FADE_MS + 50))
+  }
+
+  private draw(entry: Live): void {
+    const shape = entry.item.shape
     // Each shape is drawn twice: a wide white halo, then the orange stroke on top.
-    const draw = (halo: boolean): SVGElement => {
+    const one = (halo: boolean): SVGElement => {
       const cls = halo ? 'halo' : 'main'
       switch (shape.kind) {
         case 'ring':
@@ -50,18 +103,12 @@ export class Annotations {
           })
       }
     }
-    const g = svg('g', { class: `ann ann-${shape.kind}` })
-    g.append(draw(true), draw(false))
-    this.layer.append(g)
-    const els: Element[] = [g]
-    if (item.label) els.push(this.label(item))
-    const out = window.setTimeout(() => els.forEach((e) => e.classList.add('out')), item.holdMs)
-    const gone = window.setTimeout(() => this.remove(item.id), item.holdMs + FADE_MS + 50)
-    this.live.set(item.id, { els, timers: [out, gone] })
+    entry.g.replaceChildren(one(true), one(false))
   }
 
-  private label(item: AnnotationItem): HTMLElement {
-    const s = item.shape
+  private placeLabel(entry: Live): void {
+    const el = entry.label as HTMLElement
+    const s = entry.item.shape
     // The label sits below a ring or a box, and at the tip of an arrow or the middle of a line.
     const at =
       s.kind === 'ring'
@@ -71,10 +118,6 @@ export class Annotations {
           : s.kind === 'arrow'
             ? { x: s.x2, y: s.y2 + 12 }
             : { x: (s.x1 + s.x2) / 2, y: (s.y1 + s.y2) / 2 + 8 }
-    const el = document.createElement('span')
-    el.className = 'ann ann-label'
-    el.textContent = item.label
-    this.labels.append(el)
     const w = el.offsetWidth
     const h = el.offsetHeight
     const x = Math.max(8, Math.min(at.x - w / 2, window.innerWidth - w - 8))
@@ -82,14 +125,14 @@ export class Annotations {
     const below = at.y + h + 8 <= window.innerHeight
     const y = below ? at.y : Math.max(8, at.y - h - 80)
     el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
-    return el
   }
 
-  private remove(id: number): void {
+  remove(id: number): void {
     const a = this.live.get(id)
     if (!a) return
     a.timers.forEach((t) => window.clearTimeout(t))
-    a.els.forEach((e) => e.remove())
+    a.g.remove()
+    a.label?.remove()
     this.live.delete(id)
   }
 

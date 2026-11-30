@@ -15,6 +15,8 @@ const api: OverlayApi = {
   onBubble: on(IPC.bubble),
   onPoint: on(IPC.point),
   onAnnotate: on(IPC.annotate),
+  onAnnotateMove: on(IPC.annotateMove),
+  onAnnotateDrop: on(IPC.annotateDrop),
   onMic: on(IPC.mic),
   sendMicResult: (r) => ipcRenderer.send(IPC.micResult, r),
   onClip: on(IPC.playClip),
@@ -32,7 +34,8 @@ if (page.endsWith('panel.html')) {
   const panelApi: PanelApi = {
     onInit: on(IPC.panelInit),
     ask: (text) => ipcRenderer.send(IPC.panelAsk, text),
-    close: () => ipcRenderer.send(IPC.panelClose)
+    close: () => ipcRenderer.send(IPC.panelClose),
+    walk: (action) => ipcRenderer.send(IPC.panelWalk, action)
   }
   contextBridge.exposeInMainWorld('openrobinPanel', panelApi)
 } else if (page.endsWith('settings.html')) {
@@ -44,6 +47,11 @@ if (page.endsWith('panel.html')) {
     testKey: (key) => ipcRenderer.invoke(IPC.keyTest, key),
     listModels: () => ipcRenderer.invoke(IPC.modelsList),
     listVoices: (m) => ipcRenderer.invoke(IPC.voicesList, m),
+    getMemory: () => ipcRenderer.invoke(IPC.memoryGet),
+    saveProfile: (t) => ipcRenderer.invoke(IPC.memorySaveProfile, t),
+    deleteMemoryEntry: (id) => ipcRenderer.invoke(IPC.memoryDelete, id),
+    clearMemory: () => ipcRenderer.invoke(IPC.memoryClear),
+    openOnboarding: () => ipcRenderer.send(IPC.openOnboarding),
     openExternal: (url) => ipcRenderer.send(IPC.openExternal, url),
     close: () => ipcRenderer.send(IPC.closeSettings)
   }

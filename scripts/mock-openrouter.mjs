@@ -78,11 +78,44 @@ createServer(async (req, res) => {
     }
     const req_ = JSON.parse(body)
     const last = req_.messages.at(-1).content
+    const system = String(req_.messages[0]?.content ?? '')
+    const reply_ = (text) => {
+      res.writeHead(200, { 'content-type': 'text/event-stream' })
+      res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\n`)
+      res.write('data: [DONE]\n\n')
+      res.end()
+    }
+    // A request to write a memory note: text only.
+    if (typeof last === 'string' && system.includes('long-term memory')) {
+      console.log('  summary request', last.length, 'chars')
+      return reply_('The user asked how to export a PDF and was guided step by step.')
+    }
     const text = last.find((p) => p.type === 'text').text
     const [, w, h] = /(\d+)x(\d+) pixels/.exec(text)
     const img = last.find((p) => p.type === 'image_url').image_url.url
     if (saveDir)
       writeFileSync(join(saveDir, `shot-${w}x${h}.jpg`), Buffer.from(img.split(',')[1], 'base64'))
+    // A walkthrough step: one sentence and one marker for the step that is asked.
+    const stepAsk = /step (\d+) of (\d+)/.exec(text)
+    if (system.includes('one step at a time') && stepAsk) {
+      const n = Number(stepAsk[1])
+      const total = Number(stepAsk[2])
+      const sx = Math.round((0.25 + 0.1 * n) * Number(w))
+      const sy = Math.round((0.2 + 0.08 * n) * Number(h))
+      console.log('  walkthrough step', n, 'of', total)
+      const closing = n >= total ? ' [FINISH:done]' : ''
+      return reply_(`This is step ${n}, click here [POINT:${sx},${sy}:Step ${n}].${closing}`)
+    }
+    const said = String(text.split('The user said:')[1] ?? '')
+    if (/how do i/i.test(said)) {
+      return reply_(
+        "Let's do it together, step by step. [WALKTHROUGH:Export a PDF|Open the menu|Pick export|Save the file]"
+      )
+    }
+    if (/shorter|remember/i.test(said)) {
+      return reply_('Okay, I will keep my answers short. [REMEMBER:answer length: short]')
+    }
+    if (process.env.MOCK_LOG_PROMPT) console.log('  system prompt tail:', system.slice(-400))
     const px = Math.round(frac[0] * Number(w))
     const py = Math.round(frac[1] * Number(h))
     // The reply streams in small pieces. One tag is cut in two, as a real stream can do.

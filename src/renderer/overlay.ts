@@ -220,4 +220,9 @@ window.openrobin.onAnnotate((items: AnnotationItem[] | null) => {
   for (const item of items) annotations.add(item)
 })
 
+window.openrobin.onAnnotateMove((moves) => {
+  for (const m of moves) annotations.update(m.id, m.shape)
+})
+window.openrobin.onAnnotateDrop((ids) => ids.forEach((id) => annotations.drop(id)))
+
 wake()

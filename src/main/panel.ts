@@ -5,7 +5,7 @@
  */
 import { BrowserWindow, ipcMain, screen } from 'electron'
 import { join } from 'node:path'
-import { IPC, type PanelInit } from '../shared/ipc'
+import { IPC, type PanelInit, type WalkAction, type WalkCard } from '../shared/ipc'
 import { displayAt, placePanel } from '../shared/pointing'
 import { fixedCorner, getLastPointer, setPanelPlacement } from './cursor'
 import { log } from './log'
@@ -14,26 +14,48 @@ const WIDTH = 400
 const ASK_HEIGHT = 64
 const PILL_HEIGHT = 40
 const PILLS_PAD = 12
+const WALK_HEIGHT = 168
+/** The step card sits in the bottom-right corner, above a task bar. */
+const WALK_MARGIN = { right: 24, bottom: 88 }
 /** A panel that nobody uses goes away after this time. */
 const LIFETIME_MS = 60_000
 
 let win: BrowserWindow | null = null
 let timer: NodeJS.Timeout | undefined
 let onAsk: (text: string) => void = () => undefined
+let onWalk: (action: WalkAction) => void = () => undefined
+let onDismiss: () => void = () => undefined
+let mode: PanelInit['mode'] | null = null
 
-export function initPanel(deps: { onAsk: (text: string) => void }): void {
+export function initPanel(deps: {
+  onAsk: (text: string) => void
+  onWalk: (action: WalkAction) => void
+  /** The user closed the box (Escape or a click outside) without asking. */
+  onDismiss: () => void
+}): void {
   onAsk = deps.onAsk
+  onWalk = deps.onWalk
+  onDismiss = deps.onDismiss
+  ipcMain.on(IPC.panelWalk, (e, action: unknown) => {
+    if (!trusted(e) || mode !== 'walk') return
+    if (action === 'next' || action === 'stop') onWalk(action)
+  })
   const trusted = (e: Electron.IpcMainEvent): boolean => !!win && e.sender === win.webContents
   ipcMain.on(IPC.panelAsk, (e, text: unknown) => {
     if (!trusted(e) || typeof text !== 'string' || !text.trim()) return
     closePanel()
     onAsk(text.trim().slice(0, 500))
   })
-  ipcMain.on(IPC.panelClose, (e) => trusted(e) && closePanel())
+  ipcMain.on(IPC.panelClose, (e) => {
+    if (!trusted(e) || mode === 'walk') return
+    closePanel()
+    onDismiss()
+  })
 }
 
 export function closePanel(): void {
   clearTimeout(timer)
+  mode = null
   setPanelPlacement(null)
   if (win && !win.isDestroyed()) win.destroy()
   win = null
@@ -45,12 +67,19 @@ export const getPanelWindow = (): BrowserWindow | null => (win && !win.isDestroy
 function open(init: PanelInit, height: number): void {
   closePanel()
   const ask = init.mode === 'ask'
+  mode = init.mode
   const pointer = getLastPointer() ?? fixedCorner()
   const displays = screen.getAllDisplays().map((d) => ({ bounds: d.bounds }))
   const bounds = (displayAt(displays, pointer) ?? displays[0])?.bounds
   if (!bounds) return
-  const at = placePanel(pointer, { width: WIDTH, height }, bounds)
-  const caption = ask ? 'openrobin panel ask' : 'openrobin panel pills'
+  const at =
+    init.mode === 'walk'
+      ? {
+          x: bounds.x + bounds.width - WIDTH - WALK_MARGIN.right,
+          y: bounds.y + bounds.height - height - WALK_MARGIN.bottom
+        }
+      : placePanel(pointer, { width: WIDTH, height }, bounds)
+  const caption = `openrobin panel ${init.mode}`
   const w = new BrowserWindow({
     x: at.x,
     y: at.y,
@@ -105,7 +134,8 @@ function open(init: PanelInit, height: number): void {
     height,
     activate: ask
   })
-  timer = setTimeout(closePanel, LIFETIME_MS)
+  // The walkthrough card stays until the walkthrough ends.
+  if (init.mode !== 'walk') timer = setTimeout(closePanel, LIFETIME_MS)
   log('panel', 'open', init.mode, at)
 }
 
@@ -119,3 +149,11 @@ export function showPills(suggestions: string[]): void {
   if (suggestions.length === 0) return
   open({ mode: 'pills', suggestions }, PILLS_PAD + suggestions.length * PILL_HEIGHT)
 }
+
+/** Show or update the card of a walkthrough (bottom-right corner, never takes the focus). */
+export function showWalkCard(walk: WalkCard): void {
+  open({ mode: 'walk', suggestions: [], walk }, WALK_HEIGHT)
+}
+
+/** True while the walkthrough card is on the screen. */
+export const walkCardShown = (): boolean => mode === 'walk'

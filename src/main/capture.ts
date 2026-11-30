@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { log } from './log'
 import type { ScreenShot } from '../shared/annotations'
+import { DOWNSCALE, bgraToGray, type Gray } from '../shared/locate'
 import { displayCropRect, fitSize, orderDisplays, type Point, type Size } from '../shared/pointing'
 
 const run = promisify(execFile)
@@ -87,8 +88,52 @@ async function grab(
 
 export interface ModelShots {
   screens: ScreenShot[]
+  /** A small gray copy of each screen, for pins and walkthrough steps. Key: display id. */
+  frames: Map<number, Gray>
   method: Method
   ms: number
+}
+
+/** A small gray copy of an image that is already scaled to the size that the model sees. */
+function grayFrame(img: NativeImage, sent: Size): Gray {
+  const w = Math.max(1, Math.round(sent.width / DOWNSCALE))
+  const h = Math.max(1, Math.round(sent.height / DOWNSCALE))
+  const small = img.resize({ width: w, height: h, quality: 'good' })
+  const size = small.getSize()
+  return bgraToGray(small.toBitmap(), size.width, size.height)
+}
+
+/**
+ * True when we can take a screenshot again and again with no prompt. Spectacle on KDE and
+ * X11 or macOS can. The ScreenCast portal (other Wayland desktops) shows a picker, so the
+ * watcher stays off there.
+ */
+export function canWatchScreen(): boolean {
+  const kde =
+    process.env['OPENROBIN_CAPTURE'] !== 'electron' &&
+    (process.env['XDG_CURRENT_DESKTOP'] ?? '').includes('KDE')
+  return kde || process.env['XDG_SESSION_TYPE'] !== 'wayland'
+}
+
+/** Only the small gray frames, no JPEG. The watcher calls this every second or so. */
+export async function captureFrames(
+  dir: string,
+  pointer: Point | null
+): Promise<Map<number, Gray>> {
+  const displays = orderDisplays(
+    screen.getAllDisplays(),
+    pointer,
+    screen.getPrimaryDisplay()
+  ).slice(0, MAX_SCREENS)
+  const { images } = await grab(dir, displays)
+  const frames = new Map<number, Gray>()
+  for (const d of displays) {
+    const img = images.get(d.id)
+    if (!img) continue
+    const full = img.getSize()
+    frames.set(d.id, grayFrame(img, fitSize(full.width, full.height, MAX_EDGE)))
+  }
+  return frames
 }
 
 /**
@@ -101,12 +146,14 @@ export async function captureForModel(dir: string, pointer: Point | null): Promi
   const displays = orderDisplays(all, pointer, screen.getPrimaryDisplay()).slice(0, MAX_SCREENS)
   const { images, method } = await grab(dir, displays)
   const screens: ScreenShot[] = []
+  const frames = new Map<number, Gray>()
   for (const d of displays) {
     let img = images.get(d.id)
     if (!img) continue
     const full = img.getSize()
     const sent = fitSize(full.width, full.height, MAX_EDGE)
     if (sent.width !== full.width) img = img.resize({ ...sent, quality: 'best' })
+    frames.set(d.id, grayFrame(img, sent))
     screens.push({
       index: screens.length + 1,
       displayId: d.id,
@@ -116,5 +163,5 @@ export async function captureForModel(dir: string, pointer: Point | null): Promi
     })
   }
   if (screens.length === 0) throw new Error('capture produced no image')
-  return { screens, method, ms: Date.now() - t0 }
+  return { screens, frames, method, ms: Date.now() - t0 }
 }

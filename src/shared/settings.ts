@@ -14,6 +14,12 @@ export interface Settings {
   showSuggestions: boolean
   /** Key that you tap twice to type a question. */
   typedTrigger: TypedTrigger
+  /** Keep short notes about the user between conversations (see docs/memory.md). */
+  memoryEnabled: boolean
+  /** Keep a ring, box or arrow on its target while the window scrolls or moves. */
+  pinAnnotations: boolean
+  /** The first-run tour was finished or skipped. */
+  onboardingDone: boolean
 }
 
 export const TYPED_TRIGGERS = ['double-ctrl', 'double-alt', 'double-shift', 'off'] as const
@@ -27,7 +33,10 @@ export const DEFAULT_SETTINGS: Settings = {
   followCursor: true,
   showCaptions: true,
   showSuggestions: true,
-  typedTrigger: 'double-ctrl'
+  typedTrigger: 'double-ctrl',
+  memoryEnabled: true,
+  pinAnnotations: true,
+  onboardingDone: false
 }
 
 /** Merge untrusted stored JSON over the defaults, keeping only known keys of the right type. */
@@ -39,7 +48,14 @@ export function normalizeSettings(raw: unknown): Settings {
     const v = o[k]
     if (typeof v === 'string' && v.trim()) out[k] = v.trim()
   }
-  for (const k of ['followCursor', 'showCaptions', 'showSuggestions'] as const) {
+  for (const k of [
+    'followCursor',
+    'showCaptions',
+    'showSuggestions',
+    'memoryEnabled',
+    'pinAnnotations',
+    'onboardingDone'
+  ] as const) {
     if (typeof o[k] === 'boolean') out[k] = o[k]
   }
   const trigger = TYPED_TRIGGERS.find((t) => t === o['typedTrigger'])
