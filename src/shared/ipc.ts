@@ -1,5 +1,5 @@
 /** IPC channel names + payload types shared by main, preloads and renderers. */
-import type { Annotation } from './annotations'
+import type { Annotation, Shape } from './annotations'
 import type { ModelInfo } from './models'
 import type { Settings } from './settings'
 
@@ -18,6 +18,10 @@ export const IPC = {
   point: 'buddy:point',
   /** main -> overlay: draw rings, boxes, arrows and lines, or clear them (null). */
   annotate: 'overlay:annotate',
+  /** main -> overlay: a pinned shape moved with its target. */
+  annotateMove: 'overlay:annotate-move',
+  /** main -> overlay: fade out and remove these shapes (their target is gone). */
+  annotateDrop: 'overlay:annotate-drop',
   /** main -> overlay: start / stop / cancel microphone recording. */
   mic: 'mic:command',
   /** overlay -> main: the finished recording (or an error). */
@@ -38,6 +42,8 @@ export const IPC = {
   panelAsk: 'panel:ask',
   /** panel -> main: close the panel (Escape, or a click outside). */
   panelClose: 'panel:close',
+  /** panel -> main: a button of the walkthrough card. */
+  panelWalk: 'panel:walk',
 
   // Settings window (renderer -> main, invoke/handle)
   settingsGet: 'settings:get',
@@ -47,6 +53,23 @@ export const IPC = {
   keyTest: 'key:test',
   modelsList: 'models:list',
   voicesList: 'voices:list',
+  memoryGet: 'memory:get',
+  memorySaveProfile: 'memory:save-profile',
+  memoryDelete: 'memory:delete',
+  memoryClear: 'memory:clear',
+  openOnboarding: 'onboarding:open',
+  onboardGet: 'onboard:get',
+  onboardMic: 'onboard:mic',
+  onboardCapture: 'onboard:capture',
+  onboardShortcuts: 'onboard:shortcuts',
+  onboardConfigure: 'onboard:configure',
+  onboardTyped: 'onboard:typed',
+  onboardDemo: 'onboard:demo',
+  /** onboarding -> main: the number of the step on the screen. */
+  onboardStep: 'onboard:step',
+  onboardFinish: 'onboard:finish',
+  /** main -> onboarding: the push-to-talk key went down or up. */
+  onboardPtt: 'onboard:ptt',
   openExternal: 'shell:open-external',
   closeSettings: 'settings:close'
 } as const
@@ -86,6 +109,11 @@ export interface PointMessage {
 
 /** An annotation with an id, so the overlay can remove it. */
 export type AnnotationItem = Annotation & { id: number }
+
+export interface AnnotationMove {
+  id: number
+  shape: Shape
+}
 
 export interface ClipMessage {
   /** The answer that owns the clip. The overlay sends it back in its events. */
@@ -127,6 +155,8 @@ export interface OverlayApi {
   onBubble(cb: (b: BubbleMessage | null) => void): void
   onPoint(cb: (p: PointMessage | null) => void): void
   onAnnotate(cb: (items: AnnotationItem[] | null) => void): void
+  onAnnotateMove(cb: (moves: AnnotationMove[]) => void): void
+  onAnnotateDrop(cb: (ids: number[]) => void): void
   onMic(cb: (c: MicCommand) => void): void
   sendMicResult(r: MicResult): void
   onClip(cb: (c: ClipMessage) => void): void
@@ -137,16 +167,31 @@ export interface OverlayApi {
 
 // ---- Question panel ----
 
+/** The card of a walkthrough: the step on the screen and its buttons. */
+export interface WalkCard {
+  title: string
+  /** 1-based number of the step. */
+  step: number
+  total: number
+  caption: string
+  /** True while the app waits for the model: the Next button is off. */
+  busy: boolean
+}
+
+export type WalkAction = 'next' | 'stop'
+
 export interface PanelInit {
-  /** 'ask' shows a text box. 'pills' shows clickable follow-up questions. */
-  mode: 'ask' | 'pills'
+  /** 'ask' shows a text box. 'pills' shows follow-up questions. 'walk' shows the step card. */
+  mode: 'ask' | 'pills' | 'walk'
   suggestions: string[]
+  walk?: WalkCard
 }
 
 export interface PanelApi {
   onInit(cb: (i: PanelInit) => void): void
   ask(text: string): void
   close(): void
+  walk(action: WalkAction): void
 }
 
 // ---- Settings window ----
@@ -173,6 +218,15 @@ export interface ModelLists {
   tts: ModelInfo[]
 }
 
+/** What the memory holds, for the settings window. */
+export interface MemoryView {
+  /** The text of PROFILE.md. */
+  profile: string
+  history: { id: string; at: string; summary: string }[]
+  /** The folder of the files, so the user can find them. */
+  dir: string
+}
+
 export interface SettingsApi {
   get(): Promise<SettingsSnapshot>
   save(s: Settings): Promise<Settings>
@@ -183,6 +237,55 @@ export interface SettingsApi {
   testKey(key: string): Promise<KeyTestResult>
   listModels(): Promise<ModelLists>
   listVoices(ttsModel: string): Promise<string[]>
+  getMemory(): Promise<MemoryView>
+  /** Saves the edited PROFILE.md. Resolves to the cleaned text. */
+  saveProfile(text: string): Promise<string>
+  deleteMemoryEntry(id: string): Promise<void>
+  clearMemory(): Promise<void>
+  openOnboarding(): void
   openExternal(url: string): void
   close(): void
+}
+
+// ---- First-run tour ----
+
+export interface OnboardingSnapshot {
+  key: { source: KeySource; backend: string; canStore: boolean }
+  platform: string
+  /** Wayland session: the shortcuts come from the portal. */
+  wayland: boolean
+  hotkeyLabel: string
+  hotkeyStatus: string
+  typedTrigger: Settings['typedTrigger']
+  typedStatus: string
+}
+
+export interface PortalShortcutInfo {
+  id: string
+  description: string
+  /** The keys that the user bound, or ''. */
+  trigger: string
+}
+
+export type MicAccess = 'granted' | 'denied' | 'not-determined' | 'unknown'
+
+export interface OnboardingApi {
+  get(): Promise<OnboardingSnapshot>
+  saveKey(key: string): Promise<string | null>
+  testKey(key: string): Promise<KeyTestResult>
+  /** macOS asks the user. Other systems answer 'granted' and the page tests the real mic. */
+  micAccess(): Promise<MicAccess>
+  /** Takes one screenshot and reports its size. The image is dropped at once. */
+  testCapture(): Promise<KeyTestResult>
+  shortcuts(): Promise<PortalShortcutInfo[]>
+  /** Opens the desktop shortcut editor (portal version 2). Resolves to false if it cannot. */
+  configureShortcuts(): Promise<boolean>
+  setTypedTrigger(t: Settings['typedTrigger']): Promise<string>
+  onPtt(cb: (down: boolean) => void): void
+  /** Hides the tour, asks a short question about the screen, and shows the tour again. */
+  runDemo(): Promise<boolean>
+  /** Tell the main process which step shows. */
+  setStep(n: number): void
+  finish(skipped: boolean): void
+  openExternal(url: string): void
 }

@@ -3,13 +3,15 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { AppError, toAppError, userMessage } from '../shared/errors'
 import { resolveTag, type ScreenInfo } from '../shared/annotations'
+import type { Gray } from '../shared/locate'
 import { ReplyParser, type SpokenUnit } from '../shared/reply'
+import { walkIntent } from '../shared/walkthrough'
 import type { AnnotationItem, BuddyState, MicResult } from '../shared/ipc'
 import { captureForModel, type ModelShots } from './capture'
 import { getLastPointer } from './cursor'
 import { getApiKey } from './keystore'
 import { log } from './log'
-import { OpenRouterClient } from './openrouter'
+import { OpenRouterClient, type ChatMessage } from './openrouter'
 import {
   getOverlay,
   onClipEvent,
@@ -23,9 +25,26 @@ import {
   stopMic
 } from './overlay'
 import { closePanel, openAskBox, showPills } from './panel'
-import { buildMessages, type Turn } from './prompt'
+import { buildMessages, buildSummaryMessages, type Turn } from './prompt'
 import { getSettings } from './settings-store'
 import { SpeechSession } from './speech'
+import { MemoryStore } from './memory-store'
+import { track, trackedIds, untrack } from './tracker'
+import {
+  advance,
+  endWalk,
+  initWalk,
+  interruptWalk,
+  isWalking,
+  onWalkAction,
+  resumeWalk,
+  startWalk,
+  stopWalk,
+  walkContext,
+  walkMarkerIds,
+  type ReplyHooks,
+  type ReplyOutcome
+} from './walk'
 
 export const client = new OpenRouterClient({
   getKey: getApiKey,
@@ -44,6 +63,16 @@ const IDLE_RESET_MS = 10 * 60 * 1000
 const POINT_HOLD_MS = 3500
 /** A closed panel needs this long to leave the screen before the screenshot. */
 const PANEL_GONE_MS = 150
+
+/** The long-term memory (PROFILE.md and the history file). Created in `initLoop`. */
+let memory = new MemoryStore('')
+export const getMemory = (): MemoryStore => memory
+/** A quiet conversation is summarized for the memory after this time. */
+const SUMMARY_IDLE_MS = Number(process.env['OPENROBIN_SUMMARY_IDLE_MS']) || 3 * 60 * 1000
+const MAX_PENDING_TURNS = 12
+/** Turns not yet summarized for the memory. */
+let pending: Turn[] = []
+let summaryTimer: NodeJS.Timeout | undefined
 
 let run: AbortController | null = null
 let runId = 0
@@ -67,6 +96,50 @@ export function initLoop(deps: {
   openSettings = deps.openSettings
   setStatus = deps.setStatus
   onClipEvent((e) => speech?.handle(e))
+  memory = new MemoryStore(join(app.getPath('userData'), 'memory'))
+  initWalk({
+    capture: () => capture(),
+    runReply: (messages, shots, ctl, mode, hooks) => runReply(messages, shots, ctl, mode, hooks),
+    memory: (q) => recall(q),
+    fail: (e) => showError(e)
+  })
+}
+
+export { onWalkAction, stopWalk }
+
+/** The memory block for this question, or null (memory off, or nothing known). */
+async function recall(query: string): Promise<string | null> {
+  if (!getSettings().memoryEnabled) return null
+  try {
+    return await memory.recall(query)
+  } catch (e) {
+    log('memory', 'recall failed:', (e as Error).message)
+    return null
+  }
+}
+
+/**
+ * Turn the turns since the last note into one short note for the memory. It sends text only,
+ * and only when the user keeps memory on. A failure is logged and never shown.
+ */
+export async function summarizeConversation(): Promise<void> {
+  clearTimeout(summaryTimer)
+  const turns = pending
+  pending = []
+  const settings = getSettings()
+  if (!settings.memoryEnabled || turns.length === 0 || !getApiKey()) return
+  try {
+    let text = ''
+    for await (const d of client.chatStream(settings.chatModel, buildSummaryMessages(turns))) {
+      text += d
+    }
+    text = text.trim()
+    if (!text || /^none\b/i.test(text)) return
+    await memory.addSummary(text)
+    log('memory', 'summary saved', text.length)
+  } catch (e) {
+    log('memory', 'summary failed:', (e as Error).message)
+  }
 }
 
 const ACTIVITY: Record<BuddyState, string> = {
@@ -82,6 +155,7 @@ const state = (s: BuddyState): void => {
 
 /** Forget the conversation so far (tray "New conversation", or after IDLE_RESET_MS). */
 export function newConversation(): void {
+  void summarizeConversation()
   history = []
   lastTurnAt = 0
   log('loop', 'new conversation')
@@ -89,12 +163,15 @@ export function newConversation(): void {
 
 /** Stop whatever the buddy is doing right now (tray "Stop"). */
 export function stopAll(): void {
-  cancelCurrent()
+  cancelCurrent(true)
   state('idle')
 }
 
-/** Stop the voice, the drawings, the pills and the open question box. */
-function cancelCurrent(): void {
+/**
+ * Stop the voice, the drawings, the pills and the open question box. A walkthrough goes on
+ * (`resumeWalk` shows its card again) unless `endsWalk` is true.
+ */
+function cancelCurrent(endsWalk = false): void {
   run?.abort()
   run = null
   speech = null
@@ -103,6 +180,10 @@ function cancelCurrent(): void {
   sendAnnotations(null)
   sendBubble(null)
   closePanel()
+  if (!endsWalk) interruptWalk()
+  const keep = new Set(endsWalk ? [] : walkMarkerIds())
+  for (const id of trackedIds()) if (!keep.has(id)) untrack(id)
+  if (endsWalk) endWalk()
   if (recording) sendMic({ cmd: 'cancel' })
   recording = false
 }
@@ -195,13 +276,41 @@ export async function pttUp(): Promise<void> {
       })
       return
     }
+    if (await handleWalkIntent(transcript)) return
     await answer(transcript, shots, ctl, t0)
   } catch (e) {
     if (signal.aborted) return
     showError(e)
   } finally {
-    if (run === ctl) run = null
+    finishRun(ctl)
   }
+}
+
+/**
+ * "Next" and "stop" during a walkthrough are commands, not questions. Returns true when the
+ * text was one. It makes no model call.
+ */
+async function handleWalkIntent(text: string): Promise<boolean> {
+  if (!isWalking()) return false
+  const intent = walkIntent(text)
+  if (!intent) return false
+  log('loop', 'walk command', intent)
+  state('idle')
+  if (intent === 'next') advance('voice')
+  else stopWalk()
+  return true
+}
+
+/** The user closed the question box with no question: a walkthrough shows its card again. */
+export function panelDismissed(): void {
+  if (isWalking() && !run) resumeWalk()
+}
+
+/** A run ended. A walkthrough that waited for it shows its card again. */
+function finishRun(ctl: AbortController): void {
+  if (run !== ctl) return
+  run = null
+  if (isWalking()) resumeWalk()
 }
 
 /** Open the box for a typed question (double tap, shortcut or tray). It stops the voice first. */
@@ -216,13 +325,18 @@ export function openTyped(): void {
 }
 
 /** The user typed a question (or clicked a pill): same loop, no microphone. */
-export async function askText(text: string): Promise<void> {
+/** Resolves to true when the answer finished with no error (the tour uses it). */
+export async function askText(text: string): Promise<boolean> {
   const question = text.trim()
-  if (!question) return
+  if (!question) return false
+  if (await handleWalkIntent(question)) {
+    closePanel()
+    return true
+  }
   cancelCurrent()
   if (!getApiKey()) {
     showError(new AppError('no-key', 'No API key', 'key'))
-    return
+    return false
   }
   const ctl = new AbortController()
   run = ctl
@@ -232,16 +346,17 @@ export async function askText(text: string): Promise<void> {
     const t0 = Date.now()
     // The question box must be gone from the screen before the screenshot.
     await new Promise((r) => setTimeout(r, PANEL_GONE_MS))
-    if (signal.aborted) return
+    if (signal.aborted) return false
     const shots = await capture()
-    if (signal.aborted) return
+    if (signal.aborted) return false
     log('loop', 'typed', JSON.stringify(question))
     await answer(question, shots, ctl, t0)
+    return !signal.aborted
   } catch (e) {
-    if (signal.aborted) return
-    showError(e)
+    if (!signal.aborted) showError(e)
+    return false
   } finally {
-    if (run === ctl) run = null
+    finishRun(ctl)
   }
 }
 
@@ -255,11 +370,59 @@ async function answer(
   const { signal } = ctl
   const settings = getSettings()
   if (lastTurnAt && Date.now() - lastTurnAt > IDLE_RESET_MS) newConversation()
-  const messages = buildMessages(transcript, shots.screens, history)
-  const screens: ScreenInfo[] = shots.screens
+  const memoryOn = settings.memoryEnabled
+  const block = await recall(transcript)
+  if (signal.aborted) return
+  const messages = buildMessages(transcript, shots.screens, history, {
+    memory: block,
+    memoryOn,
+    walk: walkContext()
+  })
+  const out = await runReply(messages, shots, ctl, 'answer', {
+    onText: (parser) => {
+      // The text is complete (the voice may still talk): keep the turn for follow-up questions.
+      const turn = { user: transcript, assistant: parser.spoken || 'Here.' }
+      history = [...history, turn].slice(-HISTORY_TURNS)
+      lastTurnAt = Date.now()
+      if (memoryOn) {
+        pending = [...pending, turn].slice(-MAX_PENDING_TURNS)
+        clearTimeout(summaryTimer)
+        summaryTimer = setTimeout(() => void summarizeConversation(), SUMMARY_IDLE_MS)
+        summaryTimer.unref()
+        if (parser.remembered.length > 0) {
+          void memory
+            .remember(parser.remembered)
+            .then(
+              (changed) => changed && log('memory', 'profile updated', parser.remembered.length)
+            )
+            .catch((e: Error) => log('memory', 'save failed:', e.message))
+        }
+      }
+    }
+  })
+  if (signal.aborted) return
+  const plan = out.parser.plan
+  if (plan && !isWalking()) void startWalk(plan)
+  setStatus('last', `ok ${Date.now() - t0}ms`)
+}
+
+/**
+ * Stream one reply, speak it sentence by sentence and run its tags as the voice reaches them.
+ * In 'step' mode the shapes stay until the walkthrough removes them, and no pills show.
+ */
+async function runReply(
+  messages: ChatMessage[],
+  shots: ModelShots,
+  ctl: AbortController,
+  mode: 'answer' | 'step',
+  hooks: ReplyHooks = {}
+): Promise<ReplyOutcome> {
+  const { signal } = ctl
+  const settings = getSettings()
   const id = ++runId
   const parser = new ReplyParser()
   const shown: string[] = []
+  const items: AnnotationItem[] = []
   let voiceStarted = false
   let units = 0
 
@@ -287,7 +450,9 @@ async function answer(
       if (settings.showCaptions && shown.length > 0) {
         sendBubble({ text: shown.join(' '), kind: 'answer', sticky: true })
       }
-      runTags(unit, screens)
+      const made = runTags(unit, shots, mode)
+      items.push(...made)
+      if (made.length > 0) hooks.onItems?.(made)
     }
   })
   speech = session
@@ -310,9 +475,14 @@ async function answer(
       session.enqueue(unit)
     }
     // A reply with only tags is fine. A reply with nothing in it is an error.
-    if (units === 0 && parser.suggestions.length === 0) {
-      throw new AppError('server', 'The model returned an empty answer.', 'chat')
-    }
+    const empty =
+      units === 0 &&
+      parser.suggestions.length === 0 &&
+      !parser.plan &&
+      !parser.skip &&
+      !parser.allDone &&
+      parser.remembered.length === 0
+    if (empty) throw new AppError('server', 'The model returned an empty answer.', 'chat')
   } catch (e) {
     session.finish()
     speechCtl.abort()
@@ -320,14 +490,16 @@ async function answer(
     throw e
   }
   session.finish()
-  log('loop', 'answer', `${Date.now() - t1}ms`, JSON.stringify(parser.spoken))
-  history = [...history, { user: transcript, assistant: parser.spoken || 'Here.' }].slice(
-    -HISTORY_TURNS
+  log(
+    'loop',
+    mode === 'step' ? 'step' : 'answer',
+    `${Date.now() - t1}ms`,
+    JSON.stringify(parser.spoken)
   )
-  lastTurnAt = Date.now()
+  hooks.onText?.(parser)
 
   const result = await session.done
-  if (signal.aborted) return
+  if (signal.aborted) return { parser, problem: null, items }
   state('idle')
   if (result.problem) {
     sendBubble({ text: `${parser.spoken}\n\n(${result.problem})`, kind: 'error', ttlMs: 9000 })
@@ -335,12 +507,22 @@ async function answer(
   } else if (settings.showCaptions && parser.spoken) {
     sendBubble({ text: parser.spoken, kind: 'answer', ttlMs: 1200 })
   }
-  if (settings.showSuggestions && parser.suggestions.length > 0) showPills(parser.suggestions)
-  setStatus('last', `ok ${Date.now() - t0}ms`)
+  const walking = mode === 'step' || isWalking() || parser.plan !== null
+  if (!walking && settings.showSuggestions && parser.suggestions.length > 0) {
+    showPills(parser.suggestions)
+  }
+  return { parser, problem: result.problem ?? null, items }
 }
 
-/** Draw the tags of one sentence. */
-function runTags(unit: SpokenUnit, screens: ScreenInfo[]): void {
+/**
+ * Draw the tags of one sentence. A shape that the watcher can follow has no fade timer: the
+ * watcher moves it with its target and removes it. In 'step' mode every shape stays until the
+ * step ends.
+ */
+function runTags(unit: SpokenUnit, shots: ModelShots, mode: 'answer' | 'step'): AnnotationItem[] {
+  const screens: ScreenInfo[] = shots.screens
+  const frames: Map<number, Gray> = shots.frames
+  const pin = getSettings().pinAnnotations
   const items: AnnotationItem[] = []
   for (const tag of unit.tags) {
     const r = resolveTag(tag, screens)
@@ -348,7 +530,14 @@ function runTags(unit: SpokenUnit, screens: ScreenInfo[]): void {
       log('loop', 'tag for an unknown screen, skipped', tag.kind, tag.screen ?? '-')
       continue
     }
-    items.push({ ...r.annotation, id: nextAnnotation++ })
+    const item: AnnotationItem = { ...r.annotation, id: nextAnnotation++ }
+    if (mode === 'step') {
+      track(item, screens, frames, true)
+      item.holdMs = null
+    } else if (pin && track(item, screens, frames)) {
+      item.holdMs = null
+    }
+    items.push(item)
     if (r.fly && r.annotation.shape.kind === 'ring') {
       const { x, y } = r.annotation.shape
       sendPoint({ displayId: r.annotation.displayId, x, y, holdMs: POINT_HOLD_MS })
@@ -358,4 +547,5 @@ function runTags(unit: SpokenUnit, screens: ScreenInfo[]): void {
     sendAnnotations(items)
     debugShotOverlay()
   }
+  return items
 }

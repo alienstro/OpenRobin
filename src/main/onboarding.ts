@@ -1,0 +1,201 @@
+/**
+ * The first-run tour: key, microphone, screen capture, shortcuts and a short demo. It opens on
+ * the first start, and the tray reopens it. The user can skip it at any step.
+ */
+import { BrowserWindow, app, ipcMain, screen, systemPreferences } from 'electron'
+import { join } from 'node:path'
+import {
+  IPC,
+  type KeyTestResult,
+  type MicAccess,
+  type OnboardingSnapshot,
+  type PortalShortcutInfo
+} from '../shared/ipc'
+import { TYPED_TRIGGERS } from '../shared/settings'
+import { captureForModel } from './capture'
+import { getLastPointer } from './cursor'
+import { configurePortalShortcuts, listPortalShortcuts } from './hotkey'
+import { keyStatus } from './keystore'
+import { applyTypedTrigger, typedStatus } from './key-trigger'
+import { askText } from './loop'
+import { log } from './log'
+import { allowMicFor } from './overlay'
+import { getSettings, saveSettings } from './settings-store'
+import { HOTKEY_LABEL, getHotkeyStatus, trustWindow } from './settings-window'
+
+/** The question of the demo: a short answer, about 10 seconds of speech, and a marker. */
+export const DEMO_QUESTION =
+  'In two short sentences, tell me what is on my screen, and point at the most noticeable thing.'
+
+let win: BrowserWindow | null = null
+let demoRunning = false
+/** The tour shows the shortcut step. Only then the push-to-talk key is for the tour. */
+let onShortcutStep = false
+
+/** Index of the shortcut step in the page (see onboarding.ts of the renderer). */
+const SHORTCUT_STEP = 3
+
+const alive = (): BrowserWindow | null => (win && !win.isDestroyed() ? win : null)
+
+/** True while the tour shows the shortcut step. Push-to-talk then only reports to the tour. */
+export const isOnboardingOpen = (): boolean => alive() !== null && onShortcutStep && !demoRunning
+
+/** Tell the tour that the push-to-talk key went down or up. */
+export function notifyPtt(down: boolean): void {
+  alive()?.webContents.send(IPC.onboardPtt, down)
+}
+
+const trusted = (e: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent): boolean => {
+  const w = alive()
+  return !!w && e.sender === w.webContents
+}
+
+function handle<A, R>(channel: string, fn: (arg: A) => R | Promise<R>): void {
+  ipcMain.handle(channel, (e, arg: A) => {
+    if (!trusted(e)) throw new Error('forbidden')
+    return fn(arg)
+  })
+}
+
+async function finish(skipped: boolean): Promise<void> {
+  log('onboarding', skipped ? 'skipped' : 'finished')
+  await saveSettings({ ...getSettings(), onboardingDone: true })
+  alive()?.close()
+}
+
+export function registerOnboardingIpc(): void {
+  trustWindow(alive)
+  allowMicFor(() => alive()?.webContents ?? null)
+  handle(IPC.onboardGet, (): OnboardingSnapshot => {
+    const k = keyStatus()
+    return {
+      key: { source: k.source, backend: k.backend, canStore: k.canStore },
+      platform: process.platform,
+      wayland: process.env['XDG_SESSION_TYPE'] === 'wayland',
+      hotkeyLabel: HOTKEY_LABEL,
+      hotkeyStatus: getHotkeyStatus(),
+      typedTrigger: getSettings().typedTrigger,
+      typedStatus: typedStatus()
+    }
+  })
+  handle(IPC.onboardMic, async (): Promise<MicAccess> => {
+    // Only macOS has a system prompt. On Linux the page opens the mic and shows the level.
+    if (process.platform !== 'darwin') return 'granted'
+    const status = systemPreferences.getMediaAccessStatus('microphone')
+    if (status === 'granted') return 'granted'
+    if (status === 'not-determined') {
+      return (await systemPreferences.askForMediaAccess('microphone')) ? 'granted' : 'denied'
+    }
+    return status === 'denied' || status === 'restricted' ? 'denied' : 'unknown'
+  })
+  handle(IPC.onboardCapture, async (): Promise<KeyTestResult> => {
+    if (process.platform === 'darwin') {
+      const s = systemPreferences.getMediaAccessStatus('screen')
+      if (s !== 'granted') {
+        return {
+          ok: false,
+          message:
+            'macOS has not allowed screen recording yet. Open System Settings › Privacy & Security › Screen Recording, turn on OpenRobin, and start OpenRobin again.'
+        }
+      }
+    }
+    try {
+      // The shot is for a size check only. It is never saved or sent.
+      const shots = await captureForModel(
+        join(app.getPath('userData'), 'captures'),
+        getLastPointer()
+      )
+      const sizes = shots.screens.map((s) => `${s.sent.width}x${s.sent.height}`).join(', ')
+      return {
+        ok: true,
+        message: `Captured ${shots.screens.length} screen${shots.screens.length === 1 ? '' : 's'} (${sizes}) in ${shots.ms} ms. Nothing was saved.`
+      }
+    } catch (e) {
+      return { ok: false, message: (e as Error).message }
+    }
+  })
+  handle(IPC.onboardShortcuts, async (): Promise<PortalShortcutInfo[]> => {
+    try {
+      return await listPortalShortcuts()
+    } catch (e) {
+      log('onboarding', 'could not list shortcuts:', (e as Error).message)
+      return []
+    }
+  })
+  handle(IPC.onboardConfigure, () => configurePortalShortcuts())
+  handle(IPC.onboardTyped, async (t: unknown): Promise<string> => {
+    const trigger = TYPED_TRIGGERS.find((x) => x === t)
+    if (!trigger) throw new Error('bad trigger')
+    await saveSettings({ ...getSettings(), typedTrigger: trigger })
+    return applyTypedTrigger()
+  })
+  ipcMain.on(IPC.onboardStep, (e, n: unknown) => {
+    if (trusted(e)) onShortcutStep = n === SHORTCUT_STEP
+  })
+  handle(IPC.onboardDemo, async (): Promise<boolean> => {
+    const w = alive()
+    if (!w || demoRunning) return false
+    demoRunning = true
+    // The tour must not be in the screenshot, or the answer would describe the tour.
+    w.hide()
+    try {
+      return await askText(DEMO_QUESTION)
+    } finally {
+      demoRunning = false
+      if (alive()) {
+        w.show()
+        w.focus()
+      }
+    }
+  })
+  ipcMain.on(IPC.onboardFinish, (e, skipped: unknown) => {
+    if (trusted(e)) void finish(skipped === true)
+  })
+}
+
+export function openOnboarding(): BrowserWindow {
+  const open = alive()
+  if (open) {
+    open.show()
+    open.focus()
+    return open
+  }
+  const bounds = screen.getPrimaryDisplay().workAreaSize
+  win = new BrowserWindow({
+    width: 640,
+    height: Math.min(760, Math.max(560, bounds.height - 80)),
+    minWidth: 520,
+    minHeight: 520,
+    title: 'Welcome to OpenRobin',
+    backgroundColor: '#101217',
+    autoHideMenuBar: true,
+    show: false,
+    webPreferences: {
+      preload: join(import.meta.dirname, '../preload/index.cjs'),
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  })
+  const w = win
+  w.removeMenu()
+  w.once('ready-to-show', () => w.show())
+  // Closing the window is a skip: the tour must not come back at each start.
+  w.on('close', () => {
+    if (!getSettings().onboardingDone) void saveSettings({ ...getSettings(), onboardingDone: true })
+  })
+  w.on('closed', () => {
+    if (win === w) win = null
+    onShortcutStep = false
+  })
+  w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  w.webContents.on('will-navigate', (e) => e.preventDefault())
+  if (process.env['ELECTRON_RENDERER_URL']) {
+    void w.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/onboarding.html`)
+  } else {
+    void w.loadFile(join(import.meta.dirname, '../renderer/onboarding.html'))
+  }
+  return w
+}
+
+export const getOnboardingWindow = (): BrowserWindow | null => alive()

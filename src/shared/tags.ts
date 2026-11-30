@@ -3,6 +3,7 @@
  * The format is documented in docs/annotation-tags.md.
  * This file has no Electron imports, so the unit tests can run it.
  */
+import { parsePlan } from './walkthrough'
 
 export type Tag =
   | { kind: 'point' | 'ring'; x: number; y: number; label: string | null; screen: number | null }
@@ -25,14 +26,43 @@ export type Tag =
       screen: number | null
     }
   | { kind: 'suggest'; text: string }
+  /** A plan for a step-by-step walkthrough (see docs/walkthrough.md). */
+  | { kind: 'walkthrough'; title: string; goals: string[] }
+  /** Walkthrough: this step is already done on the screen. */
+  | { kind: 'skip' }
+  /** Walkthrough: the whole task is done. */
+  | { kind: 'finish' }
+  /** The user stated a lasting preference (see docs/memory.md). */
+  | { kind: 'remember'; text: string }
+
+/** A tag that marks a place on the screen. */
+export type ShapeTag = Exclude<
+  Tag,
+  { kind: 'suggest' | 'walkthrough' | 'skip' | 'finish' | 'remember' }
+>
 
 export type Segment = { type: 'text'; text: string } | { type: 'tag'; tag: Tag }
 
-const NAMES = ['POINT', 'RING', 'BOX', 'ARROW', 'LINE', 'SUGGEST'] as const
+const NAMES = [
+  'POINT',
+  'RING',
+  'BOX',
+  'ARROW',
+  'LINE',
+  'SUGGEST',
+  'WALKTHROUGH',
+  'SKIP',
+  'FINISH',
+  'REMEMBER'
+] as const
 type Name = (typeof NAMES)[number]
 
 /** A tag longer than this is not a tag: the text is spoken as it is. */
 const MAX_TAG_CHARS = 240
+/** A walkthrough plan holds up to 15 goals, so it is longer. */
+const MAX_PLAN_CHARS = 1600
+const maxChars = (name: Name): number => (name === 'WALKTHROUGH' ? MAX_PLAN_CHARS : MAX_TAG_CHARS)
+const MAX_REMEMBER_CHARS = 160
 const MAX_LABEL_CHARS = 40
 const MAX_SUGGEST_CHARS = 80
 
@@ -55,6 +85,16 @@ export function parseTag(name: Name, body: string): Tag | null {
   if (name === 'SUGGEST') {
     const text = body.replace(/\s+/g, ' ').trim().slice(0, MAX_SUGGEST_CHARS).trim()
     return text ? { kind: 'suggest', text } : null
+  }
+  if (name === 'WALKTHROUGH') {
+    const plan = parsePlan(body)
+    return plan ? { kind: 'walkthrough', title: plan.title, goals: plan.goals } : null
+  }
+  if (name === 'SKIP') return { kind: 'skip' }
+  if (name === 'FINISH') return { kind: 'finish' }
+  if (name === 'REMEMBER') {
+    const text = body.replace(/\s+/g, ' ').trim().slice(0, MAX_REMEMBER_CHARS).trim()
+    return text ? { kind: 'remember', text } : null
   }
   const fields = body.split(':')
   const coords = numbers(fields[0], name === 'POINT' || name === 'RING' ? 2 : 4)
@@ -123,7 +163,7 @@ export class TagStream {
       if (full) {
         const end = rest.indexOf(']')
         if (end < 0) {
-          if (rest.length > MAX_TAG_CHARS) {
+          if (rest.length > maxChars(full)) {
             text('[')
             this.buf = rest.slice(1)
             continue

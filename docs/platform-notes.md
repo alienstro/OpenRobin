@@ -190,3 +190,81 @@ instead of keys.
 - ❓ macOS and GNOME: nothing here ran there. The panel is placed with `setBounds` outside of
   KWin; Wayland compositors other than KDE place a new window by their own rules.
 - ⚠️ A long answer outlasts the 6 s hold of an early shape: it fades before the voice ends.
+
+## Phase 3: walkthroughs, pins, memory, tour
+
+The real desktop session was locked for the whole run (the lock screen hides the overlay and
+Spectacle shoots the lock screen). So the live checks ran in a **private test desktop**:
+`scripts/nested-kwin.sh` starts a nested KWin (`kwin_wayland --virtual`) inside `dbus-run-session`,
+with a terminal that prints random lines and (on request) KCalc. Spectacle, the KWin cursor script,
+the portal and the overlay all work in it, and nothing private is on its screen.
+`scripts/cdp.mjs` drives the app windows through the Chromium debug port.
+
+Verified (nested KWin 6.8, native Wayland, 1280x800, scale 1; mock model, and the real model for the
+lines marked "real model"):
+
+- ✅ **Pins follow a scroll.** A ring and a box on lines of a scrolling terminal moved with the text
+  (match score 0.0 to 0.1 on each frame, one move for each 1.5 s tick). When the text left the
+  window, the score rose to about 40 and the shapes faded after 2 frames. See
+  `docs/shots/pin-before-after.png`.
+- ✅ **A big screen.** Same test at 2560x1600 (the model image is resized to 1568x980; the watcher
+  uses the native frame). The shapes moved with the text (scores 0.7 to 8), then dropped. One tick
+  took 230 to 300 ms with Spectacle, the gray copy and the match. (An early version compared
+  resized frames, and true matches scored 11 to 20: no good. The watcher now never resizes.)
+- ✅ **Own drawings do not break the match.** The overlay draws on the screenshot that the watcher
+  takes. The watcher skips those pixels. Without it, true matches scored 17 to 20 and shapes
+  wandered. The score is unit-tested with a ring drawn over the target.
+- ✅ **Walkthrough, mock model.** Plan, step 1 with a ring and the card, advance by an inferred click
+  (a KCalc window opened over the target: the pointer was on the target and the screen changed
+  by 18.6% in two frames), step 2 on a fresh screenshot (a ring on a KCalc key), "next" typed,
+  "stop" typed, and the model's `[FINISH]` ended it. No hover advanced a step in 14 s of waiting.
+  "next" worked while the voice of the step still played. A push-to-talk press (debug signals) in
+  the middle of a step cut the voice, and the card and the marker came back. The **Next** and
+  **Stop** buttons of the card were clicked through the debug port (`click()` in the page): the
+  `panelWalk` message reached the main process (`next button`, and the card went away on Stop).
+- ✅ **Walkthrough, real model** (`anthropic/claude-sonnet-5.5`): a 5-step plan for "switch
+  KCalc to scientific mode"; step 1 put the ring exactly on the **Settings** menu. After "next"
+  without a real click, step 2 saw the menu was still closed and said so.
+- ✅ **Memory, real model.** "From now on keep your answers very short and use simple words" wrote
+  `- answer length: very short` and `- wording: simple words` to `PROFILE.md`. The next answer was
+  short and plain. After 20 s idle (`OPENROBIN_SUMMARY_IDLE_MS`), the model wrote notes into
+  `history.json`. The settings window shows, edits, deletes and clears them
+  (`docs/shots/settings-memory.png`).
+- ✅ **Settings memory controls**, used through the debug port: edit and save `PROFILE.md`, delete
+  one note, "Clear all memory" (both files removed), and the switch off (`memoryEnabled: false`).
+- ✅ **Tour.** All 5 steps render. The key test, the microphone meter (the device was muted: the page
+  said "I can't hear anything"), the capture test (Spectacle, 242 ms), the portal list and the demo
+  question (the tour hides, the answer runs, the tour comes back) work. "Skip" and "Finish" set
+  `onboardingDone`. The shortcut step is the only one that takes the push-to-talk key.
+- ✅ **Keychain hang fixed.** In a bare D-Bus session `safeStorage.isAsyncEncryptionAvailable()`
+  never answered, and the app did not start. The app now waits 4 s for it.
+
+Not verified (❓), or limits (⚠️):
+
+- ❓ **A real click on the target or on the Next button.** There is no pointer injection here. The
+  click was inferred from a screen change with the pointer on the target. The **Next** button was
+  clicked through the debug port (`click()` in the page), not with a real pointer. The panel window
+  is `focusable: false`: a real click on it is not tested.
+- ❓ **A real X11 or macOS click event** (`uiohook-napi`). The key listener also reports mouse
+  clicks to the walkthrough (`noteClick`). It runs only while the typed-question trigger is not
+  "off", and not on native Wayland. Nothing ran on X11 or macOS. The inferred click works there too.
+- ❓ **Closing the tour with the window button.** The code sets `onboardingDone` on `close`. A page
+  cannot close its own sandboxed window, so this was not run.
+- ❓ **Push-to-talk intercept in the tour.** While the tour is open, the shortcut only lights the
+  "it works" line. A real key press was not possible, so this is covered by the code path only.
+- ❓ **Portal shortcut keys.** In the nested session the portal listed both shortcuts with the
+  trigger "not set". `ConfigureShortcuts` (portal version 2) was not called: the nested session has no
+  shortcut editor. On the real session the keys were bound in phase 1 and phase 2b.
+- ❓ **Real microphone level.** The microphone was muted. The meter code is a plain `AnalyserNode`
+  and was not tested with a signal.
+- ❓ **Other desktops.** GNOME, Sway, macOS: the watcher is off wherever a screenshot shows a
+  prompt (see [pinned-annotations.md](pinned-annotations.md)). Nothing ran there. macOS permission
+  calls (`askForMediaAccess`, `getMediaAccessStatus('screen')`) are written from the docs and not run.
+- ⚠️ **Wayland limits.** No global click events, no window-move events: the watcher uses the
+  screenshot only. A shape follows with a delay of up to 1.5 s, and only a pure translation. A zoom,
+  an overlapping window or changing content makes the target "gone".
+- ⚠️ **Repeating content.** A grid or a list of equal rows can match at the wrong row. The match
+  nearest to the old place wins, which helps for small scrolls.
+- ⚠️ **Cost.** About one screenshot per 1.5 s while a shape is pinned or a step shows. A walkthrough
+  asks the model once for each step (one image each). Notes for the memory cost one short text
+  request after a quiet conversation.

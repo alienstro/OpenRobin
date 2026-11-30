@@ -23,6 +23,19 @@
       <button type="submit" aria-label="Ask">Ask</button>
     </form>
     <div id="pills" class="pills" hidden></div>
+    <section id="walk" class="walk" aria-live="polite" hidden>
+      <div class="walk-head">
+        <img src="./assets/mascot/robin-pointing.png" alt="" width="28" height="28" />
+        <span id="walk-title" class="walk-title"></span>
+        <span id="walk-count" class="walk-count"></span>
+      </div>
+      <p id="walk-caption" class="walk-caption"></p>
+      <div class="walk-bar" aria-hidden="true"><i id="walk-bar"></i></div>
+      <div class="walk-buttons">
+        <button id="walk-stop" type="button" class="secondary">Stop</button>
+        <button id="walk-next" type="button">Next</button>
+      </div>
+    </section>
     <script type="module" src="./panel.ts"></script>
   </body>
 </html>

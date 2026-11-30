@@ -1,5 +1,11 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { IPC, type OverlayApi, type PanelApi, type SettingsApi } from '../shared/ipc'
+import {
+  IPC,
+  type OnboardingApi,
+  type OverlayApi,
+  type PanelApi,
+  type SettingsApi
+} from '../shared/ipc'
 
 const on =
   <T>(channel: string) =>
@@ -15,6 +21,8 @@ const api: OverlayApi = {
   onBubble: on(IPC.bubble),
   onPoint: on(IPC.point),
   onAnnotate: on(IPC.annotate),
+  onAnnotateMove: on(IPC.annotateMove),
+  onAnnotateDrop: on(IPC.annotateDrop),
   onMic: on(IPC.mic),
   sendMicResult: (r) => ipcRenderer.send(IPC.micResult, r),
   onClip: on(IPC.playClip),
@@ -32,9 +40,29 @@ if (page.endsWith('panel.html')) {
   const panelApi: PanelApi = {
     onInit: on(IPC.panelInit),
     ask: (text) => ipcRenderer.send(IPC.panelAsk, text),
-    close: () => ipcRenderer.send(IPC.panelClose)
+    close: () => ipcRenderer.send(IPC.panelClose),
+    walk: (action) => ipcRenderer.send(IPC.panelWalk, action)
   }
   contextBridge.exposeInMainWorld('openrobinPanel', panelApi)
+} else if (page.endsWith('onboarding.html')) {
+  const onboardingApi: OnboardingApi = {
+    get: () => ipcRenderer.invoke(IPC.onboardGet),
+    saveKey: (key) => ipcRenderer.invoke(IPC.keySave, key),
+    testKey: (key) => ipcRenderer.invoke(IPC.keyTest, key),
+    micAccess: () => ipcRenderer.invoke(IPC.onboardMic),
+    testCapture: () => ipcRenderer.invoke(IPC.onboardCapture),
+    shortcuts: () => ipcRenderer.invoke(IPC.onboardShortcuts),
+    configureShortcuts: () => ipcRenderer.invoke(IPC.onboardConfigure),
+    setTypedTrigger: (t) => ipcRenderer.invoke(IPC.onboardTyped, t),
+    onPtt: (cb) => {
+      ipcRenderer.on(IPC.onboardPtt, (_e, down: boolean) => cb(down))
+    },
+    runDemo: () => ipcRenderer.invoke(IPC.onboardDemo),
+    setStep: (n) => ipcRenderer.send(IPC.onboardStep, n),
+    finish: (skipped) => ipcRenderer.send(IPC.onboardFinish, skipped),
+    openExternal: (url) => ipcRenderer.send(IPC.openExternal, url)
+  }
+  contextBridge.exposeInMainWorld('openrobinOnboarding', onboardingApi)
 } else if (page.endsWith('settings.html')) {
   const settingsApi: SettingsApi = {
     get: () => ipcRenderer.invoke(IPC.settingsGet),
@@ -44,6 +72,11 @@ if (page.endsWith('panel.html')) {
     testKey: (key) => ipcRenderer.invoke(IPC.keyTest, key),
     listModels: () => ipcRenderer.invoke(IPC.modelsList),
     listVoices: (m) => ipcRenderer.invoke(IPC.voicesList, m),
+    getMemory: () => ipcRenderer.invoke(IPC.memoryGet),
+    saveProfile: (t) => ipcRenderer.invoke(IPC.memorySaveProfile, t),
+    deleteMemoryEntry: (id) => ipcRenderer.invoke(IPC.memoryDelete, id),
+    clearMemory: () => ipcRenderer.invoke(IPC.memoryClear),
+    openOnboarding: () => ipcRenderer.send(IPC.openOnboarding),
     openExternal: (url) => ipcRenderer.send(IPC.openExternal, url),
     close: () => ipcRenderer.send(IPC.closeSettings)
   }

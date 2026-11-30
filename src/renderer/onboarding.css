@@ -1,0 +1,77 @@
+/* The first-run tour. The base look comes from settings.css. */
+.tour .head .grow {
+  flex: 1;
+  min-width: 0;
+}
+.dots {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dots li {
+  flex: 1;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--border-strong);
+}
+.dots li.done {
+  background: var(--accent);
+  opacity: 0.55;
+}
+.dots li.now {
+  background: var(--accent);
+}
+.step[hidden] {
+  display: none;
+}
+.step h2 {
+  margin-bottom: 8px;
+}
+.step .row + .status,
+.step button + .status {
+  margin-top: 10px;
+}
+.meter {
+  flex: 1;
+  height: 10px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+}
+.meter i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--ok);
+  transition: width 80ms linear;
+}
+.plain {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.plain li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+#ptt-live.ok {
+  font-weight: 600;
+}
+.grow {
+  flex: 1;
+}
+.foot {
+  justify-content: space-between;
+}
+.step h2:focus {
+  outline: none;
+}
+.tour button {
+  white-space: nowrap;
+}

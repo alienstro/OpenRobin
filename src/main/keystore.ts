@@ -61,9 +61,16 @@ async function readStored(): Promise<string | null> {
   }
 }
 
+/** The keychain can hang (no wallet service, no prompt). The app must still start. */
+const KEYCHAIN_WAIT_MS = 4000
+
 export async function initKeystore(): Promise<void> {
   const b = storageBackend()
-  secure = (await safeStorage.isAsyncEncryptionAvailable()) && b !== 'basic_text' && b !== 'unknown'
+  const available = await Promise.race([
+    safeStorage.isAsyncEncryptionAvailable(),
+    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), KEYCHAIN_WAIT_MS))
+  ])
+  secure = available && b !== 'basic_text' && b !== 'unknown'
   const stored = secure ? await readStored() : null
   hasStored = stored !== null
   cached = stored ?? devEnvKey()

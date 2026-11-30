@@ -1,4 +1,4 @@
-# Architecture (phase 2b)
+# Architecture (phase 3)
 
 ```
  hotkey / typed question ─► main/loop.ts
@@ -42,5 +42,15 @@
 - `src/main/key-trigger.ts`: double tap of Ctrl, Alt or Shift (optional `uiohook-napi`;
   X11 and macOS). On Wayland a second portal shortcut opens the box.
 - `src/main/keystore.ts`: key storage via `safeStorage`. The renderer never sees the key.
-- Memory: the last 3 text turns go with each request. A follow-up after 10 minutes idle, or
-  tray › New conversation, starts fresh.
+- Short-term memory: the last 3 text turns go with each request. A follow-up after 10 minutes
+  idle, or tray › New conversation, starts fresh.
+- `src/main/walk.ts` + `src/shared/walkthrough.ts`: the walkthrough. The state machine is pure.
+  The runner takes a new screenshot for each step and asks for one sentence and one marker. The
+  step card is the `walk` mode of the panel window. See [walkthrough.md](walkthrough.md).
+- `src/main/tracker.ts` + `src/shared/locate.ts`, `pins.ts`: the screen watcher. It takes a small
+  screenshot about every 1.5 s while a shape is pinned or a step shows, moves the pinned shapes,
+  and infers the click on a step target. See [pinned-annotations.md](pinned-annotations.md).
+- `src/main/memory-store.ts` + `src/shared/memory.ts`: long-term memory (`PROFILE.md` and
+  `history.json`). `src/main/prompt.ts` builds the prompts, with the memory block. See
+  [memory.md](memory.md).
+- `src/main/onboarding.ts` + `src/renderer/onboarding.*`: the first-run tour.

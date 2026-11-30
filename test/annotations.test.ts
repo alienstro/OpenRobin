@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { resolveTag, type ScreenInfo } from '../src/shared/annotations'
-import { parseTag } from '../src/shared/tags'
+import { parseTag, type ShapeTag } from '../src/shared/tags'
 
 // Screen 1: 2560x1600 physical at scale 1.25 -> 2048x1280 logical, sent as 1568x980.
 // Screen 2: 1920x1080 at scale 1, sent as is.
@@ -20,8 +20,10 @@ const screens: ScreenInfo[] = [
 ]
 const tag = (name: Parameters<typeof parseTag>[0], body: string) => {
   const t = parseTag(name, body)
-  if (!t || t.kind === 'suggest') throw new Error('bad tag in test')
-  return t
+  if (!t || !['point', 'ring', 'box', 'arrow', 'line'].includes(t.kind)) {
+    throw new Error('bad tag in test')
+  }
+  return t as ShapeTag
 }
 
 describe('resolveTag', () => {

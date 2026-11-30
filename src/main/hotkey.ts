@@ -11,6 +11,37 @@ export interface PttHandlers {
   onAsk?(): void
 }
 
+export interface PortalShortcut {
+  id: string
+  description: string
+  /** The keys that the user bound, as the desktop shows them ("Ctrl+Alt+Space"), or ''. */
+  trigger: string
+}
+
+/** What the tour needs from the portal after it bound the shortcuts. */
+interface PortalHandle {
+  list(): Promise<PortalShortcut[]>
+  /** Opens the system dialog to change the keys. Needs portal version 2. */
+  configure(): Promise<void>
+}
+let portalHandle: PortalHandle | null = null
+
+/** The shortcuts that the portal holds for OpenRobin. Empty when the portal is not in use. */
+export const listPortalShortcuts = async (): Promise<PortalShortcut[]> =>
+  portalHandle ? portalHandle.list() : []
+
+/** Ask the desktop to show its shortcut editor. Resolves to false when it cannot. */
+export async function configurePortalShortcuts(): Promise<boolean> {
+  if (!portalHandle) return false
+  try {
+    await portalHandle.configure()
+    return true
+  } catch (e) {
+    log('hotkey', 'ConfigureShortcuts failed:', (e as Error).message)
+    return false
+  }
+}
+
 const PORTAL = 'org.freedesktop.portal.Desktop'
 const PATH = '/org/freedesktop/portal/desktop'
 const SHORTCUT_ID = 'push-to-talk'
@@ -84,6 +115,7 @@ export async function startPortalHotkey(
     return r.code
   }
 
+  let askSession = ''
   const session = await openSession('or_create', 'openrobin_session')
   log('hotkey', 'portal session', session)
   const code = await bind(
@@ -98,8 +130,37 @@ export async function startPortalHotkey(
   // The ask shortcut has its own session. A dialog or a refusal for it cannot touch push-to-talk.
   void (async () => {
     const ask = await openSession('or_create_ask', 'openrobin_ask_session')
+    askSession = ask
     await bind(ask, 'or_bind_ask', ASK_ID, 'OpenRobin: type a question', askPreferred)
   })().catch((e) => log('hotkey', 'ask shortcut not bound:', (e as Error).message))
+
+  portalHandle = {
+    async list() {
+      const out: PortalShortcut[] = []
+      for (const [i, handle] of [session, askSession].entries()) {
+        if (!handle) continue
+        const token = `or_list_${i}_${Date.now()}`
+        const resp = request(token)
+        await gs.ListShortcuts(handle, { handle_token: V('s', token) })
+        const r = await resp
+        const list = (r.results['shortcuts']?.value ?? []) as [
+          string,
+          Record<string, dbus.Variant>
+        ][]
+        for (const [id, props] of list) {
+          out.push({
+            id,
+            description: String(props['description']?.value ?? id),
+            trigger: String(props['trigger_description']?.value ?? '')
+          })
+        }
+      }
+      return out
+    },
+    async configure() {
+      await gs.ConfigureShortcuts(session, '', {})
+    }
+  }
 
   gs.on(
     'Activated',

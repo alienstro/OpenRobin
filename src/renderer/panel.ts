@@ -29,8 +29,30 @@ function showPills(list: string[]): void {
   }
 }
 
+const walk = document.getElementById('walk') as HTMLElement
+const walkNext = document.getElementById('walk-next') as HTMLButtonElement
+
+function showWalk(c: NonNullable<PanelInit['walk']>): void {
+  walk.hidden = false
+  const text = (id: string, v: string): void => {
+    ;(document.getElementById(id) as HTMLElement).textContent = v
+  }
+  text('walk-title', c.title)
+  text('walk-count', `Step ${c.step} of ${c.total}`)
+  text('walk-caption', c.caption)
+  ;(document.getElementById('walk-bar') as HTMLElement).style.width =
+    `${Math.round((c.step / c.total) * 100)}%`
+  walkNext.disabled = c.busy
+  walkNext.textContent = c.step >= c.total ? 'Done' : 'Next'
+}
+walkNext.addEventListener('click', () => window.openrobinPanel.walk('next'))
+;(document.getElementById('walk-stop') as HTMLButtonElement).addEventListener('click', () =>
+  window.openrobinPanel.walk('stop')
+)
+
 window.openrobinPanel.onInit((i: PanelInit) => {
   if (i.mode === 'ask') showAsk()
+  else if (i.mode === 'walk' && i.walk) showWalk(i.walk)
   else showPills(i.suggestions)
 })
 

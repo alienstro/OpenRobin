@@ -2,6 +2,7 @@ import { Menu, Tray, app, nativeImage } from 'electron'
 import { join } from 'node:path'
 import { getApiKey } from './keystore'
 import { newConversation, openTyped, stopAll } from './loop'
+import { openOnboarding } from './onboarding'
 import { openSettings } from './settings-window'
 
 let tray: Tray | null = null
@@ -19,6 +20,7 @@ function buildMenu(): Menu {
     { label: 'New conversation', click: () => newConversation() },
     { type: 'separator' },
     { label: 'Settings…', click: () => openSettings() },
+    { label: 'Welcome tour…', click: () => openOnboarding() },
     { type: 'separator' },
     { label: 'Quit OpenRobin', click: () => app.quit() }
   ])

@@ -4,7 +4,7 @@
  * This file has no Electron imports, so the unit tests can run it.
  */
 import { mapToOverlay, type Size } from './pointing'
-import type { Tag } from './tags'
+import type { ShapeTag } from './tags'
 
 /** One screen image that was sent to the model. `index` starts at 1, as in the tags. */
 export interface ScreenInfo {
@@ -32,8 +32,8 @@ export interface Annotation {
   displayId: number
   shape: Shape
   label: string | null
-  /** How long the shape stays before it fades. */
-  holdMs: number
+  /** How long the shape stays before it fades. `null`: it stays until the app removes it. */
+  holdMs: number | null
 }
 
 export interface ResolvedTag {
@@ -50,7 +50,7 @@ const MIN_BOX = 8
  * Returns null when the screen does not exist, because a wrong screen means a wrong place.
  */
 export function resolveTag(
-  tag: Exclude<Tag, { kind: 'suggest' }>,
+  tag: ShapeTag,
   screens: ScreenInfo[],
   holdMs = HOLD_MS
 ): ResolvedTag | null {

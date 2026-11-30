@@ -8,6 +8,7 @@ import { DoubleTapDetector, type KeyEvent, type Modifier } from '../shared/doubl
 import { openTyped } from './loop'
 import { log } from './log'
 import { getSettings } from './settings-store'
+import { noteClick } from './tracker'
 
 // Key codes of uiohook-napi (the same on every platform).
 const CODES: Record<number, Modifier> = {
@@ -21,6 +22,7 @@ const CODES: Record<number, Modifier> = {
 
 interface Hook {
   on(event: 'keydown' | 'keyup', cb: (e: { keycode: number }) => void): void
+  on(event: 'click', cb: () => void): void
   removeAllListeners(): void
   start(): void
   stop(): void
@@ -55,6 +57,8 @@ export async function startKeyTrigger(modifier: Modifier, onFire: () => void): P
       }
     mod.uIOhook.on('keydown', feed('down'))
     mod.uIOhook.on('keyup', feed('up'))
+    // A real click: a walkthrough step advances if the pointer is on its target (X11, macOS).
+    mod.uIOhook.on('click', () => noteClick())
     mod.uIOhook.start()
     hook = mod.uIOhook
     return `Active (double-tap ${modifier})`

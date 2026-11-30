@@ -31,7 +31,8 @@ body {
   box-shadow: 0 4px 16px rgb(0 0 0 / 35%);
 }
 .ask[hidden],
-.pills[hidden] {
+.pills[hidden],
+.walk[hidden] {
   display: none;
 }
 .ask input {
@@ -102,4 +103,85 @@ body {
     opacity: 0;
     transform: translateY(6px);
   }
+}
+
+/* The walkthrough card: one step, a progress bar, Stop and Next. */
+.walk {
+  box-sizing: border-box;
+  margin: 4px 0;
+  padding: 12px 14px 12px;
+  border-radius: 16px;
+  background: var(--night);
+  border: 1px solid #3a3f4b;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 35%);
+}
+.walk-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #a3a9b7;
+}
+.walk-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  color: #eceef3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.walk-count {
+  color: var(--accent);
+  font-weight: 600;
+}
+.walk-caption {
+  margin: 8px 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #fff;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.walk-bar {
+  height: 3px;
+  border-radius: 3px;
+  background: #2a2f3a;
+  overflow: hidden;
+}
+.walk-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 240ms ease;
+}
+.walk-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+.walk-buttons button {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 7px 18px;
+  background: var(--accent);
+  color: #1a1206;
+  font: 600 13px var(--font);
+  cursor: pointer;
+}
+.walk-buttons button.secondary {
+  background: transparent;
+  border-color: #3a3f4b;
+  color: #eceef3;
+}
+.walk-buttons button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.walk-buttons button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }

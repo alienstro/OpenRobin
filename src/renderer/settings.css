@@ -265,3 +265,61 @@ kbd {
   padding: 12px 10px;
   color: var(--muted);
 }
+
+textarea {
+  width: 100%;
+  min-height: 120px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
+  font:
+    13px/1.5 ui-monospace,
+    'JetBrains Mono',
+    monospace;
+  resize: vertical;
+}
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+h3 {
+  margin: 16px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.history {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.history li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.history .when {
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+.history .what {
+  flex: 1;
+}
+.history button {
+  flex: none;
+  min-height: 28px;
+  padding: 0 10px;
+}
+button.danger {
+  color: var(--bad);
+  border-color: var(--bad);
+}

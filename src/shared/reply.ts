@@ -3,13 +3,14 @@
  * the voice must reach when it starts that sentence. Suggestion tags are kept apart.
  * This file has no Electron imports, so the unit tests can run it.
  */
-import { TagStream, type Segment, type Tag } from './tags'
+import { TagStream, type Segment, type ShapeTag, type Tag } from './tags'
+import type { Plan } from './walkthrough'
 
 export interface SpokenUnit {
   /** One sentence, without tags and without markdown. Can be empty for a tag-only unit. */
   text: string
   /** Tags to run when the voice starts this unit. */
-  tags: Exclude<Tag, { kind: 'suggest' }>[]
+  tags: ShapeTag[]
 }
 
 /** A sentence shorter than this joins the next one: a tiny TTS request is not worth it. */
@@ -17,6 +18,7 @@ const MIN_SENTENCE_CHARS = 24
 /** A long run with no full stop can end at a comma, a semicolon or a colon. */
 const SOFT_BREAK_CHARS = 140
 const MAX_SUGGESTIONS = 3
+const MAX_REMEMBERED = 3
 
 const TERMINATOR = /[.!?…]+["'”’)\]]*$/
 const ABBREVIATION = /(?:^|\s)(?:e\.g|i\.e|etc|vs|mr|mrs|ms|dr|prof|st|no|approx)\.$/i
@@ -40,6 +42,14 @@ export class ReplyParser {
   private ready: SpokenUnit | null = null
   private readonly seen = new Set<string>()
   readonly suggestions: string[] = []
+  /** The walkthrough plan of the reply, if any. Only the first one counts. */
+  plan: Plan | null = null
+  /** The model says that this walkthrough step is already done. */
+  skip = false
+  /** The model says that the whole walkthrough task is done. */
+  allDone = false
+  /** Preferences that the user stated, as the model wrote them (see shared/memory.ts). */
+  readonly remembered: string[] = []
   /** All spoken text so far, for the conversation history. */
   spoken = ''
 
@@ -80,6 +90,22 @@ export class ReplyParser {
   }
 
   private feedTag(tag: Tag): void {
+    if (tag.kind === 'walkthrough') {
+      this.plan ??= { title: tag.title, goals: tag.goals }
+      return
+    }
+    if (tag.kind === 'skip') {
+      this.skip = true
+      return
+    }
+    if (tag.kind === 'finish') {
+      this.allDone = true
+      return
+    }
+    if (tag.kind === 'remember') {
+      if (this.remembered.length < MAX_REMEMBERED) this.remembered.push(tag.text)
+      return
+    }
     if (tag.kind === 'suggest') {
       const key = tag.text.toLowerCase()
       if (this.suggestions.length < MAX_SUGGESTIONS && !this.seen.has(key)) {
