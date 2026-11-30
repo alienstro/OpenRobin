@@ -1,0 +1,123 @@
+# Platform notes
+
+Tested on: CachyOS, KDE Plasma 6.8 (KWin 6.8.3) **Wayland**, xdg-desktop-portal 1.22.1,
+Electron 45.5, one 2560x1600 display at scale 1.25 (2048x1280 logical). Phase 1 only handles
+the primary display.
+
+Legend: ✅ verified on this machine, ⚠️ works with caveats, ❌ doesn't work, ❓ not verified.
+
+## Summary (KDE Wayland)
+
+| Area                      | Result | Notes                                                                     |
+| ------------------------- | ------ | ------------------------------------------------------------------------- |
+| Native Wayland            | ✅     | Electron 45 picks `--ozone-platform=wayland` by itself on Wayland         |
+| Transparent overlay       | ✅     | Fully transparent, per-pixel alpha, renders buddy + HUD                   |
+| Always on top             | ⚠️     | Electron's `setAlwaysOnTop` is a no-op on Wayland; fixed with KWin script |
+| Click-through             | ❓     | `setIgnoreMouseEvents(true)` is set; not exercised with real clicks       |
+| Global hotkey, down + up  | ✅     | GlobalShortcuts portal; `Activated` / `Deactivated` both fire             |
+| Electron `globalShortcut` | ❌     | Not used on Wayland (see below)                                           |
+| Screen capture, no prompt | ✅     | Spectacle CLI, ~0.4 s, full 2560x1600                                     |
+| `desktopCapturer`         | ⚠️     | Works through the portal but shows KDE's picker every session             |
+| Cursor position           | ✅     | KWin script → localhost HTTP, ~60 Hz, exact (logical px)                  |
+| Fixed-corner fallback     | ✅     | Used when the KWin script can't load                                      |
+
+## Overlay window
+
+Frameless, `transparent: true`, `focusable: false`, `skipTaskbar`, `setIgnoreMouseEvents(true)`,
+sized to the primary display's logical bounds.
+
+**Native Wayland vs XWayland.** Native Wayland (the default) renders correctly. Wayland clients
+cannot position themselves, request always-on-top, hide from the taskbar or switch to "all
+desktops": those hints don't exist in `xdg-shell`. With the KWin script _not_ loaded the window
+is `keepAbove=false, skipTaskbar=false`, and as soon as another window (we saw a fullscreen-ish
+Minecraft window) is activated it was stacked **above** the overlay and the buddy vanished.
+`--ozone-platform=x11` (XWayland, `npm run dev:x11`) also launches and draws; X11 windows can
+use `_NET_WM_STATE_ABOVE`, which KWin honours, but we did not do a rigorous comparison since the
+KWin-script route works for native Wayland. Native Wayland is therefore the recommended mode.
+
+**Fix: KWin script.** `kwin/openrobin-kwin` is loaded at startup via
+`org.kde.kwin.Scripting.loadDeclarativeScript` and sets, on the window titled
+`openrobin overlay`: `keepAbove`, `skipTaskbar`, `skipPager`, `skipSwitcher`, `noBorder`,
+`onAllDesktops`. Verified: the overlay then stays above the Orca window and the HUD is visible.
+Not verified against truly fullscreen games (KWin may still put fullscreen windows above
+"keep above" ones; test before relying on it).
+
+Gotchas found:
+
+- `callDBus()` does **not** exist in KWin 6 QML (declarative) scripts, and `workspace` JS
+  scripts have no timers. So the QML script polls `Workspace.cursorPos` on a `Timer` and reports
+  with `XMLHttpRequest` to a loopback HTTP server in the app (random port, baked into a copy of
+  the script at startup).
+- KWin caches compiled QML **by URL**: re-installing to the same path keeps running the old code
+  (and old errors). We install to a fresh directory per run (`<userData>/kwin/openrobin-kwin-<port>`).
+- `Workspace.windowList()` is JS-only; QML uses the `Workspace.windows` property.
+- `loadDeclarativeScript` is D-Bus-overloaded (`s` and `ss`); dbus-next can't pick, so we send
+  the message manually with signature `ss`.
+- Killing the app (SIGKILL) leaves the script loaded in KWin (it's harmless, but the next start
+  unloads the stale copy first). Normal quit unloads it.
+
+## Global push-to-talk hotkey
+
+- **Electron `globalShortcut`**: on Wayland it can't grab keys (no protocol for it), and even on
+  X11/macOS it only fires on key _down_ with OS auto-repeat, with no key-up. We keep it only as
+  a fallback, emulating "release" by 600 ms without repeats.
+- **xdg-desktop-portal GlobalShortcuts** (`src/main/hotkey.ts`, via `dbus-next`): ✅.
+  `CreateSession` → `BindShortcuts` → signals `Activated` (down) and `Deactivated` (up).
+  Verified with a real virtual keyboard (uinput): holding Ctrl+Alt+Space gave one DOWN then one
+  UP ~1.5 s later. KDE bound the `preferred_trigger` without any dialog; the user can rebind in
+  System Settings > Shortcuts.
+- **App id is mandatory.** Host (non-Flatpak) apps get `An app id is required`. Fix: call
+  `org.freedesktop.host.portal.Registry.Register("dev.openrobin.OpenRobin", {})` first (portal ≥ 1.19) **on the same
+  D-Bus connection**, and ship a matching `dev.openrobin.OpenRobin.desktop`
+  (`scripts/install-desktop-entry.sh` for dev; packaged builds install their own).
+- Other desktops: GNOME 48+ implements GlobalShortcuts; older GNOME and some compositors don't.
+  Not tested here.
+
+## Screen capture
+
+- **Spectacle CLI** (`spectacle -b -n -f -o file.png`) ✅: uses KWin's privileged `ScreenShot2`
+  interface, so there is **never** a permission prompt, and takes ~0.4 s. Used automatically on
+  KDE. (`org.kde.KWin.ScreenShot2` itself is restricted to allow-listed apps, so we can't call
+  it directly.)
+- **Electron `desktopCapturer`** ⚠️: goes through the ScreenCast portal. KDE shows
+  "Screen Sharing Requested … unidentifiable application" with a picker every session (the
+  "Allow without asking next time" box is offered, but Chromium's portal client doesn't
+  identify the app, so persistence is unreliable). Kept as the fallback for non-KDE Wayland
+  (`OPENROBIN_CAPTURE=electron` to force it). Idea for later: hold one long-lived
+  `getDisplayMedia` stream and grab frames from it, so the prompt appears once per run;
+  or call the ScreenCast portal directly with `persist_mode=2` and a restore token + PipeWire.
+- Screenshots are physical px (2560x1600) while the overlay/cursor are logical px (2048x1280);
+  multiply by `scaleFactor` (1.25) when mapping Claude's pointing coordinates.
+
+## Cursor position
+
+Wayland deliberately hides the pointer position from clients. ✅ Solved on KDE with the KWin
+script above: `Workspace.cursorPos` (global logical coordinates) every 16 ms when it changed,
+converted to overlay-local coordinates in the main process. The buddy tracked the real pointer
+on top of other windows. Limitation: while a game grabs/locks the pointer, `cursorPos` stays at
+the lock point. On compositors without KWin scripting (GNOME, Sway, …) the buddy parks in the
+bottom-right corner (`fixed-corner`). Ideas: GNOME Shell extension, wlroots
+`wlr-virtual-pointer` isn't readable, so a per-compositor helper is needed.
+
+On X11 and macOS the app polls `screen.getCursorScreenPoint()`.
+
+## Plan for macOS (not built yet)
+
+- **Overlay**: `BrowserWindow` with `setAlwaysOnTop(true, 'screen-saver')`,
+  `setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })`, transparent,
+  `setIgnoreMouseEvents(true)`. This all works natively on macOS; ensure the app is an
+  agent/accessory app (`LSUIElement`, `app.dock.hide()`).
+- **Cursor**: `screen.getCursorScreenPoint()` (no permission needed).
+- **Screen capture**: ScreenCaptureKit (Electron's `desktopCapturer` uses it on macOS 14+).
+  Requires the **Screen Recording** permission (TCC); the first call prompts, the user then has
+  to enable it in System Settings and restart the app. Prefer `systemPreferences.getMediaAccessStatus('screen')`
+  to detect and guide the user. Ship a stable code-signing identity, otherwise TCC resets grants
+  on every rebuild.
+- **Hotkey with key-up**: `globalShortcut` has no key-up. Use a native module (e.g. a small
+  `CGEventTap` / `NSEvent.addGlobalMonitorForEvents` addon, or `uiohook-napi`) which needs the
+  **Input Monitoring** (and for taps, Accessibility) permission. A modifier-only chord
+  (e.g. hold Right Option) is the best UX, as in Clicky.
+- **Microphone**: `NSMicrophoneUsageDescription` in Info.plist and
+  `systemPreferences.askForMediaAccess('microphone')`.
+- **Packaging**: electron-builder, hardened runtime + notarization with the entitlements for
+  audio-input and (if needed) JIT.

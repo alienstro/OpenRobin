@@ -1,0 +1,78 @@
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  font-family: system-ui, sans-serif;
+}
+
+.buddy {
+  position: absolute;
+  left: 0;
+  top: 0;
+  /* position is set via transform from overlay.ts */
+  will-change: transform;
+  pointer-events: none;
+}
+
+.buddy-body {
+  width: 26px;
+  height: 26px;
+  margin: 18px 0 0 18px; /* sits down-right of the cursor tip */
+  border-radius: 50% 50% 50% 8%;
+  background: #ff7a45;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 45%);
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  transition:
+    transform 120ms ease,
+    background 120ms ease;
+}
+
+.buddy.listening .buddy-body {
+  background: #3ecf8e;
+  transform: scale(1.35);
+}
+
+.eye {
+  width: 4px;
+  height: 6px;
+  border-radius: 50%;
+  background: #222;
+}
+
+.buddy-label {
+  margin: 2px 0 0 18px;
+  font-size: 11px;
+  color: #fff;
+  text-shadow: 0 1px 2px #000;
+  white-space: nowrap;
+}
+
+.hud {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  margin: 0;
+  padding: 6px 10px;
+  font:
+    11px/1.4 ui-monospace,
+    monospace;
+  color: #fff;
+  background: rgb(0 0 0 / 55%);
+  border-radius: 6px;
+  white-space: pre;
+}
+.hud:empty {
+  display: none;
+}
+
+/* Only used by the OPENROBIN_SELFSHOT dev tool so screenshots are readable. */
+body.demo {
+  background: linear-gradient(135deg, #1e2230, #3b4160);
+}

@@ -1,0 +1,13 @@
+{
+  "KPlugin": {
+    "Id": "openrobin-kwin",
+    "Name": "openrobin KWin helper",
+    "Description": "Keeps the openrobin overlay on top and reports the pointer position over D-Bus",
+    "Authors": [{ "Name": "openrobin" }],
+    "License": "MIT",
+    "Version": "0.1"
+  },
+  "X-Plasma-API": "declarativescript",
+  "X-Plasma-MainScript": "ui/main.qml",
+  "KPackageStructure": "KWin/Script"
+}
