@@ -4,7 +4,7 @@ An AI buddy that lives next to your cursor, for Linux and macOS. Hold a hotkey a
 looks at your screen, answers out loud and points at things. Inspired by
 [farzaa/clicky](https://github.com/farzaa/clicky) (macOS-only), with its own name and look.
 
-> **Status: phase 3.** Hold the hotkey (or type), and OpenRobin looks at all your screens,
+> **Status: phase 4 (macOS build, not yet tested on a Mac).** Hold the hotkey (or type), and OpenRobin looks at all your screens,
 > answers out loud while the text still streams in, and marks places with rings, boxes, arrows
 > and lines. It can guide you step by step, keep its marks on their target while you scroll, and
 > remember your preferences. Everything goes through [OpenRouter](https://openrouter.ai) with **your own API
@@ -44,6 +44,27 @@ voice reaches them. Press the hotkey again while it talks: it stops at once and 
 
 Defaults (all configurable in Settings): `anthropic/claude-sonnet-5.5` to see and answer,
 `openai/gpt-4o-mini-transcribe` to hear, `hexgrad/kokoro-82m` (voice `af_heart`) to speak.
+
+## Install on macOS
+
+Needs macOS 14 or later. **Unverified:** the CI builds the `.dmg`, but nobody has run it on a Mac yet.
+
+1. Download the `.dmg` for your Mac from the CI run artifact (`OpenRobin-macOS-dmg`):
+   `arm64` for Apple Silicon, `x64` for Intel.
+2. Open the `.dmg` and drag **OpenRobin** to **Applications**.
+3. The app has no Apple signature yet, so macOS blocks the first start. Do one of these:
+   - Right-click **OpenRobin** in Applications, choose **Open**, then **Open** again.
+   - Or run `xattr -dr com.apple.quarantine /Applications/OpenRobin.app` in Terminal.
+4. OpenRobin shows only a menu-bar icon (no Dock icon). The welcome tour asks for three
+   permissions. Each step has a button that opens the right page of System Settings:
+   - **Microphone**: to hear you.
+   - **Screen Recording**: to see your screens. Start OpenRobin again after you allow it.
+   - **Accessibility**: so the hold-to-talk keys can see key down and key up. Without it, hold
+     **Ctrl+Option+Space** (a longer press) works with a weaker release check.
+5. Hold **Ctrl+Option** and talk. Tap **Ctrl** twice to type a question.
+
+Each new build has a new ad-hoc signature. macOS can then forget the permissions, so allow them
+again after an update. A signed build later will fix this.
 
 ## Stack
 

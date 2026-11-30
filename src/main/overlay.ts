@@ -55,6 +55,9 @@ function createOne(display: Display, isPrimary: boolean): Overlay {
     alwaysOnTop: true,
     show: false,
     backgroundColor: '#00000000',
+    // macOS: a panel (non-activating NSPanel) can sit above full-screen apps. The larger-than-
+    // screen flag stops macOS from pushing the window below the menu bar. Unverified on a Mac.
+    ...(process.platform === 'darwin' ? { type: 'panel', enableLargerThanScreen: true } : {}),
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.cjs'),
       sandbox: true,
@@ -65,7 +68,11 @@ function createOne(display: Display, isPrimary: boolean): Overlay {
   win.setIgnoreMouseEvents(true, { forward: true })
   // 'screen-saver' is the highest level on macOS/X11; Wayland ignores most of this (see docs).
   win.setAlwaysOnTop(true, 'screen-saver')
-  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+  // skipTransformProcessType keeps the app out of the Dock (macOS would show the icon).
+  win.setVisibleOnAllWorkspaces(true, {
+    visibleOnFullScreen: true,
+    skipTransformProcessType: true
+  })
   win.once('ready-to-show', () => win.showInactive())
 
   const query = { display: String(display.id), primary: isPrimary ? '1' : '0' }

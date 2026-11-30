@@ -7,6 +7,8 @@ import { join } from 'node:path'
 import {
   IPC,
   type KeyTestResult,
+  type MacPane,
+  type MacPermissions,
   type MicAccess,
   type OnboardingSnapshot,
   type PortalShortcutInfo
@@ -16,12 +18,13 @@ import { captureForModel } from './capture'
 import { getLastPointer } from './cursor'
 import { configurePortalShortcuts, listPortalShortcuts } from './hotkey'
 import { keyStatus } from './keystore'
+import { hasAccessibility, openPane, permissions } from './mac-permissions'
 import { applyTypedTrigger, typedStatus } from './key-trigger'
 import { askText } from './loop'
 import { log } from './log'
 import { allowMicFor } from './overlay'
 import { getSettings, saveSettings } from './settings-store'
-import { HOTKEY_LABEL, getHotkeyStatus, trustWindow } from './settings-window'
+import { getHotkeyLabel, getHotkeyStatus, trustWindow } from './settings-window'
 
 /** The question of the demo: a short answer, about 10 seconds of speech, and a marker. */
 export const DEMO_QUESTION =
@@ -31,6 +34,8 @@ let win: BrowserWindow | null = null
 let demoRunning = false
 /** The tour shows the shortcut step. Only then the push-to-talk key is for the tour. */
 let onShortcutStep = false
+
+const PANES: MacPane[] = ['screen', 'accessibility', 'microphone', 'inputMonitoring']
 
 /** Index of the shortcut step in the page (see onboarding.ts of the renderer). */
 const SHORTCUT_STEP = 3
@@ -72,7 +77,7 @@ export function registerOnboardingIpc(): void {
       key: { source: k.source, backend: k.backend, canStore: k.canStore },
       platform: process.platform,
       wayland: process.env['XDG_SESSION_TYPE'] === 'wayland',
-      hotkeyLabel: HOTKEY_LABEL,
+      hotkeyLabel: getHotkeyLabel(),
       hotkeyStatus: getHotkeyStatus(),
       typedTrigger: getSettings().typedTrigger,
       typedStatus: typedStatus()
@@ -89,16 +94,6 @@ export function registerOnboardingIpc(): void {
     return status === 'denied' || status === 'restricted' ? 'denied' : 'unknown'
   })
   handle(IPC.onboardCapture, async (): Promise<KeyTestResult> => {
-    if (process.platform === 'darwin') {
-      const s = systemPreferences.getMediaAccessStatus('screen')
-      if (s !== 'granted') {
-        return {
-          ok: false,
-          message:
-            'macOS has not allowed screen recording yet. Open System Settings › Privacy & Security › Screen Recording, turn on OpenRobin, and start OpenRobin again.'
-        }
-      }
-    }
     try {
       // The shot is for a size check only. It is never saved or sent.
       const shots = await captureForModel(
@@ -114,6 +109,13 @@ export function registerOnboardingIpc(): void {
       return { ok: false, message: (e as Error).message }
     }
   })
+  handle(IPC.onboardPerms, (): MacPermissions => permissions())
+  handle(IPC.onboardPane, (pane: unknown): Promise<void> => {
+    const known = PANES.find((p) => p === pane)
+    if (!known) throw new Error('bad pane')
+    return openPane(known)
+  })
+  handle(IPC.onboardAccessPrompt, (): boolean => hasAccessibility(true))
   handle(IPC.onboardShortcuts, async (): Promise<PortalShortcutInfo[]> => {
     try {
       return await listPortalShortcuts()

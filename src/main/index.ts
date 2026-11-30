@@ -1,4 +1,4 @@
-import { app, screen } from 'electron'
+import { app, globalShortcut, screen } from 'electron'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { createOverlays, overlayBounds, sendBuddyMove, sendPtt, sendStatus } from './overlay'
@@ -18,6 +18,8 @@ import {
 import { createTray, setTrayStatus } from './tray'
 import { fixedCorner, startKwinCursor, toBuddyMove } from './cursor'
 import { startGlobalShortcutHotkey, startPortalHotkey, type PttSource } from './hotkey'
+import { startMacHotkey } from './mac-hotkey'
+import { ensureMicAccess, onAccessibilityGranted } from './mac-permissions'
 import { log } from './log'
 import { runSelfShot } from './selfshot'
 import type { BuddyMove } from '../shared/ipc'
@@ -37,6 +39,9 @@ const setStatus = (k: string, v: string): void => {
   status[k] = v
   sendStatus(status)
 }
+
+// A menu-bar app: no Dock icon (LSUIElement in the packaged Info.plist does the same).
+if (process.platform === 'darwin') app.dock?.hide()
 
 const isWayland = process.env['XDG_SESSION_TYPE'] === 'wayland'
 /** Debug switch used to document what works without the KWin helper script. */
@@ -70,9 +75,28 @@ async function setupHotkey(): Promise<void> {
       setHotkeyInfo(`Portal failed: ${(e as Error).message}`)
     }
   }
+  if (process.platform === 'darwin') {
+    if (await startMacHotkey(handlers)) {
+      setStatus('hotkey', 'macOS key hook (key down and key up)')
+      setHotkeyInfo('Active (hold Control+Option)')
+      return
+    }
+    // No Accessibility permission yet: keep the emulated shortcut, and switch when it is allowed.
+    onAccessibilityGranted(() => {
+      globalShortcut.unregisterAll()
+      void setupHotkey().then(pushOverlayConfig)
+      void applyTypedTrigger().then((s) => setStatus('typed', s))
+    })
+  }
   const ok = startGlobalShortcutHotkey(handlers)
   setStatus('hotkey', ok ? 'globalShortcut (down only, emulated up)' : 'NO HOTKEY')
-  setHotkeyInfo(ok ? 'Active (Electron globalShortcut)' : 'No hotkey could be registered')
+  const fallbackLabel = process.platform === 'darwin' ? 'Ctrl+Option+Space' : undefined
+  setHotkeyInfo(
+    ok
+      ? `Active (Electron globalShortcut${fallbackLabel ? ', needs Accessibility for hold' : ''})`
+      : 'No hotkey could be registered',
+    fallbackLabel
+  )
 }
 
 /**
@@ -152,6 +176,7 @@ app.whenReady().then(async () => {
       return
     }
     void setupCursor()
+    if (getSettings().onboardingDone) void ensureMicAccess()
     setupDebugSignals()
     void setupHotkey().then(pushOverlayConfig)
     void applyTypedTrigger().then((s) => setStatus('typed', s))

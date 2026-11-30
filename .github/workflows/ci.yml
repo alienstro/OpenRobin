@@ -22,3 +22,29 @@ jobs:
       - run: npm run format:check
       - run: npm test
       - run: npm run build
+
+  # macOS: the same checks, then an unsigned .dmg for each Mac architecture.
+  check-mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build
+      # Unsigned build. To sign later, add the CSC_* and APPLE_* secrets and drop the next line.
+      - run: npm run dist:mac
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenRobin-macOS-dmg
+          path: dist/*.dmg
+          if-no-files-found: error
+          retention-days: 14

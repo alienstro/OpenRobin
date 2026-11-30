@@ -4,6 +4,7 @@ import { mkdir, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { log } from './log'
+import { promptScreenAccess, screenStatus } from './mac-permissions'
 import type { ScreenShot } from '../shared/annotations'
 import { bgraToGray, type Gray } from '../shared/locate'
 import { displayCropRect, fitSize, orderDisplays, type Point, type Size } from '../shared/pointing'
@@ -55,10 +56,29 @@ async function viaDesktopCapturer(displays: Display[]): Promise<Map<number, Nati
   return out
 }
 
+const SCREEN_OFF =
+  'OpenRobin has no Screen Recording permission. Open System Settings › Privacy & Security › Screen Recording, turn on OpenRobin, then start OpenRobin again.'
+
+/**
+ * macOS: without the permission, desktopCapturer still returns images, but only of the
+ * wallpaper. So we refuse a capture that macOS has denied or has not allowed after the call.
+ * A 'not-determined' state may go on: the first capture makes macOS show its own prompt.
+ * Only a question from the user (`prompt`) opens the dialog. The screen watcher stays quiet.
+ */
+function assertScreenAccess(before: boolean, prompt: boolean): void {
+  if (process.platform !== 'darwin') return
+  const s = screenStatus()
+  if (s === 'granted' || (before && s === 'not-determined')) return
+  if (prompt) void promptScreenAccess()
+  throw new Error(SCREEN_OFF)
+}
+
 async function grab(
   dir: string,
-  displays: Display[]
+  displays: Display[],
+  prompt: boolean
 ): Promise<{ images: Map<number, NativeImage>; method: Method }> {
+  assertScreenAccess(true, prompt)
   await mkdir(dir, { recursive: true })
   const kde =
     process.env['OPENROBIN_CAPTURE'] !== 'electron' &&
@@ -83,7 +103,9 @@ async function grab(
       if (process.env['OPENROBIN_KEEP_CAPTURES'] !== '1') await rm(file, { force: true })
     }
   }
-  return { images: await viaDesktopCapturer(displays), method: 'desktopCapturer' }
+  const images = await viaDesktopCapturer(displays)
+  assertScreenAccess(false, prompt)
+  return { images, method: 'desktopCapturer' }
 }
 
 export interface ModelShots {
@@ -125,7 +147,7 @@ export async function captureFrames(
     pointer,
     screen.getPrimaryDisplay()
   ).slice(0, MAX_SCREENS)
-  const { images } = await grab(dir, displays)
+  const { images } = await grab(dir, displays, false)
   const frames = new Map<number, Gray>()
   for (const d of displays) {
     const img = images.get(d.id)
@@ -143,7 +165,7 @@ export async function captureForModel(dir: string, pointer: Point | null): Promi
   const t0 = Date.now()
   const all = screen.getAllDisplays()
   const displays = orderDisplays(all, pointer, screen.getPrimaryDisplay()).slice(0, MAX_SCREENS)
-  const { images, method } = await grab(dir, displays)
+  const { images, method } = await grab(dir, displays, true)
   const screens: ScreenShot[] = []
   const frames = new Map<number, Gray>()
   for (const d of displays) {
