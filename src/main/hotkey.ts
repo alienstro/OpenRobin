@@ -49,48 +49,57 @@ export async function startPortalHotkey(
 
   const V = (sig: string, v: unknown): dbus.Variant => new dbus.Variant(sig, v)
 
-  const t1 = 'or_create'
-  const resp1 = request(t1)
-  await gs.CreateSession({
-    handle_token: V('s', t1),
-    session_handle_token: V('s', 'openrobin_session')
-  })
-  const r1 = await resp1
-  if (r1.code !== 0) throw new Error(`CreateSession failed (${r1.code})`)
-  const session = r1.results['session_handle']?.value as string
-  log('hotkey', 'portal session', session)
+  const openSession = async (token: string, name: string): Promise<string> => {
+    const resp = request(token)
+    await gs.CreateSession({
+      handle_token: V('s', token),
+      session_handle_token: V('s', name)
+    })
+    const r = await resp
+    if (r.code !== 0) throw new Error(`CreateSession failed (${r.code})`)
+    return r.results['session_handle']?.value as string
+  }
 
-  const t2 = 'or_bind'
-  const resp2 = request(t2)
-  await gs.BindShortcuts(
+  const bind = async (
+    session: string,
+    token: string,
+    id: string,
+    description: string,
+    trigger: string
+  ): Promise<number> => {
+    const resp = request(token)
+    await gs.BindShortcuts(
+      session,
+      [[id, { description: V('s', description), preferred_trigger: V('s', trigger) }]],
+      '',
+      { handle_token: V('s', token) }
+    )
+    const r = await resp
+    log(
+      'hotkey',
+      `BindShortcuts ${id} response`,
+      r.code,
+      JSON.stringify(r.results, (_k, v) => (typeof v === 'bigint' ? Number(v) : v))
+    )
+    return r.code
+  }
+
+  const session = await openSession('or_create', 'openrobin_session')
+  log('hotkey', 'portal session', session)
+  const code = await bind(
     session,
-    [
-      [
-        SHORTCUT_ID,
-        {
-          description: V('s', 'OpenRobin push-to-talk (hold)'),
-          preferred_trigger: V('s', preferred)
-        }
-      ],
-      [
-        ASK_ID,
-        {
-          description: V('s', 'OpenRobin: type a question'),
-          preferred_trigger: V('s', askPreferred)
-        }
-      ]
-    ],
-    '',
-    { handle_token: V('s', t2) }
+    'or_bind',
+    SHORTCUT_ID,
+    'OpenRobin push-to-talk (hold)',
+    preferred
   )
-  const r2 = await resp2
-  log(
-    'hotkey',
-    'BindShortcuts response',
-    r2.code,
-    JSON.stringify(r2.results, (_k, v) => (typeof v === 'bigint' ? Number(v) : v))
-  )
-  if (r2.code !== 0) throw new Error(`BindShortcuts failed/cancelled (${r2.code})`)
+  if (code !== 0) throw new Error(`BindShortcuts failed/cancelled (${code})`)
+
+  // The ask shortcut has its own session. A dialog or a refusal for it cannot touch push-to-talk.
+  void (async () => {
+    const ask = await openSession('or_create_ask', 'openrobin_ask_session')
+    await bind(ask, 'or_bind_ask', ASK_ID, 'OpenRobin: type a question', askPreferred)
+  })().catch((e) => log('hotkey', 'ask shortcut not bound:', (e as Error).message))
 
   gs.on(
     'Activated',

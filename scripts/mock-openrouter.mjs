@@ -6,9 +6,11 @@
 //   OPENROBIN_OPENROUTER_URL=http://127.0.0.1:8787/api/v1 OPENROUTER_API_KEY=mock npm run dev
 //
 // MOCK_POINT_FRAC="0.75,0.3"  where the fake model points, as a fraction of the screenshot
+//                            (the reply streams as SSE and splits a tag across chunks on purpose)
 // MOCK_STATUS=402            make /chat/completions fail with that HTTP status
 // MOCK_SAVE_DIR=/some/dir    save every screenshot the app sends (to check what the model sees)
 import { createServer } from 'node:http'
+import { setTimeout } from 'node:timers'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -81,22 +83,36 @@ createServer(async (req, res) => {
     const img = last.find((p) => p.type === 'image_url').image_url.url
     if (saveDir)
       writeFileSync(join(saveDir, `shot-${w}x${h}.jpg`), Buffer.from(img.split(',')[1], 'base64'))
-    const reply = {
-      answer: 'It is right over there. I put a ring around it.',
-      point: { x: Math.round(frac[0] * Number(w)), y: Math.round(frac[1] * Number(h)) },
-      label: 'This one'
-    }
+    const px = Math.round(frac[0] * Number(w))
+    const py = Math.round(frac[1] * Number(h))
+    // The reply streams in small pieces. One tag is cut in two, as a real stream can do.
+    const reply =
+      `It is right over there [POINT:${px},${py}:This one]. ` +
+      `The box around it shows the whole area [BOX:${px - 80},${py - 40},160,80:The area]. ` +
+      `[SUGGEST:What does this do?][SUGGEST:Where else can I find it?]`
     console.log(
       '  chat model',
       req_.model,
       'image',
       `${w}x${h}`,
       'point',
-      reply.point,
-      'schema',
-      !!req_.response_format
+      [px, py],
+      'stream',
+      req_.stream
     )
-    return json(200, { choices: [{ message: { content: JSON.stringify(reply) } }] })
+    res.writeHead(200, { 'content-type': 'text/event-stream' })
+    const pieces = reply.match(/.{1,17}/gs)
+    let i = 0
+    const next = () => {
+      if (i >= pieces.length) {
+        res.write('data: [DONE]\n\n')
+        return res.end()
+      }
+      const chunk = { choices: [{ delta: { content: pieces[i++] } }] }
+      res.write(`data: ${JSON.stringify(chunk)}\n\n`)
+      setTimeout(next, 60)
+    }
+    return next()
   }
   json(404, { error: { code: 404, message: `mock: no route ${path}` } })
 }).listen(port, '127.0.0.1', () =>

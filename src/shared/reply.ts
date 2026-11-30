@@ -22,10 +22,14 @@ const TERMINATOR = /[.!?…]+["'”’)\]]*$/
 const ABBREVIATION = /(?:^|\s)(?:e\.g|i\.e|etc|vs|mr|mrs|ms|dr|prof|st|no|approx)\.$/i
 
 function clean(text: string): string {
-  return text
-    .replace(/[*`#]+/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
+  return (
+    text
+      .replace(/[*`#]+/g, '')
+      .replace(/\s+/g, ' ')
+      // A removed tag can leave a space before the full stop.
+      .replace(/\s+([.,!?;:])/g, '$1')
+      .trim()
+  )
 }
 
 export class ReplyParser {

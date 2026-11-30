@@ -61,6 +61,14 @@ describe('ReplyParser sentences', () => {
     ])
   })
 
+  it('leaves no space before a full stop where a tag was', () => {
+    expect(
+      texts(
+        run(['Here is the Search box at the top [POINT:1,2] . Then more text goes on here.']).units
+      )[0]
+    ).toBe('Here is the Search box at the top.')
+  })
+
   it('collects the spoken text for the history', () => {
     const { parser } = run(['Open the File menu at the top. [POINT:1,2] Then choose Save As.'])
     expect(parser.spoken).toBe('Open the File menu at the top. Then choose Save As.')

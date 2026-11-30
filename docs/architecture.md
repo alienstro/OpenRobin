@@ -1,35 +1,46 @@
-# Architecture (phase 2)
+# Architecture (phase 2b)
 
 ```
- hotkey (portal / globalShortcut) ─► main/loop.ts ─► overlay (mic record, bubble, point, audio)
-                                          │
-        stop mic ──► WAV ─┬─► OpenRouter /audio/transcriptions ─► transcript ─┐
-        capture (Spectacle) ─► crop primary, downscale ≤1568px, JPEG ─────────┤
-                                                                              ▼
-                              OpenRouter /chat/completions (vision, JSON schema) ─► {answer, point, label}
-                                                                              │
-              /audio/speech ─► mp3 ─► overlay plays it    point ─► mapToOverlay ─► buddy flies
+ hotkey / typed question ─► main/loop.ts
+                                │
+   mic ─► WAV ─► /audio/transcriptions ─┐   (typed text skips this step)
+   capture each screen, JPEG ≤1568 px ──┤
+                                        ▼
+        /chat/completions (vision, stream: true) ─► text deltas
+                                        │
+                      shared/reply.ts: tags out, sentences + their tags
+                                        │ one unit per sentence
+                      main/speech.ts: /audio/speech per sentence (2 at a time)
+                                        │ clips, in order
+              overlay renderer: one AudioContext, gapless ─► "started" / "ended"
+                                        │ on "started": caption + run the tags
+        overlay: robin flight, ring / box / arrow / line      panel: suggestion pills
 ```
 
-- `src/main/loop.ts`: the state machine (key down → record; key up → STT ‖ capture → chat →
-  speak + point). A new key press aborts everything in flight (`AbortController`) and stops audio.
-- `src/main/openrouter.ts`: the only code that talks to the network. No Electron imports; the key
-  is a callback and only ever goes into the `Authorization` header. Errors become `AppError`
-  kinds (`no-key`, `bad-key` 401, `no-credits` 402, `rate-limit` 429, `network`, …) that the UI
-  turns into one actionable line (`src/shared/errors.ts`).
-- `src/main/keystore.ts`: key storage via `safeStorage` (OS keychain). Refuses the weak
-  `basic_text` backend. The renderer never sees the key, only "set / not set".
-- `src/shared/pointing.ts`: pure, unit-tested: tolerant reply parser, `fitSize`, `mapToOverlay`
-  (screenshot px → logical overlay px by ratio, so HiDPI and downscaling are one step) and
-  `primaryCropRect` (multi-monitor captures).
-- Overlay renderer (`src/renderer/overlay.ts`, `mic.ts`): records 16 kHz mono WAV (Web Audio),
-  plays mp3 (`decodeAudioData`), draws the robin, rings, mic bars, caption bubble, trail and
-  target ring. Settings is a second page (`settings.html`) behind the same preload; the main
-  process only honours settings/key IPC from the settings window.
-- Memory: the last 3 text turns are sent with each request; a follow-up after 10 minutes idle (or
-  tray › New conversation) starts fresh.
-
-## Not in phase 2 (ideas)
-
-Streaming answers with sentence-by-sentence speech, several annotation tags per answer (ring,
-box, arrow, line), per-monitor screenshots, typed-input box, follow-up suggestion pills.
+- `src/main/loop.ts`: the flow. A new key press, a typed question or tray › Stop aborts
+  everything in flight (`AbortController`), stops the audio, and clears drawings, pills and the
+  text box.
+- `src/main/openrouter.ts`: the only code that talks to the network (no Electron imports).
+  `chatStream` reads server-sent events (`src/shared/sse.ts`). The timeout counts the time
+  without data, not the length of the reply.
+- `src/shared/tags.ts`, `reply.ts`: pure and unit-tested. `TagStream` holds back a `[` only
+  while it can still become a tag. `ReplyParser` cuts sentences and attaches tags to them. See
+  [annotation-tags.md](annotation-tags.md).
+- `src/shared/annotations.ts`, `pointing.ts`: map image pixels of each screen to the logical
+  pixels of its display (scale and downscale in one ratio), and crop one display out of a
+  desktop capture.
+- `src/main/speech.ts`: asks for the voice of the next sentences while one plays, sends clips
+  in order, and reports when the voice reaches each sentence. After a voice failure the text
+  and the tags still run, without sound.
+- `src/main/capture.ts`: one image per screen (up to 4). Spectacle on KDE; `desktopCapturer`
+  elsewhere.
+- `src/main/overlay.ts`: one click-through overlay per display. The primary one owns the mic
+  and the audio. The robin shows on the display that holds the pointer.
+- `src/main/panel.ts` + `src/renderer/panel.*`: a small separate window for the typed question
+  and the pills. The overlay is click-through and cannot take focus, so it cannot do this. On
+  Wayland the KWin script places the window and gives it focus (`/place` in `cursor.ts`).
+- `src/main/key-trigger.ts`: double tap of Ctrl, Alt or Shift (optional `uiohook-napi`;
+  X11 and macOS). On Wayland a second portal shortcut opens the box.
+- `src/main/keystore.ts`: key storage via `safeStorage`. The renderer never sees the key.
+- Memory: the last 3 text turns go with each request. A follow-up after 10 minutes idle, or
+  tray › New conversation, starts fresh.
