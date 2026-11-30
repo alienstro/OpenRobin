@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { encodeWav, peakLevel } from '../src/shared/wav'
 import { DEFAULT_SETTINGS, normalizeSettings } from '../src/shared/settings'
-import { buildMessages } from '../src/main/prompt'
+import {
+  SYSTEM_PROMPT,
+  buildMessages,
+  buildStepMessages,
+  buildSummaryMessages,
+  buildSystemPrompt
+} from '../src/main/prompt'
 
 describe('wav', () => {
   it('writes a valid 16 kHz mono 16-bit header', () => {
@@ -109,5 +115,58 @@ describe('model pickers', () => {
     expect(suggestions('stt', null)).toHaveLength(5)
     const odd = [{ id: 'x/y', name: 'X' }]
     expect(suggestions('tts', odd)).toEqual(odd)
+  })
+})
+
+describe('prompt assembly: memory and walkthrough', () => {
+  const shot = {
+    index: 1,
+    displayId: 1,
+    dataUrl: 'data:image/jpeg;base64,AAA',
+    sent: { width: 1000, height: 600 },
+    display: { width: 1000, height: 600 }
+  }
+  const text = (m: ReturnType<typeof buildMessages>): string => String(m[0]?.content)
+
+  it('leaves the base prompt alone with memory off', () => {
+    expect(buildSystemPrompt()).toBe(SYSTEM_PROMPT)
+    expect(buildSystemPrompt({ memoryOn: false })).not.toContain('REMEMBER:name')
+  })
+  it('offers the REMEMBER rule only with memory on', () => {
+    expect(buildSystemPrompt({ memoryOn: true })).toContain('[REMEMBER:name: value]')
+  })
+  it('adds the memory block after the rules', () => {
+    const m = buildMessages('hi', [shot], [], { memory: 'MEMORY BLOCK', memoryOn: true })
+    expect(text(m).indexOf('MEMORY BLOCK')).toBeGreaterThan(text(m).indexOf('Rules:'))
+  })
+  it('puts the walkthrough step in the prompt of a side question', () => {
+    const m = buildMessages('what is this?', [shot], [], {
+      walk: { title: 'Export', step: 2, total: 5, goal: 'Choose Export' }
+    })
+    expect(text(m)).toContain('step 2 of 5 (Choose Export)')
+  })
+  it('teaches the walkthrough tag', () => {
+    expect(SYSTEM_PROMPT).toContain('[WALKTHROUGH:Title|goal of step 1')
+  })
+  it('builds a step request with the plan, the earlier steps and one image', () => {
+    const m = buildStepMessages(
+      {
+        plan: { title: 'Export', goals: ['Open File', 'Choose Export', 'Save'] },
+        index: 1,
+        said: ['Open the File menu.']
+      },
+      [shot]
+    )
+    expect(m).toHaveLength(2)
+    const user = JSON.stringify(m[1]?.content)
+    expect(user).toContain('step 2 of 3: Choose Export')
+    expect(user).toContain('1. Open the File menu.')
+    expect(user).toContain('image_url')
+    expect(text(m)).toContain('[SKIP:done]')
+  })
+  it('builds a summary request from text only', () => {
+    const m = buildSummaryMessages([{ user: 'a', assistant: 'b' }])
+    expect(JSON.stringify(m)).not.toContain('image_url')
+    expect(String(m[1]?.content)).toBe('User: a\nHelper: b')
   })
 })

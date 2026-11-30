@@ -1,0 +1,200 @@
+/**
+ * Finds a small piece of an earlier screenshot in a new screenshot. Pinned annotations and
+ * walkthrough steps use it to follow a target that scrolled or moved.
+ * The images are small grayscale frames (a quarter of the size that the model sees).
+ * The match ignores the worst part of the pixels, because our own drawings (ring, label, robin)
+ * can cover a part of the target in the new frame.
+ * This file has no Electron imports, so the unit tests can run it.
+ */
+
+export interface Gray {
+  width: number
+  height: number
+  data: Uint8Array
+}
+
+export interface Rect {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+export interface Match {
+  /** Top-left corner of the template in the frame. */
+  x: number
+  y: number
+  /** Mean difference of the best pixels, 0 (same) to 255. A low score is a good match. */
+  score: number
+}
+
+/** The frame is this many times smaller than the image that the model sees. */
+export const DOWNSCALE = 4
+/** A match with a worse score than this is not the same target. */
+export const MATCH_MAX = 22
+/** A template with less detail than this cannot be found again (a blank area). */
+export const MIN_TEXTURE = 7
+
+/** Share of the pixels that must agree. The rest can be hidden behind our own drawings. */
+const KEEP = 0.65
+const MAX_SAMPLES = 120
+const BINS = 64
+
+/** Convert a BGRA bitmap (the Electron bitmap order) to gray. */
+export function bgraToGray(bgra: Uint8Array, width: number, height: number): Gray {
+  const data = new Uint8Array(width * height)
+  for (let i = 0, p = 0; i < data.length; i++, p += 4) {
+    data[i] =
+      ((bgra[p + 2] as number) * 77 + (bgra[p + 1] as number) * 150 + (bgra[p] as number) * 29) >> 8
+  }
+  return { width, height, data }
+}
+
+/** Cut a rectangle out of a frame. The rectangle is moved to stay inside the frame. */
+export function cropGray(g: Gray, r: Rect): Gray {
+  const w = Math.max(1, Math.min(Math.round(r.w), g.width))
+  const h = Math.max(1, Math.min(Math.round(r.h), g.height))
+  const x0 = Math.max(0, Math.min(Math.round(r.x), g.width - w))
+  const y0 = Math.max(0, Math.min(Math.round(r.y), g.height - h))
+  const data = new Uint8Array(w * h)
+  for (let y = 0; y < h; y++) {
+    const from = (y0 + y) * g.width + x0
+    data.set(g.data.subarray(from, from + w), y * w)
+  }
+  return { width: w, height: h, data }
+}
+
+/** Where `cropGray` really cut: the same clamp, so the caller can know the real corner. */
+export function clampRect(g: Pick<Gray, 'width' | 'height'>, r: Rect): Rect {
+  const w = Math.max(1, Math.min(Math.round(r.w), g.width))
+  const h = Math.max(1, Math.min(Math.round(r.h), g.height))
+  return {
+    x: Math.max(0, Math.min(Math.round(r.x), g.width - w)),
+    y: Math.max(0, Math.min(Math.round(r.y), g.height - h)),
+    w,
+    h
+  }
+}
+
+/** Mean absolute deviation of the pixels: how much detail the template has. */
+export function textureOf(g: Gray): number {
+  if (g.data.length === 0) return 0
+  let sum = 0
+  for (const v of g.data) sum += v
+  const mean = sum / g.data.length
+  let dev = 0
+  for (const v of g.data) dev += Math.abs(v - mean)
+  return dev / g.data.length
+}
+
+/** Which pixels of the template we compare: an even grid, at most MAX_SAMPLES. */
+function samplesOf(t: Gray): { index: Int32Array; tv: Uint8Array } {
+  const step = Math.max(1, Math.ceil(Math.sqrt((t.width * t.height) / MAX_SAMPLES)))
+  const index: number[] = []
+  for (let y = 0; y < t.height; y += step) {
+    for (let x = 0; x < t.width; x += step) index.push(y * t.width + x)
+  }
+  return { index: Int32Array.from(index), tv: Uint8Array.from(index, (i) => t.data[i] as number) }
+}
+
+/** Trimmed difference of the template at one position of the frame. */
+function scoreAt(
+  frame: Gray,
+  t: Gray,
+  s: { index: Int32Array; tv: Uint8Array },
+  px: number,
+  py: number,
+  counts: Uint16Array,
+  sums: Uint32Array
+): number {
+  counts.fill(0)
+  sums.fill(0)
+  const n = s.index.length
+  for (let k = 0; k < n; k++) {
+    const i = s.index[k] as number
+    const tx = i % t.width
+    const ty = (i - tx) / t.width
+    const d = Math.abs(
+      (frame.data[(py + ty) * frame.width + px + tx] as number) - (s.tv[k] as number)
+    )
+    const b = d >> 2
+    counts[b] = (counts[b] as number) + 1
+    sums[b] = (sums[b] as number) + d
+  }
+  let need = Math.max(1, Math.round(n * KEEP))
+  const total = need
+  let acc = 0
+  for (let b = 0; b < BINS && need > 0; b++) {
+    const c = counts[b] as number
+    if (c === 0) continue
+    if (c <= need) {
+      acc += sums[b] as number
+      need -= c
+    } else {
+      acc += ((sums[b] as number) / c) * need
+      need = 0
+    }
+  }
+  return acc / total
+}
+
+export interface LocateOptions {
+  /** Where the template was before: the search starts there. */
+  near?: { x: number; y: number }
+  /** Half size of the first search window, in frame pixels. */
+  radius?: number
+}
+
+/**
+ * Find the template in the frame. The search looks near the old place first, because most
+ * targets did not move. If that fails, it looks at the whole frame.
+ * Returns the best match even if it is bad: the caller compares `score` with MATCH_MAX.
+ */
+export function locate(frame: Gray, template: Gray, opts: LocateOptions = {}): Match | null {
+  if (template.width > frame.width || template.height > frame.height) return null
+  const s = samplesOf(template)
+  const counts = new Uint16Array(BINS)
+  const sums = new Uint32Array(BINS)
+  const maxX = frame.width - template.width
+  const maxY = frame.height - template.height
+  let best: Match | null = null
+  const consider = (x: number, y: number): void => {
+    const score = scoreAt(frame, template, s, x, y, counts, sums)
+    if (!best || score < best.score) best = { x, y, score }
+  }
+  const window = (cx: number, cy: number, r: number, step: number): void => {
+    for (let y = Math.max(0, cy - r); y <= Math.min(maxY, cy + r); y += step) {
+      for (let x = Math.max(0, cx - r); x <= Math.min(maxX, cx + r); x += step) consider(x, y)
+    }
+  }
+  if (opts.near) {
+    const cx = Math.round(opts.near.x)
+    const cy = Math.round(opts.near.y)
+    window(cx, cy, opts.radius ?? 10, 1)
+    if (best && (best as Match).score <= MATCH_MAX) return best
+  }
+  // Whole frame, every second pixel, then refine around the best spot.
+  window(0, 0, Math.max(frame.width, frame.height), 2)
+  const coarse = best as Match | null
+  if (coarse) window(coarse.x, coarse.y, 2, 1)
+  return best
+}
+
+/**
+ * Share of the pixels that differ by more than `threshold` between two frames of the same
+ * size. Frames of another size give 1. The robin and the label of the overlay change a few
+ * pixels only, so a small share is noise.
+ */
+export function changedShare(a: Gray, b: Gray, threshold = 40, step = 2): number {
+  if (a.width !== b.width || a.height !== b.height) return 1
+  let changed = 0
+  let seen = 0
+  for (let y = 0; y < a.height; y += step) {
+    for (let x = 0; x < a.width; x += step) {
+      const i = y * a.width + x
+      seen++
+      if (Math.abs((a.data[i] as number) - (b.data[i] as number)) > threshold) changed++
+    }
+  }
+  return seen === 0 ? 0 : changed / seen
+}
