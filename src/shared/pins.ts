@@ -18,16 +18,14 @@ import {
 /** A pin is dropped after this many bad frames in a row. One bad frame can be a menu or a blink. */
 export const LOST_AFTER = 2
 /** Size of the picture that a pin keeps, in frame pixels. */
-const ANCHOR = 56
-const MIN_ANCHOR = 32
-const MAX_ANCHOR = 96
+const ANCHOR = 160
+const MIN_ANCHOR = 96
+const MAX_ANCHOR = 280
 /** A move of one frame pixel or less is noise. */
 const NOISE = 1
 
 export interface Pin {
   template: Gray
-  /** Template pixels that our own drawing (ring, box, arrow, label) covers: 1 = skip. */
-  mask: Uint8Array
   /** Top-left corner of the template in the frame, at the last good match. */
   x: number
   y: number
@@ -121,29 +119,66 @@ export function drawnAt(shape: Shape, label: string | null, x: number, y: number
  * Start a pin on the frame that the model saw. Returns null when the area has too little detail
  * to find again (a white page): such a shape is not pinned and fades as before.
  */
-export function makePin(
-  frame: Gray,
-  shape: Shape,
-  scale: number,
-  label: string | null = null
-): Pin | null {
+export function makePin(frame: Gray, shape: Shape, scale: number): Pin | null {
   const r = anchorRect(frame, shape, scale)
   const template = cropGray(frame, r)
   if (textureOf(template) < MIN_TEXTURE) return null
-  const mask = new Uint8Array(template.data.length)
-  for (let ty = 0; ty < template.height; ty++) {
-    for (let tx = 0; tx < template.width; tx++) {
-      const ox = (r.x + tx + 0.5) / scale
-      const oy = (r.y + ty + 0.5) / scale
-      if (drawnAt(shape, label, ox, oy)) mask[ty * template.width + tx] = 1
+  return { template, x: r.x, y: r.y, misses: 0 }
+}
+
+export interface Drawn {
+  shape: Shape
+  label: string | null
+}
+
+/**
+ * A mask of the frame: 1 where our own overlay draws a shape, a label or the robin. `scale` is
+ * frame px per overlay px. `extra` holds rectangles in overlay px (the robin).
+ */
+export function drawnMask(
+  frame: Pick<Gray, 'width' | 'height'>,
+  drawn: Drawn[],
+  scale: number,
+  extra: Rect[] = []
+): Uint8Array {
+  const mask = new Uint8Array(frame.width * frame.height)
+  const fill = (r: Rect, test: (x: number, y: number) => boolean): void => {
+    const x0 = Math.max(0, Math.floor(r.x * scale))
+    const y0 = Math.max(0, Math.floor(r.y * scale))
+    const x1 = Math.min(frame.width, Math.ceil((r.x + r.w) * scale))
+    const y1 = Math.min(frame.height, Math.ceil((r.y + r.h) * scale))
+    for (let y = y0; y < y1; y++) {
+      for (let x = x0; x < x1; x++) {
+        if (test((x + 0.5) / scale, (y + 0.5) / scale)) mask[y * frame.width + x] = 1
+      }
     }
   }
-  return { template, mask, x: r.x, y: r.y, misses: 0 }
+  for (const d of drawn) {
+    const a = anchorPoint(d.shape)
+    const reach = 90 + (d.label ? 7 * d.label.length : 0)
+    const box =
+      d.shape.kind === 'arrow' || d.shape.kind === 'line'
+        ? {
+            x: Math.min(d.shape.x1, d.shape.x2) - reach,
+            y: Math.min(d.shape.y1, d.shape.y2) - reach,
+            w: Math.abs(d.shape.x2 - d.shape.x1) + 2 * reach,
+            h: Math.abs(d.shape.y2 - d.shape.y1) + 2 * reach
+          }
+        : {
+            x: a.x - a.w / 2 - reach,
+            y: a.y - a.h / 2 - reach,
+            w: a.w + 2 * reach,
+            h: a.h + 2 * reach
+          }
+    fill(box, (x, y) => drawnAt(d.shape, d.label, x, y))
+  }
+  for (const r of extra) fill(r, () => true)
+  return mask
 }
 
 /** Look for the pin in a new frame. */
-export function trackPin(pin: Pin, frame: Gray): PinStep {
-  const m = locate(frame, pin.template, { near: { x: pin.x, y: pin.y }, mask: pin.mask })
+export function trackPin(pin: Pin, frame: Gray, frameMask?: Uint8Array): PinStep {
+  const m = locate(frame, pin.template, { near: { x: pin.x, y: pin.y }, frameMask })
   const score = m?.score ?? Infinity
   if (!m || m.score > MATCH_MAX) {
     const misses = pin.misses + 1

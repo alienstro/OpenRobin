@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import type { ScreenInfo, Shape } from '../shared/annotations'
 import type { AnnotationItem } from '../shared/ipc'
 import { changedShare, type Gray } from '../shared/locate'
-import { anchorPoint, makePin, shiftShape, trackPin, type Pin } from '../shared/pins'
+import { anchorPoint, drawnMask, makePin, shiftShape, trackPin, type Pin } from '../shared/pins'
 import { ClickWatcher } from '../shared/walkthrough'
 import { canWatchScreen, captureFrames } from './capture'
 import { getLastPointer } from './cursor'
@@ -31,6 +31,7 @@ interface Tracked {
   id: number
   displayId: number
   shape: Shape
+  label: string | null
   pin: Pin | null
   /** Frame px per overlay px. */
   scale: number
@@ -82,12 +83,13 @@ export function track(
   const info = screens.find((s) => s.displayId === item.displayId)
   if (!frame || !info) return force
   const scale = frame.width / info.display.width
-  const pin = makePin(frame, item.shape, scale, item.label)
+  const pin = makePin(frame, item.shape, scale)
   if (!pin && !force) return false
   tracked.set(item.id, {
     id: item.id,
     displayId: item.displayId,
     shape: item.shape,
+    label: item.label,
     pin,
     scale,
     until: force ? null : Date.now() + PIN_MAX_MS
@@ -154,6 +156,26 @@ function pointerInside(t: Tracked): boolean {
   return Math.abs(x - a.x) <= hw && Math.abs(y - a.y) <= hh
 }
 
+/** A mask of the overlay drawings for each frame: the shapes as they are drawn right now. */
+function drawnMasks(frames: Map<number, Gray>): Map<number, Uint8Array> {
+  const out = new Map<number, Uint8Array>()
+  const pointer = getLastPointer()
+  for (const [displayId, frame] of frames) {
+    const d = screen.getAllDisplays().find((x) => x.id === displayId)
+    if (!d) continue
+    const scale = frame.width / d.bounds.width
+    const drawn = [...tracked.values()]
+      .filter((t) => t.displayId === displayId)
+      .map((t) => ({ shape: t.shape, label: t.label }))
+    // The robin: 56 px, below and right of the pointer. It also flies to a target.
+    const robin = pointer
+      ? [{ x: pointer.x - d.bounds.x + 16, y: pointer.y - d.bounds.y + 16, w: 80, h: 80 }]
+      : []
+    out.set(displayId, drawnMask(frame, drawn, scale, robin))
+  }
+  return out
+}
+
 /** For the log: the vertical move of the first pinned shape, in overlay px. */
 const r0 = (moves: { id: number; shape: Shape }[]): string => {
   const m = moves[0]
@@ -169,6 +191,7 @@ async function tick(): Promise<void> {
     const moves: { id: number; shape: Shape }[] = []
     const drops: number[] = []
     let stepMoved = false
+    const masks = drawnMasks(frames)
     for (const t of [...tracked.values()]) {
       if (t.until !== null && now > t.until) {
         drops.push(t.id)
@@ -177,7 +200,7 @@ async function tick(): Promise<void> {
       }
       const frame = frames.get(t.displayId)
       if (!frame || !t.pin) continue
-      const r = trackPin(t.pin, frame)
+      const r = trackPin(t.pin, frame, masks.get(t.displayId))
       t.pin = r.pin
       if (process.env['OPENROBIN_DEBUG_TRACKER'])
         log('tracker', 'pin', t.id, r.kind, r.score.toFixed(1))

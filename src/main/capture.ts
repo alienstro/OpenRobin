@@ -98,7 +98,8 @@ export interface ModelShots {
 function grayFrame(img: NativeImage, sent: Size): Gray {
   const w = Math.max(1, Math.round(sent.width / DOWNSCALE))
   const h = Math.max(1, Math.round(sent.height / DOWNSCALE))
-  const small = img.resize({ width: w, height: h, quality: 'good' })
+  const small =
+    w === img.getSize().width ? img : img.resize({ width: w, height: h, quality: 'good' })
   const size = small.getSize()
   return bgraToGray(small.toBitmap(), size.width, size.height)
 }

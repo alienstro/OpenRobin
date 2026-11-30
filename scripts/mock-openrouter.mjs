@@ -7,6 +7,7 @@
 //
 // MOCK_POINT_FRAC="0.75,0.3"  where the fake model points, as a fraction of the screenshot
 //                            (the reply streams as SSE and splits a tag across chunks on purpose)
+// MOCK_STEP_FRAC="0.5,0.5"  every walkthrough step points there (default: a new spot for each step)
 // MOCK_STATUS=402            make /chat/completions fail with that HTTP status
 // MOCK_SAVE_DIR=/some/dir    save every screenshot the app sends (to check what the model sees)
 import { createServer } from 'node:http'
@@ -100,8 +101,9 @@ createServer(async (req, res) => {
     if (system.includes('one step at a time') && stepAsk) {
       const n = Number(stepAsk[1])
       const total = Number(stepAsk[2])
-      const sx = Math.round((0.25 + 0.1 * n) * Number(w))
-      const sy = Math.round((0.2 + 0.08 * n) * Number(h))
+      const fixed = process.env.MOCK_STEP_FRAC?.split(',').map(Number)
+      const sx = Math.round((fixed ? fixed[0] : 0.25 + 0.1 * n) * Number(w))
+      const sy = Math.round((fixed ? fixed[1] : 0.2 + 0.08 * n) * Number(h))
       console.log('  walkthrough step', n, 'of', total)
       const closing = n >= total ? ' [FINISH:done]' : ''
       return reply_(`This is step ${n}, click here [POINT:${sx},${sy}:Step ${n}].${closing}`)

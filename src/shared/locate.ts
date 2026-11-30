@@ -29,15 +29,23 @@ export interface Match {
 }
 
 /** The frame is this many times smaller than the image that the model sees. */
-export const DOWNSCALE = 2
+export const DOWNSCALE = 1
 /** A match with a worse score than this is not the same target. */
-export const MATCH_MAX = 22
+export const MATCH_MAX = 12
 /** A template with less detail than this cannot be found again (a blank area). */
 export const MIN_TEXTURE = 7
 
 /** Share of the pixels that must agree. The rest can be hidden behind our own drawings. */
-const KEEP = 0.65
-const MAX_SAMPLES = 160
+const KEEP = 0.7
+/** At least this share of the compared pixels must be free of our own drawings. */
+const MIN_VISIBLE = 0.4
+const MAX_SAMPLES = 300
+/** The first search looks this far from the old place (3 lines of text). */
+const LOCAL_RADIUS = 48
+/** The whole-frame search tests every third pixel, then refines. */
+const COARSE_STEP = 3
+/** Scores this close count as the same. */
+const TIE = 0.5
 const BINS = 64
 
 /** Convert a BGRA bitmap (the Electron bitmap order) to gray. */
@@ -97,20 +105,17 @@ const MIN_INK = 12
  * background agrees at every offset, so it cannot tell the places apart. We compare the "ink"
  * pixels (the ones that differ from the most common value), spread evenly, at most MAX_SAMPLES.
  */
-function samplesOf(t: Gray, mask?: Uint8Array): { index: Int32Array; tv: Uint8Array } {
+function samplesOf(t: Gray): { index: Int32Array; tv: Uint8Array } {
   const hist = new Uint32Array(256)
-  for (let i = 0; i < t.data.length; i++) {
-    if (!mask?.[i]) hist[t.data[i] as number] = (hist[t.data[i] as number] as number) + 1
-  }
+  for (const v of t.data) hist[v] = (hist[v] as number) + 1
   let background = 0
   for (let v = 1; v < 256; v++)
     if ((hist[v] as number) > (hist[background] as number)) background = v
   const ink: number[] = []
   for (let i = 0; i < t.data.length; i++) {
-    if (!mask?.[i] && Math.abs((t.data[i] as number) - background) >= INK_DELTA) ink.push(i)
+    if (Math.abs((t.data[i] as number) - background) >= INK_DELTA) ink.push(i)
   }
-  const open = Array.from(t.data.keys()).filter((i) => !mask?.[i])
-  const pool = ink.length >= MIN_INK ? ink : open
+  const pool = ink.length >= MIN_INK ? ink : Array.from(t.data.keys())
   const count = Math.min(MAX_SAMPLES, pool.length)
   const index = new Int32Array(count)
   for (let k = 0; k < count; k++) index[k] = pool[Math.floor((k * pool.length) / count)] as number
@@ -125,23 +130,28 @@ function scoreAt(
   px: number,
   py: number,
   counts: Uint16Array,
-  sums: Uint32Array
+  sums: Uint32Array,
+  mask?: Uint8Array
 ): number {
   counts.fill(0)
   sums.fill(0)
   const n = s.index.length
+  let used = 0
   for (let k = 0; k < n; k++) {
     const i = s.index[k] as number
     const tx = i % t.width
     const ty = (i - tx) / t.width
-    const d = Math.abs(
-      (frame.data[(py + ty) * frame.width + px + tx] as number) - (s.tv[k] as number)
-    )
+    const at = (py + ty) * frame.width + px + tx
+    if (mask?.[at]) continue
+    used++
+    const d = Math.abs((frame.data[at] as number) - (s.tv[k] as number))
     const b = d >> 2
     counts[b] = (counts[b] as number) + 1
     sums[b] = (sums[b] as number) + d
   }
-  let need = Math.max(1, Math.round(n * KEEP))
+  // Too little is left to judge: the drawings cover the target.
+  if (used < n * MIN_VISIBLE) return Infinity
+  let need = Math.max(1, Math.round(used * KEEP))
   const total = need
   let acc = 0
   for (let b = 0; b < BINS && need > 0; b++) {
@@ -163,8 +173,12 @@ export interface LocateOptions {
   near?: { x: number; y: number }
   /** Half size of the first search window, in frame pixels. */
   radius?: number
-  /** One byte for each template pixel: 1 = our own drawing covers it, so skip it. */
-  mask?: Uint8Array
+  /**
+   * One byte for each pixel of the frame: 1 = our own drawing covers it (a ring, a label, the
+   * robin), so the match skips it. The drawings sit at fixed places of the screen while the
+   * content scrolls under them, so the mask belongs to the frame and not to the template.
+   */
+  frameMask?: Uint8Array
 }
 
 /**
@@ -174,15 +188,23 @@ export interface LocateOptions {
  */
 export function locate(frame: Gray, template: Gray, opts: LocateOptions = {}): Match | null {
   if (template.width > frame.width || template.height > frame.height) return null
-  const s = samplesOf(template, opts.mask)
+  const s = samplesOf(template)
   const counts = new Uint16Array(BINS)
   const sums = new Uint32Array(BINS)
   const maxX = frame.width - template.width
   const maxY = frame.height - template.height
   let best: Match | null = null
+  // A repeating pattern (a grid of buttons, a list) matches at many places with the same score.
+  // The match nearest to the old place wins such a tie.
+  let bestDist = Infinity
   const consider = (x: number, y: number): void => {
-    const score = scoreAt(frame, template, s, x, y, counts, sums)
-    if (!best || score < best.score) best = { x, y, score }
+    const score = scoreAt(frame, template, s, x, y, counts, sums, opts.frameMask)
+    const dist = opts.near ? Math.hypot(x - opts.near.x, y - opts.near.y) : 0
+    const b = best as Match | null
+    if (!b || score < b.score - TIE || (score <= b.score + TIE && dist < bestDist)) {
+      best = { x, y, score }
+      bestDist = dist
+    }
   }
   const window = (cx: number, cy: number, r: number, step: number): void => {
     for (let y = Math.max(0, cy - r); y <= Math.min(maxY, cy + r); y += step) {
@@ -192,13 +214,13 @@ export function locate(frame: Gray, template: Gray, opts: LocateOptions = {}): M
   if (opts.near) {
     const cx = Math.round(opts.near.x)
     const cy = Math.round(opts.near.y)
-    window(cx, cy, opts.radius ?? 10, 1)
+    window(cx, cy, opts.radius ?? LOCAL_RADIUS, 1)
     if (best && (best as Match).score <= MATCH_MAX) return best
   }
-  // Whole frame, every second pixel, then refine around the best spot.
-  window(0, 0, Math.max(frame.width, frame.height), 2)
+  // Whole frame, every third pixel, then refine around the best spot.
+  window(0, 0, Math.max(frame.width, frame.height), COARSE_STEP)
   const coarse = best as Match | null
-  if (coarse) window(coarse.x, coarse.y, 2, 1)
+  if (coarse) window(coarse.x, coarse.y, COARSE_STEP, 1)
   return best
 }
 

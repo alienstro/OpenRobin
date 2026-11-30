@@ -7,7 +7,7 @@ import {
   textureOf,
   type Gray
 } from '../src/shared/locate'
-import { LOST_AFTER, drawnAt, makePin, shiftShape, trackPin } from '../src/shared/pins'
+import { LOST_AFTER, drawnMask, makePin, shiftShape, trackPin } from '../src/shared/pins'
 
 /** A frame with a repeatable noise pattern, so every place looks different. */
 function noise(width: number, height: number, seed = 1): Gray {
@@ -107,6 +107,21 @@ describe('locate on sparse content (text on a flat background)', () => {
   })
 })
 
+describe('locate on a repeating pattern', () => {
+  it('keeps the place that is nearest to the old one', () => {
+    // Stripes every 20 px: the template matches at every period.
+    const data = new Uint8Array(200 * 100)
+    for (let y = 0; y < 100; y++) data.fill(y % 20 < 4 ? 220 : 30, y * 200, (y + 1) * 200)
+    const frame: Gray = { width: 200, height: 100, data }
+    const tpl = cropGray(frame, { x: 60, y: 40, w: 30, h: 20 })
+    expect(locate(frame, tpl, { near: { x: 60, y: 40 } })).toMatchObject({ x: 60, y: 40 })
+    // Stripes this thin also match one pixel off. The result is the nearest good place.
+    const far = locate(frame, tpl, { near: { x: 60, y: 62 } })
+    expect(far?.y).toBeGreaterThanOrEqual(60)
+    expect(far?.y).toBeLessThanOrEqual(61)
+  })
+})
+
 describe('textureOf and changedShare', () => {
   it('sees a blank area as flat and noise as detailed', () => {
     expect(textureOf({ width: 8, height: 8, data: new Uint8Array(64).fill(200) })).toBe(0)
@@ -122,60 +137,58 @@ describe('textureOf and changedShare', () => {
 })
 
 describe('pins', () => {
-  const frame = noise(200, 120)
+  const frame = noise(600, 400)
   const ring = { kind: 'ring', x: 100, y: 60 } as const
   // scale: frame px per overlay px
-  const scale = 0.2
+  const scale = 1
 
   it('does not pin a blank area', () => {
-    const blank: Gray = { width: 200, height: 120, data: new Uint8Array(200 * 120).fill(240) }
+    const blank: Gray = { width: 600, height: 400, data: new Uint8Array(600 * 400).fill(240) }
     expect(makePin(blank, ring, scale)).toBeNull()
   })
 
   it('reports no move when the target stays', () => {
-    const pin = makePin(frame, { ...ring, x: 500, y: 300 }, scale)
+    const pin = makePin(frame, { ...ring, x: 300, y: 200 }, scale)
     expect(pin).not.toBeNull()
     expect(trackPin(pin!, frame).kind).toBe('kept')
   })
 
   it('reports the move after a scroll', () => {
-    const shape = { kind: 'ring', x: 500, y: 300 } as const
+    const shape = { kind: 'ring', x: 300, y: 200 } as const
     const pin = makePin(frame, shape, scale)!
     // The content moves 6 frame px down.
     const scrolled = paste(
-      noise(200, 120, 5),
-      cropGray(frame, { x: 0, y: 0, w: 200, h: 110 }),
+      noise(600, 400, 5),
+      cropGray(frame, { x: 0, y: 0, w: 600, h: 390 }),
       0,
       6
     )
     const step = trackPin(pin, scrolled)
     expect(step).toMatchObject({ kind: 'moved', dx: 0, dy: 6 })
-    // 6 frame px are 30 overlay px
-    expect(shiftShape(shape, 0, 6 / scale)).toEqual({ kind: 'ring', x: 500, y: 330 })
+    // 6 frame px are 6 overlay px
+    expect(shiftShape(shape, 0, 6 / scale)).toEqual({ kind: 'ring', x: 300, y: 206 })
   })
 
   it('follows the target although its own ring and label cover a part of it', () => {
-    const shape = { kind: 'ring', x: 500, y: 300 } as const
-    const pin = makePin(frame, shape, scale, 'Save')!
+    const shape = { kind: 'ring', x: 300, y: 200 } as const
+    const pin = makePin(frame, shape, scale)!
     const scrolled = paste(
-      noise(200, 120, 5),
-      cropGray(frame, { x: 0, y: 0, w: 200, h: 110 }),
+      noise(600, 400, 5),
+      cropGray(frame, { x: 0, y: 0, w: 600, h: 390 }),
       0,
       6
     )
-    // Draw the ring and the label at the old place, as the overlay does until it moves them.
+    // The overlay still draws the ring and the label at the old place.
+    const mask = drawnMask(scrolled, [{ shape, label: 'Save' }], scale)
     const drawn = { ...scrolled, data: scrolled.data.slice() }
-    for (let y = 0; y < drawn.height; y++) {
-      for (let x = 0; x < drawn.width; x++) {
-        if (drawnAt(shape, 'Save', x / scale, y / scale)) drawn.data[y * drawn.width + x] = 255
-      }
-    }
-    expect(trackPin(pin, drawn)).toMatchObject({ kind: 'moved', dx: 0, dy: 6 })
+    mask.forEach((m, i) => m && (drawn.data[i] = 255))
+    expect(mask.some(Boolean)).toBe(true)
+    expect(trackPin(pin, drawn, mask)).toMatchObject({ kind: 'moved', dx: 0, dy: 6 })
   })
 
   it('drops the pin only after two bad frames', () => {
-    const pin = makePin(frame, { kind: 'ring', x: 500, y: 300 }, scale)!
-    const gone = noise(200, 120, 99)
+    const pin = makePin(frame, { kind: 'ring', x: 300, y: 200 }, scale)!
+    const gone = noise(600, 400, 99)
     const first = trackPin(pin, gone)
     expect(first.kind).toBe('kept')
     const second = trackPin(first.pin, gone)
@@ -184,8 +197,8 @@ describe('pins', () => {
   })
 
   it('resets the count after a good frame', () => {
-    const pin = makePin(frame, { kind: 'ring', x: 500, y: 300 }, scale)!
-    const bad = trackPin(pin, noise(200, 120, 99))
+    const pin = makePin(frame, { kind: 'ring', x: 300, y: 200 }, scale)!
+    const bad = trackPin(pin, noise(600, 400, 99))
     expect(trackPin(bad.pin, frame).pin.misses).toBe(0)
   })
 
