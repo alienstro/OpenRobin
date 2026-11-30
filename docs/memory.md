@@ -41,6 +41,8 @@ clears them.
 ## Limits
 
 - The notes come from a model, so they can be wrong. The user can delete them.
+- Text on the screen could try to trick the model into a `REMEMBER` tag. The prompt forbids it, and
+  each line is cleaned and capped, but check Settings › Memory now and then.
 - Retrieval counts shared words (4 letters or more). It does not use embeddings.
 - A note is sent to OpenRouter with each later question that it fits. It leaves the computer in
   the same way as the question.
