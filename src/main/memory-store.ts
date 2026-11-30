@@ -18,8 +18,11 @@ import {
   type HistoryEntry
 } from '../shared/memory'
 
+/** The bullet lines of the profile, for an editor. The file adds its own header. */
+const editorText = (lines: string[]): string => lines.map((l) => `- ${l}`).join('\n')
+
 export interface MemorySnapshot {
-  /** The text of PROFILE.md, ready for an editor. */
+  /** The preferences as "- name: value" lines, ready for an editor. */
   profile: string
   history: HistoryEntry[]
 }
@@ -70,7 +73,7 @@ export class MemoryStore {
 
   async snapshot(): Promise<MemorySnapshot> {
     if (!this.loaded) await this.load()
-    return { profile: serializeProfile(this.profile), history: [...this.history] }
+    return { profile: editorText(this.profile), history: [...this.history] }
   }
 
   /** The memory block for the system prompt, for this question. Null when there is nothing. */
@@ -94,7 +97,7 @@ export class MemoryStore {
     this.profile = parseProfile(markdown)
     this.loaded = true
     await this.saveProfile()
-    return serializeProfile(this.profile)
+    return editorText(this.profile)
   }
 
   async addSummary(summary: string, now = new Date()): Promise<void> {

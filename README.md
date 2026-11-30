@@ -4,9 +4,10 @@ An AI buddy that lives next to your cursor, for Linux and macOS. Hold a hotkey a
 looks at your screen, answers out loud and points at things. Inspired by
 [farzaa/clicky](https://github.com/farzaa/clicky) (macOS-only), with its own name and look.
 
-> **Status: phase 2b.** Hold the hotkey (or type), and OpenRobin looks at all your screens,
+> **Status: phase 3.** Hold the hotkey (or type), and OpenRobin looks at all your screens,
 > answers out loud while the text still streams in, and marks places with rings, boxes, arrows
-> and lines. Everything goes through [OpenRouter](https://openrouter.ai) with **your own API
+> and lines. It can guide you step by step, keep its marks on their target while you scroll, and
+> remember your preferences. Everything goes through [OpenRouter](https://openrouter.ai) with **your own API
 > key** (no server in between). See [docs/platform-notes.md](docs/platform-notes.md) for what is
 > verified where, and [docs/architecture.md](docs/architecture.md) for how it fits together.
 
@@ -28,6 +29,18 @@ voice reaches them. Press the hotkey again while it talks: it stops at once and 
   shortcut **Ctrl+Alt+A** (rebind it in System Settings › Shortcuts) or the tray menu.
 - **Follow-up pills.** After an answer, 2 or 3 short questions show next to the robin. A click
   asks one.
+- **Walkthroughs.** For a "how do I ..." task with many steps, the robin shows one step at a time
+  in a small card with **Next** and **Stop**. It looks at the screen again before each step. It
+  moves on when you click the target, press **Next**, or say "next". See
+  [docs/walkthrough.md](docs/walkthrough.md).
+- **Pinned marks.** A ring or box stays on its target when the window scrolls or moves, and it
+  fades when the target is gone. See [docs/pinned-annotations.md](docs/pinned-annotations.md).
+- **Memory.** OpenRobin keeps short text notes: your preferences ("shorter answers", "simpler
+  words", a language) and summaries of past chats. Never a screenshot. View, edit, clear or turn
+  it off in Settings › Memory. See [docs/memory.md](docs/memory.md).
+- **First-run tour.** On the first start a short tour checks the key, the microphone, screen
+  capture and the shortcuts, and asks a demo question. Skip it any time. Tray › Welcome tour…
+  opens it again.
 
 Defaults (all configurable in Settings): `anthropic/claude-sonnet-5.5` to see and answer,
 `openai/gpt-4o-mini-transcribe` to hear, `hexgrad/kokoro-82m` (voice `af_heart`) to speak.
@@ -60,9 +73,9 @@ build so the GlobalShortcuts portal accepts it. The default push-to-talk key is
 **Ctrl+Alt+Space** (hold). If another app owns it, rebind it in System Settings > Shortcuts >
 openrobin.
 
-On first run the Settings window opens: paste your OpenRouter key (get one at
-[openrouter.ai/keys](https://openrouter.ai/keys)), press **Test key**, pick models, **Save**. The
-tray icon reopens Settings later. Screenshots are processed in memory/temp and deleted right away.
+On first run the welcome tour opens: paste your OpenRouter key (get one at
+[openrouter.ai/keys](https://openrouter.ai/keys)), press **Test key**, and follow the steps. Pick
+models later in Settings (tray icon). The tray also reopens the tour. Screenshots are processed in memory/temp and deleted right away.
 
 ### Dev switches
 
@@ -72,6 +85,10 @@ tray icon reopens Settings later. Screenshots are processed in memory/temp and d
 | `OPENROBIN_OPENROUTER_URL`    | Dev: API base URL, e.g. the mock server below                      |
 | `OPENROBIN_HUD=1`             | Show the debug HUD (top-right)                                     |
 | `OPENROBIN_OPEN_SETTINGS=1`   | Open Settings on start                                             |
+| `OPENROBIN_OPEN_ONBOARDING=1` | Open the welcome tour on start                                     |
+| `OPENROBIN_DATA_DIR=<dir>`    | Dev: keep settings, key file and memory in this folder             |
+| `OPENROBIN_DEBUG_TRACKER=1`   | Log the match score of each pinned shape                           |
+| `OPENROBIN_SUMMARY_IDLE_MS`   | Dev: wait this long (ms) before a memory note is written           |
 | `OPENROBIN_FAKE_MIC=<wav>`    | Use this WAV instead of the microphone                             |
 | `OPENROBIN_ASK_FILE=<file>`   | With debug signals: `SIGCONT` asks the text of this file           |
 | `OPENROBIN_DEBUG_SIGNALS=1`   | `SIGUSR2` = key down, `SIGHUP` = key up, `SIGWINCH` = open the box |
@@ -94,6 +111,14 @@ npm run build
 node scripts/mock-openrouter.mjs   # fake OpenRouter on :8787 (needs ffmpeg for a beep)
 OPENROBIN_OPENROUTER_URL=http://127.0.0.1:8787/api/v1 OPENROUTER_API_KEY=mock npm run dev
 ```
+
+## Test in a private desktop
+
+`scripts/nested-kwin.sh` starts a nested KDE session (virtual KWin, its own D-Bus) with a
+terminal that prints lines, and runs the built app in it. You can drive it with a command pipe
+and take Spectacle shots, with no private content on the screen and with no real session needed.
+`scripts/cdp.mjs` clicks and screenshots the windows of the app through the Chromium debug port.
+Details: [docs/platform-notes.md](docs/platform-notes.md#phase-3-walkthroughs-pins-memory-tour).
 
 ## Secrets
 
