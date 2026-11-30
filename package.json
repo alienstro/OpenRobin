@@ -1,0 +1,34 @@
+{
+  "name": "openrobin",
+  "version": "0.1.0",
+  "description": "An AI buddy that lives next to your cursor, for Linux and macOS.",
+  "license": "MIT",
+  "private": true,
+  "main": "./out/main/index.js",
+  "type": "module",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "dev:x11": "electron-vite dev -- --ozone-platform=x11",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run lint && npm run typecheck && npm run format:check"
+  },
+  "dependencies": {
+    "dbus-next": "^0.10.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@types/node": "^24.0.0",
+    "electron": "^45.5.0",
+    "electron-vite": "^6.0.0",
+    "eslint": "^10.0.0",
+    "prettier": "^3.6.0",
+    "typescript": "^6.0.0",
+    "typescript-eslint": "^8.40.0",
+    "vite": "^8.0.0"
+  }
+}

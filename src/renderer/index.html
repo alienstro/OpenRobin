@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+    />
+    <title>openrobin overlay</title>
+    <link rel="stylesheet" href="./overlay.css" />
+  </head>
+  <body>
+    <div id="buddy" class="buddy" aria-hidden="true">
+      <div class="buddy-body"><span class="eye"></span><span class="eye"></span></div>
+      <div class="buddy-label" id="label"></div>
+    </div>
+    <pre id="hud" class="hud"></pre>
+    <script type="module" src="./overlay.ts"></script>
+  </body>
+</html>
