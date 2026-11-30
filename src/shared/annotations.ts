@@ -1,0 +1,89 @@
+/**
+ * Maps a parsed tag onto the overlay of one display. The model answers in pixels of the image
+ * of a screen. The overlay uses logical CSS pixels, so the map includes the scale of the screen.
+ * This file has no Electron imports, so the unit tests can run it.
+ */
+import { mapToOverlay, type Size } from './pointing'
+import type { Tag } from './tags'
+
+/** One screen image that was sent to the model. `index` starts at 1, as in the tags. */
+export interface ScreenInfo {
+  index: number
+  displayId: number
+  /** Pixel size of the image that the model saw. */
+  sent: Size
+  /** Logical size of the display (CSS px of its overlay). */
+  display: Size
+}
+
+/** A screen image with its data: URL. */
+export interface ScreenShot extends ScreenInfo {
+  /** data: URL of the JPEG that we send. */
+  dataUrl: string
+}
+
+export type Shape =
+  | { kind: 'ring'; x: number; y: number }
+  | { kind: 'box'; x: number; y: number; w: number; h: number }
+  | { kind: 'arrow' | 'line'; x1: number; y1: number; x2: number; y2: number }
+
+/** A shape in overlay CSS px of one display. */
+export interface Annotation {
+  displayId: number
+  shape: Shape
+  label: string | null
+  /** How long the shape stays before it fades. */
+  holdMs: number
+}
+
+export interface ResolvedTag {
+  annotation: Annotation
+  /** True for POINT: the robin also flies to the shape. */
+  fly: boolean
+}
+
+export const HOLD_MS = 6000
+const MIN_BOX = 8
+
+/**
+ * Find the screen of a tag (screen 1 when the tag has none) and map its coordinates.
+ * Returns null when the screen does not exist, because a wrong screen means a wrong place.
+ */
+export function resolveTag(
+  tag: Exclude<Tag, { kind: 'suggest' }>,
+  screens: ScreenInfo[],
+  holdMs = HOLD_MS
+): ResolvedTag | null {
+  const screen = screens.find((s) => s.index === (tag.screen ?? 1))
+  if (!screen) return null
+  const at = (x: number, y: number): { x: number; y: number } =>
+    mapToOverlay({ x, y }, screen.sent, screen.display)
+  const make = (shape: Shape, fly = false): ResolvedTag => ({
+    annotation: { displayId: screen.displayId, shape, label: tag.label, holdMs },
+    fly
+  })
+  switch (tag.kind) {
+    case 'point':
+    case 'ring':
+      return make({ kind: 'ring', ...at(tag.x, tag.y) }, tag.kind === 'point')
+    case 'box': {
+      const a = at(tag.x, tag.y)
+      const b = at(tag.x + tag.w, tag.y + tag.h)
+      const x = Math.min(a.x, b.x)
+      const y = Math.min(a.y, b.y)
+      return make({
+        kind: 'box',
+        x,
+        y,
+        w: Math.max(MIN_BOX, Math.abs(b.x - a.x)),
+        h: Math.max(MIN_BOX, Math.abs(b.y - a.y))
+      })
+    }
+    case 'arrow':
+    case 'line': {
+      const a = at(tag.x1, tag.y1)
+      const b = at(tag.x2, tag.y2)
+      return make({ kind: tag.kind, x1: a.x, y1: a.y, x2: b.x, y2: b.y })
+    }
+  }
+}

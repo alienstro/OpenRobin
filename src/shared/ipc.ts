@@ -1,4 +1,5 @@
 /** IPC channel names + payload types shared by main, preloads and renderers. */
+import type { Annotation } from './annotations'
 import type { ModelInfo } from './models'
 import type { Settings } from './settings'
 
@@ -13,20 +14,30 @@ export const IPC = {
   buddyState: 'buddy:state',
   /** main -> overlay: show a caption bubble. */
   bubble: 'buddy:bubble',
-  /** main -> overlay: fly to a spot, hold, fly back. */
+  /** main -> overlay: the robin flies to a spot, waits and flies back. */
   point: 'buddy:point',
+  /** main -> overlay: draw rings, boxes, arrows and lines, or clear them (null). */
+  annotate: 'overlay:annotate',
   /** main -> overlay: start / stop / cancel microphone recording. */
   mic: 'mic:command',
   /** overlay -> main: the finished recording (or an error). */
   micResult: 'mic:result',
-  /** main -> overlay: play this mp3. */
-  play: 'audio:play',
-  /** main -> overlay: stop playback now. */
+  /** main -> overlay: queue this clip after the clips that are already queued. */
+  playClip: 'audio:clip',
+  /** main -> overlay: stop playback now and drop the queue. */
   stopAudio: 'audio:stop',
-  /** overlay -> main: playback finished (or failed). */
-  playEnded: 'audio:ended',
+  /** overlay -> main: a clip started or ended. */
+  clipEvent: 'audio:clip-event',
   /** main -> overlay: user preferences + hotkey label. */
   overlayConfig: 'overlay:config',
+
+  // Question panel: the text box and the suggestion pills (own window)
+  /** main -> panel: what to show. */
+  panelInit: 'panel:init',
+  /** panel -> main: the user typed a question or clicked a pill. */
+  panelAsk: 'panel:ask',
+  /** panel -> main: close the panel (Escape, or a click outside). */
+  panelClose: 'panel:close',
 
   // Settings window (renderer -> main, invoke/handle)
   settingsGet: 'settings:get',
@@ -41,6 +52,8 @@ export const IPC = {
 } as const
 
 export interface BuddyMove {
+  /** Display that holds the pointer. The other overlays hide the robin. */
+  displayId: number
   x: number
   y: number
   /** where the position came from, shown in the HUD */
@@ -63,11 +76,32 @@ export interface BubbleMessage {
 }
 
 export interface PointMessage {
+  displayId: number
   /** overlay-local CSS px */
   x: number
   y: number
-  label: string | null
+  /** How long the robin stays at the spot. */
   holdMs: number
+}
+
+/** An annotation with an id, so the overlay can remove it. */
+export type AnnotationItem = Annotation & { id: number }
+
+export interface ClipMessage {
+  /** The answer that owns the clip. The overlay sends it back in its events. */
+  run: number
+  id: number
+  /** mp3 bytes, or null when the voice failed: the overlay then waits `silentMs`. */
+  mp3: Uint8Array | null
+  silentMs: number
+}
+
+export interface ClipEvent {
+  run: number
+  id: number
+  type: 'started' | 'ended'
+  /** Set on 'ended' when the clip could not play. */
+  error?: string
 }
 
 export interface MicCommand {
@@ -92,12 +126,27 @@ export interface OverlayApi {
   onBuddyState(cb: (s: BuddyState) => void): void
   onBubble(cb: (b: BubbleMessage | null) => void): void
   onPoint(cb: (p: PointMessage | null) => void): void
+  onAnnotate(cb: (items: AnnotationItem[] | null) => void): void
   onMic(cb: (c: MicCommand) => void): void
   sendMicResult(r: MicResult): void
-  onPlay(cb: (mp3: Uint8Array) => void): void
+  onClip(cb: (c: ClipMessage) => void): void
   onStopAudio(cb: () => void): void
-  sendPlayEnded(error?: string): void
+  sendClipEvent(e: ClipEvent): void
   onConfig(cb: (c: OverlayConfig) => void): void
+}
+
+// ---- Question panel ----
+
+export interface PanelInit {
+  /** 'ask' shows a text box. 'pills' shows clickable follow-up questions. */
+  mode: 'ask' | 'pills'
+  suggestions: string[]
+}
+
+export interface PanelApi {
+  onInit(cb: (i: PanelInit) => void): void
+  ask(text: string): void
+  close(): void
 }
 
 // ---- Settings window ----
@@ -109,6 +158,8 @@ export interface SettingsSnapshot {
   defaults: Settings
   key: { source: KeySource; backend: string; canStore: boolean }
   hotkey: { label: string; status: string }
+  /** State of the double-tap key listener. */
+  typedStatus: string
 }
 
 export interface KeyTestResult {

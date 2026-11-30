@@ -9,8 +9,30 @@ import org.kde.kwin
 Item {
     property point last: Qt.point(-1, -1)
 
+    // Panel windows (text box, suggestion pills) are placed by openrobin: we ask for a
+    // placement and apply it to the window with that caption.
+    function place(p) {
+        var ws = Workspace.windows
+        for (var i = 0; i < ws.length; i++) {
+            var w = ws[i]
+            if (w.caption !== p.caption) continue
+            w.keepAbove = true
+            w.skipTaskbar = true
+            w.skipPager = true
+            w.skipSwitcher = true
+            w.noBorder = true
+            w.onAllDesktops = true
+            w.frameGeometry = Qt.rect(p.x, p.y, p.width, p.height)
+            if (p.activate) Workspace.activeWindow = w
+            var done = new XMLHttpRequest()
+            done.open("GET", "http://127.0.0.1:__PORT__/placed")
+            done.send()
+            return
+        }
+    }
+
     function tame(w) {
-        if (!w || w.caption !== "openrobin overlay") return
+        if (!w || !w.caption || w.caption.indexOf("openrobin overlay") !== 0) return
         console.log("OR-QML taming", w.caption)
         w.keepAbove = true
         w.skipTaskbar = true
@@ -29,6 +51,20 @@ Item {
     Connections {
         target: Workspace
         function onWindowAdded(w) { tame(w) }
+    }
+
+    Timer {
+        interval: 80
+        repeat: true
+        running: true
+        onTriggered: {
+            var xhr = new XMLHttpRequest()
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === 4 && xhr.status === 200) place(JSON.parse(xhr.responseText))
+            }
+            xhr.open("GET", "http://127.0.0.1:__PORT__/place")
+            xhr.send()
+        }
     }
 
     Timer {

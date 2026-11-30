@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+    />
+    <title>openrobin panel</title>
+    <link rel="stylesheet" href="./panel.css" />
+  </head>
+  <body>
+    <form id="ask" class="ask" hidden>
+      <input
+        id="text"
+        type="text"
+        maxlength="500"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="Type a question for OpenRobin"
+        aria-label="Question for OpenRobin"
+      />
+      <button type="submit" aria-label="Ask">Ask</button>
+    </form>
+    <div id="pills" class="pills" hidden></div>
+    <script type="module" src="./panel.ts"></script>
+  </body>
+</html>

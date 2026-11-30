@@ -1,8 +1,7 @@
 # Platform notes
 
 Tested on: CachyOS, KDE Plasma 6.8 (KWin 6.8.3) **Wayland**, xdg-desktop-portal 1.22.1,
-Electron 45.5, one 2560x1600 display at scale 1.25 (2048x1280 logical). Phase 1 only handles
-the primary display.
+Electron 45.5, one 2560x1600 display at scale 1.25 (2048x1280 logical).
 
 Legend: ✅ verified on this machine, ⚠️ works with caveats, ❌ doesn't work, ❓ not verified.
 
@@ -149,11 +148,45 @@ the run, the default microphone was muted at system level and there was no OpenR
   the probe prints `PROBE_CLICK x,y` if the overlay let the click through, and the robin and hint
   pill should still be drawn above the fullscreen probe. KWin may keep fullscreen windows above
   "keep above" ones.
-- ❓ Multi-monitor: one display only. `primaryCropRect` (unit-tested) crops the primary display
-  out of an all-screens capture; the overlay still covers the primary display only.
+- ❓ Multi-monitor: see phase 2b below.
 - ⚠️ With the display asleep Wayland stops frame callbacks, so CSS transitions (the flight) do not
   advance; the DOM end state was verified instead.
 
 Mic notes: the mic is only open while the key is held; a stuck key is capped at 60 s of audio;
 taps under 350 ms are ignored. Screenshots are deleted after encoding (`OPENROBIN_KEEP_CAPTURES=1`
 keeps them).
+
+## Phase 2b: streaming, annotations, typed input, pills
+
+Same machine. The display was asleep at first (black screenshots); `kscreen-doctor --dpms on`
+fixed that. Run with a real OpenRouter key, a TTS-made WAV as the "microphone", and signals
+instead of keys.
+
+- ✅ Streaming chat with the real model (SSE): first text after about 2 to 4 s; a 3-sentence
+  answer with 3 tags finished in about 3.5 s.
+- ✅ Real speech-to-text (a clip made by the real TTS: "Where is the search box on my screen?"
+  was heard correctly) and real TTS per sentence. Sound is played in the overlay; the
+  loop reported no playback error. Whether the sound is audible on the speakers is ❓: nobody
+  listened.
+- ✅ Tags from the real model: a ring with a label on the Search box, an arrow with a label,
+  a robin flight with a trail, the caption, and tag removal from the spoken text (checked in
+  Spectacle shots of the real desktop).
+- ✅ Interrupt: a key press while the answer plays removed the caption and the drawings and
+  switched the robin to the listening pose.
+- ✅ Typed box: opens next to the robin, KWin gives it focus (the text cursor blinks).
+  Typing into it by real key presses is ❓ (no key injection tool here).
+- ✅ Pills show below the robin after an answer. A real click on a pill is ❓ (no pointer
+  injection tool); a pill window is `focusable: false`.
+- ✅ Portal: the ask shortcut (Ctrl+Alt+A) binds in its own session, so a dialog or a refusal
+  cannot break push-to-talk.
+- ❓ Double tap of Ctrl: the detector is unit-tested. The live key listener (`uiohook-napi`) is
+  not tested on X11 or macOS. macOS needs the Input Monitoring permission. On native Wayland
+  the listener stays off by design.
+- ❓ Several displays: only one display here. The capture crop, the mapping per display and the
+  mixed-scale case are unit-tested with negative origins. A desktop capture that mixes scales
+  (Spectacle) may need a different crop. The robin hides on the displays that do not hold the
+  pointer: not seen live. `desktopCapturer` on Wayland returns only the screens that the user
+  picks in the portal picker.
+- ❓ macOS and GNOME: nothing here ran there. The panel is placed with `setBounds` outside of
+  KWin; Wayland compositors other than KDE place a new window by their own rules.
+- ⚠️ A long answer outlasts the 6 s hold of an early shape: it fades before the voice ends.

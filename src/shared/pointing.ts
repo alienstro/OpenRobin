@@ -1,7 +1,7 @@
 /**
- * Pure helpers for the "point at things" feature: parsing Claude's reply and mapping the
- * coordinates it returns (pixels of the image we sent) onto the overlay (logical CSS px).
- * No Electron imports here so it is unit-testable in CI.
+ * Pure geometry for the "point at things" feature. The model answers in pixels of the image
+ * that we sent. These helpers map those pixels onto the overlay (logical CSS px).
+ * This file has no Electron imports, so the unit tests can run it.
  */
 
 export interface Size {
@@ -13,92 +13,6 @@ export interface Point {
   y: number
 }
 export interface Rect extends Point, Size {}
-
-export interface BuddyReply {
-  /** What the buddy says out loud and shows in the bubble. */
-  answer: string
-  /** Where to point, in pixels of the image that was sent to the model. */
-  point: Point | null
-  /** Short caption shown next to the pointed-at spot. */
-  label: string | null
-}
-
-/** JSON schema used for OpenRouter structured outputs (strict mode: all keys required). */
-export const REPLY_SCHEMA = {
-  type: 'object',
-  properties: {
-    answer: { type: 'string', description: 'Short spoken answer, 1-3 sentences, no markdown.' },
-    point: {
-      type: ['object', 'null'],
-      properties: { x: { type: 'number' }, y: { type: 'number' } },
-      required: ['x', 'y'],
-      additionalProperties: false,
-      description: 'Pixel coordinates in the screenshot to point at, or null.'
-    },
-    label: { type: ['string', 'null'], description: 'Two to four word caption for the point.' }
-  },
-  required: ['answer', 'point', 'label'],
-  additionalProperties: false
-} as const
-
-function toNumber(v: unknown): number | null {
-  const n = typeof v === 'string' ? Number(v) : v
-  return typeof n === 'number' && Number.isFinite(n) ? n : null
-}
-
-function toPoint(v: unknown): Point | null {
-  if (Array.isArray(v) && v.length === 2) {
-    const x = toNumber(v[0])
-    const y = toNumber(v[1])
-    return x !== null && y !== null ? { x, y } : null
-  }
-  if (v && typeof v === 'object') {
-    const o = v as Record<string, unknown>
-    const x = toNumber(o['x'])
-    const y = toNumber(o['y'])
-    return x !== null && y !== null ? { x, y } : null
-  }
-  return null
-}
-
-function tryJson(s: string): unknown {
-  try {
-    return JSON.parse(s)
-  } catch {
-    return undefined
-  }
-}
-
-/** Extract a JSON object from model output: plain, fenced in ```json, or surrounded by prose. */
-function extractJson(text: string): Record<string, unknown> | null {
-  const candidates: string[] = [text.trim()]
-  const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(text)
-  if (fenced?.[1]) candidates.push(fenced[1].trim())
-  const first = text.indexOf('{')
-  const last = text.lastIndexOf('}')
-  if (first >= 0 && last > first) candidates.push(text.slice(first, last + 1))
-  for (const c of candidates) {
-    const v = tryJson(c)
-    if (v && typeof v === 'object' && !Array.isArray(v)) return v as Record<string, unknown>
-  }
-  return null
-}
-
-/**
- * Parse the model's reply. Tolerant on purpose: if the model ignored the schema and answered
- * in plain prose, the prose becomes the answer (no pointing) instead of an error.
- */
-export function parseReply(raw: string): BuddyReply {
-  const obj = extractJson(raw)
-  if (!obj) return { answer: stripFences(raw).trim(), point: null, label: null }
-  const answer = typeof obj['answer'] === 'string' ? obj['answer'].trim() : ''
-  const label = typeof obj['label'] === 'string' && obj['label'].trim() ? obj['label'].trim() : null
-  return { answer, point: toPoint(obj['point']), label }
-}
-
-function stripFences(s: string): string {
-  return s.replace(/```[a-z]*\s*/gi, '').replace(/```/g, '')
-}
 
 /** Largest size that fits `maxEdge` on the long side, keeping the aspect ratio, never upscaling. */
 export function fitSize(width: number, height: number, maxEdge: number): Size {
@@ -128,12 +42,12 @@ export function mapToOverlay(p: Point, sent: Size, display: Size): Point {
 }
 
 /**
- * A multi-monitor capture can cover every screen (KDE's "fullscreen" is the whole desktop).
- * Returns the sub-rectangle (image px) that is the primary display, or null when the image
- * already is just the primary display. Assumes one uniform scale across the image.
- * `displays` are logical bounds in the global compositor space.
+ * A capture can cover every screen (the KDE "fullscreen" capture is the whole desktop).
+ * Returns the sub-rectangle (image px) of the `target` display, or null when the image
+ * already is just that display. The function assumes one scale for the whole image.
+ * `displays` are logical bounds in the global compositor space. They can have a negative origin.
  */
-export function primaryCropRect(image: Size, primary: Rect, displays: Rect[]): Rect | null {
+export function displayCropRect(image: Size, target: Rect, displays: Rect[]): Rect | null {
   if (displays.length < 2) return null
   const minX = Math.min(...displays.map((d) => d.x))
   const minY = Math.min(...displays.map((d) => d.y))
@@ -141,22 +55,67 @@ export function primaryCropRect(image: Size, primary: Rect, displays: Rect[]): R
   const maxY = Math.max(...displays.map((d) => d.y + d.height))
   const union: Size = { width: maxX - minX, height: maxY - minY }
   const k = image.width / union.width
-  // A primary-only image (e.g. from desktopCapturer) has the primary's aspect ratio, not the
-  // whole desktop's: nothing to crop.
+  // An image of one display (for example from desktopCapturer) has the aspect ratio of that
+  // display, not of the whole desktop. Then there is nothing to crop.
   const ratio = (w: number, h: number): number => w / h
   const near = (x: number, y: number): boolean => Math.abs(x - y) / y < 0.01
   if (
-    near(ratio(image.width, image.height), ratio(primary.width, primary.height)) &&
-    !near(ratio(union.width, union.height), ratio(primary.width, primary.height))
+    near(ratio(image.width, image.height), ratio(target.width, target.height)) &&
+    !near(ratio(union.width, union.height), ratio(target.width, target.height))
   ) {
     return null
   }
   const rect = {
-    x: Math.round((primary.x - minX) * k),
-    y: Math.round((primary.y - minY) * k),
-    width: Math.round(primary.width * k),
-    height: Math.round(primary.height * k)
+    x: Math.round((target.x - minX) * k),
+    y: Math.round((target.y - minY) * k),
+    width: Math.round(target.width * k),
+    height: Math.round(target.height * k)
   }
   if (rect.x + rect.width > image.width + 1 || rect.y + rect.height > image.height + 1) return null
   return rect
+}
+
+const contains = (r: Rect, p: Point): boolean =>
+  p.x >= r.x && p.x < r.x + r.width && p.y >= r.y && p.y < r.y + r.height
+
+/** The display that holds `point` (global logical px), or null. */
+export function displayAt<T extends { bounds: Rect }>(displays: T[], point: Point): T | null {
+  return displays.find((d) => contains(d.bounds, point)) ?? null
+}
+
+/**
+ * Order the displays for the model: the display with the pointer first (it is "screen 1"),
+ * the others from left to right. With no pointer position, `fallback` goes first.
+ */
+export function orderDisplays<T extends { bounds: Rect }>(
+  displays: T[],
+  pointer: Point | null,
+  fallback: T | undefined
+): T[] {
+  const first = (pointer && displayAt(displays, pointer)) || fallback || displays[0]
+  const rest = displays
+    .filter((d) => d !== first)
+    .sort((a, b) => a.bounds.x - b.bounds.x || a.bounds.y - b.bounds.y)
+  return first ? [first, ...rest] : rest
+}
+
+/**
+ * Where a small panel goes: just below the robin, left edges aligned, or above it when there
+ * is no room. `pointer` is the cursor tip. The robin sits at +24,+24 and is 56 px big.
+ * `bounds` is the display, in the same global px as the pointer.
+ */
+export function placePanel(pointer: Point, size: Size, bounds: Rect): Point {
+  const margin = 8
+  const left = pointer.x + 24
+  const below = pointer.y + 24 + 56 + 10
+  const above = pointer.y + 24 - 10 - size.height
+  const top = below + size.height + margin <= bounds.y + bounds.height ? below : above
+  return {
+    x: Math.round(
+      Math.max(bounds.x + margin, Math.min(left, bounds.x + bounds.width - size.width - margin))
+    ),
+    y: Math.round(
+      Math.max(bounds.y + margin, Math.min(top, bounds.y + bounds.height - size.height - margin))
+    )
+  }
 }

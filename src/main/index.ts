@@ -1,7 +1,10 @@
 import { app, screen } from 'electron'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { createOverlay, overlayBounds, sendBuddyMove, sendPtt, sendStatus } from './overlay'
-import { initLoop, pttDown, pttUp } from './loop'
+import { createOverlays, overlayBounds, sendBuddyMove, sendPtt, sendStatus } from './overlay'
+import { askText, initLoop, openTyped, pttDown, pttUp } from './loop'
+import { initPanel } from './panel'
+import { applyTypedTrigger } from './key-trigger'
 import { loadSettings } from './settings-store'
 import { initKeystore, keyStatus } from './keystore'
 import {
@@ -11,7 +14,7 @@ import {
   setHotkeyInfo
 } from './settings-window'
 import { createTray, setTrayStatus } from './tray'
-import { fixedCorner, startKwinCursor, toOverlayLocal } from './cursor'
+import { fixedCorner, startKwinCursor, toBuddyMove } from './cursor'
 import { startGlobalShortcutHotkey, startPortalHotkey, type PttSource } from './hotkey'
 import { log } from './log'
 import { runSelfShot } from './selfshot'
@@ -43,7 +46,8 @@ function onPtt(down: boolean, source: PttSource): void {
 async function setupHotkey(): Promise<void> {
   const handlers = {
     onDown: (s: PttSource) => onPtt(true, s),
-    onUp: (s: PttSource) => onPtt(false, s)
+    onUp: (s: PttSource) => onPtt(false, s),
+    onAsk: () => openTyped()
   }
   if (isWayland) {
     try {
@@ -62,16 +66,27 @@ async function setupHotkey(): Promise<void> {
   setHotkeyInfo(ok ? 'Active (Electron globalShortcut)' : 'No hotkey could be registered')
 }
 
-/** Dev/test only: SIGUSR2 = key down, SIGHUP = key up (lets scripts drive the loop without a keyboard). */
+/**
+ * Dev/test only. SIGUSR2 = key down, SIGHUP = key up (drive the loop without a keyboard).
+ * SIGWINCH = open the question box. With OPENROBIN_ASK_FILE=<file>, SIGUSR1 is not used:
+ * SIGTERM-safe `SIGCONT` reads the file and asks its text, as if it was typed.
+ */
 function setupDebugSignals(): void {
   if (process.env['OPENROBIN_DEBUG_SIGNALS'] !== '1') return
   process.on('SIGUSR2', () => onPtt(true, 'globalShortcut'))
   process.on('SIGHUP', () => onPtt(false, 'globalShortcut'))
+  process.on('SIGWINCH', () => openTyped())
+  process.on('SIGCONT', () => {
+    const file = process.env['OPENROBIN_ASK_FILE']
+    if (file) void readFile(file, 'utf8').then((t) => askText(t))
+  })
 }
 
 async function setupCursor(): Promise<void> {
-  const place = (p: { x: number; y: number }, source: BuddyMove['source']): void =>
-    sendBuddyMove({ ...toOverlayLocal(p), source })
+  const place = (p: { x: number; y: number }, source: BuddyMove['source']): void => {
+    const m = toBuddyMove(p, source)
+    if (m) sendBuddyMove(m)
+  }
 
   if (isWayland) {
     // Wayland never tells apps where the pointer is: ask KWin, else park in a corner.
@@ -103,29 +118,35 @@ app.whenReady().then(async () => {
   await initKeystore()
   registerSettingsIpc()
   initLoop({ openSettings, setStatus, onActivity: setTrayStatus })
+  initPanel({ onAsk: (text) => void askText(text) })
   createTray()
   log('app', 'ready', {
     ozone: app.commandLine.getSwitchValue('ozone-platform') || '(default)',
     session: process.env['XDG_SESSION_TYPE'],
     bounds: overlayBounds()
   })
-  const win = createOverlay()
-  setStatus('session', `${process.env['XDG_SESSION_TYPE']} / ${process.env['XDG_CURRENT_DESKTOP']}`)
-  win.webContents.once('did-finish-load', () => {
+  let started = false
+  const win = createOverlays(() => {
+    // Runs when the primary overlay has loaded, and again after a display change.
+    pushOverlayConfig()
+    if (started) return
+    started = true
     const shot = process.env['OPENROBIN_SELFSHOT']
     if (shot) {
       void runSelfShot(shot)
       return
     }
-    pushOverlayConfig()
     void setupCursor()
     setupDebugSignals()
     void setupHotkey().then(pushOverlayConfig)
+    void applyTypedTrigger().then((s) => setStatus('typed', s))
     // First run (or dev switch): show settings so the user can paste a key.
     if (keyStatus().source === 'none' || process.env['OPENROBIN_OPEN_SETTINGS'] === '1') {
       openSettings()
     }
   })
+  setStatus('session', `${process.env['XDG_SESSION_TYPE']} / ${process.env['XDG_CURRENT_DESKTOP']}`)
+  void win
 })
 
 // The overlay stays open for the app's lifetime; closing settings must not quit.

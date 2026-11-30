@@ -1,16 +1,18 @@
 import { writeFile, mkdir } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import { app } from 'electron'
+import { app, screen } from 'electron'
 import {
   getOverlay,
   overlayBounds,
   sendBubble,
   sendBuddyMove,
   sendBuddyState,
+  sendAnnotations,
   sendConfig,
   sendPoint,
   sendStatus
 } from './overlay'
+import { closePanel, getPanelWindow, openAskBox, showPills } from './panel'
 import { openSettings } from './settings-window'
 import { log } from './log'
 
@@ -27,8 +29,17 @@ export async function runSelfShot(prefix: string): Promise<void> {
   await mkdir(dirname(prefix), { recursive: true })
   sendStatus({ session: 'demo' })
   sendConfig({ followCursor: true, showCaptions: true, hotkeyLabel: 'Ctrl+Alt+Space', hud: false })
+  const displayId = screen.getPrimaryDisplay().id
   const at = { x: b.width * 0.35, y: b.height * 0.4 }
-  sendBuddyMove({ ...at, source: 'kwin' })
+  sendBuddyMove({ displayId, ...at, source: 'kwin' })
+
+  const panelShot = async (name: string): Promise<void> => {
+    await sleep(900)
+    const w = getPanelWindow()
+    if (!w) return
+    await writeFile(`${prefix}-${name}.png`, (await w.webContents.capturePage()).toPNG())
+    log('selfshot', 'wrote', `${prefix}-${name}.png`)
+  }
 
   const shot = async (name: string, wait = 500): Promise<void> => {
     await sleep(wait)
@@ -52,9 +63,57 @@ export async function runSelfShot(prefix: string): Promise<void> {
   })
   await shot('speaking')
   sendBubble(null)
-  sendPoint({ x: b.width * 0.78, y: b.height * 0.3, label: 'Save button', holdMs: 30_000 })
+  const hold = 30_000
+  const px = b.width * 0.78
+  const py = b.height * 0.3
+  sendPoint({ displayId, x: px, y: py, holdMs: hold })
+  sendAnnotations([
+    { id: 1, displayId, shape: { kind: 'ring', x: px, y: py }, label: 'Save button', holdMs: hold }
+  ])
   await shot('pointing', 1500)
+  sendAnnotations([
+    {
+      id: 2,
+      displayId,
+      shape: { kind: 'box', x: b.width * 0.1, y: b.height * 0.55, w: 420, h: 150 },
+      label: 'Name field',
+      holdMs: hold
+    },
+    {
+      id: 3,
+      displayId,
+      shape: {
+        kind: 'arrow',
+        x1: b.width * 0.5,
+        y1: b.height * 0.75,
+        x2: b.width * 0.3,
+        y2: b.height * 0.65
+      },
+      label: 'Then here',
+      holdMs: hold
+    },
+    {
+      id: 4,
+      displayId,
+      shape: {
+        kind: 'line',
+        x1: b.width * 0.55,
+        y1: b.height * 0.2,
+        x2: b.width * 0.7,
+        y2: b.height * 0.2
+      },
+      label: 'This word',
+      holdMs: hold
+    }
+  ])
+  await shot('annotations', 1000)
   sendPoint(null)
+  sendAnnotations(null)
+  showPills(['How do I change the file type?', 'Where does it save?', 'Can I undo that?'])
+  await panelShot('pills')
+  openAskBox()
+  await panelShot('ask')
+  closePanel()
   sendBuddyState('idle')
   sendBubble({
     text: 'Your OpenRouter account is out of credits. Add some at openrouter.ai/credits.',

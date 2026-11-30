@@ -4,6 +4,7 @@ import { AppError, toAppError, userMessage } from '../shared/errors'
 import { DEFAULT_SETTINGS } from '../shared/settings'
 import { IPC, type KeyTestResult, type SettingsSnapshot } from '../shared/ipc'
 import { clearApiKey, getApiKey, keyStatus, saveApiKey } from './keystore'
+import { applyTypedTrigger, typedStatus } from './key-trigger'
 import { client } from './loop'
 import { listModels, listVoices } from './models'
 import { getSettings, saveSettings } from './settings-store'
@@ -49,12 +50,14 @@ export function registerSettingsIpc(): void {
       settings: getSettings(),
       defaults: DEFAULT_SETTINGS,
       key: { source: k.source, backend: k.backend, canStore: k.canStore },
-      hotkey: hotkeyInfo
+      hotkey: hotkeyInfo,
+      typedStatus: typedStatus()
     }
   })
   handle(IPC.settingsSave, async (s: unknown) => {
     const saved = await saveSettings(s)
     pushOverlayConfig()
+    await applyTypedTrigger()
     return saved
   })
   handle(IPC.keySave, async (key: unknown): Promise<string | null> => {

@@ -4,20 +4,30 @@ An AI buddy that lives next to your cursor, for Linux and macOS. Hold a hotkey a
 looks at your screen, answers out loud and points at things. Inspired by
 [farzaa/clicky](https://github.com/farzaa/clicky) (macOS-only), with its own name and look.
 
-> **Status: phase 2 (voice + AI loop).** Hold the hotkey, ask out loud, OpenRobin looks at your
-> screen, answers in a voice and points at things. Everything goes through
-> [OpenRouter](https://openrouter.ai) with **your own API key** (no server in between).
-> See [docs/platform-notes.md](docs/platform-notes.md) for what is verified where, and
-> [docs/architecture.md](docs/architecture.md) for how it fits together.
+> **Status: phase 2b.** Hold the hotkey (or type), and OpenRobin looks at all your screens,
+> answers out loud while the text still streams in, and marks places with rings, boxes, arrows
+> and lines. Everything goes through [OpenRouter](https://openrouter.ai) with **your own API
+> key** (no server in between). See [docs/platform-notes.md](docs/platform-notes.md) for what is
+> verified where, and [docs/architecture.md](docs/architecture.md) for how it fits together.
 
 ![overlay](docs/shots/overlay-listening.png)
 
 ## How it works
 
 Hold **Ctrl+Alt+Space** and talk. On release: your speech is transcribed (OpenRouter
-`/audio/transcriptions`), a screenshot is taken, both go to a Claude vision model
-(`/chat/completions`, structured JSON: answer + optional point), the answer is spoken
-(`/audio/speech`) and shown in a caption bubble, and the robin flies to whatever it points at.
+`/audio/transcriptions`), every screen is captured, and both go to a Claude vision model
+(`/chat/completions`, streamed). The reply is spoken **sentence by sentence while it arrives**
+(`/audio/speech`), shown in a caption bubble, and the robin and the overlay mark places as the
+voice reaches them. Press the hotkey again while it talks: it stops at once and listens.
+
+- **Tags.** The model puts `[POINT:x,y:label:screenN]`, `[RING]`, `[BOX]`, `[ARROW]`, `[LINE]`
+  and `[SUGGEST:question]` in its text. See [docs/annotation-tags.md](docs/annotation-tags.md).
+- **Several screens.** Each screen is sent as its own image. Screen 1 holds the pointer.
+- **Typed question.** Tap **Ctrl twice** (Settings › Typing: Ctrl, Alt, Shift or off) to open a
+  text box next to the robin. On Wayland, apps get no global key events: use the portal
+  shortcut **Ctrl+Alt+A** (rebind it in System Settings › Shortcuts) or the tray menu.
+- **Follow-up pills.** After an answer, 2 or 3 short questions show next to the robin. A click
+  asks one.
 
 Defaults (all configurable in Settings): `anthropic/claude-sonnet-5.5` to see and answer,
 `openai/gpt-4o-mini-transcribe` to hear, `hexgrad/kokoro-82m` (voice `af_heart`) to speak.
@@ -63,7 +73,8 @@ tray icon reopens Settings later. Screenshots are processed in memory/temp and d
 | `OPENROBIN_HUD=1`             | Show the debug HUD (top-right)                                     |
 | `OPENROBIN_OPEN_SETTINGS=1`   | Open Settings on start                                             |
 | `OPENROBIN_FAKE_MIC=<wav>`    | Use this WAV instead of the microphone                             |
-| `OPENROBIN_DEBUG_SIGNALS=1`   | `SIGUSR2` = key down, `SIGHUP` = key up (drive the loop by script) |
+| `OPENROBIN_ASK_FILE=<file>`   | With debug signals: `SIGCONT` asks the text of this file           |
+| `OPENROBIN_DEBUG_SIGNALS=1`   | `SIGUSR2` = key down, `SIGHUP` = key up, `SIGWINCH` = open the box |
 | `OPENROBIN_KEEP_CAPTURES=1`   | Keep screenshots in `~/.config/openrobin/captures/`                |
 | `OPENROBIN_NO_KWIN=1`         | Skip the KWin helper script (buddy parks in a corner, not pinned)  |
 | `OPENROBIN_CAPTURE=electron`  | Use Electron `desktopCapturer` instead of Spectacle on KDE         |

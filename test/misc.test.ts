@@ -33,22 +33,57 @@ describe('settings', () => {
     expect(s.showCaptions).toBe(false)
     expect('evil' in s).toBe(false)
   })
+  it('accepts only known typed triggers', () => {
+    expect(normalizeSettings({ typedTrigger: 'double-alt' }).typedTrigger).toBe('double-alt')
+    expect(normalizeSettings({ typedTrigger: 'off' }).typedTrigger).toBe('off')
+    expect(normalizeSettings({ typedTrigger: 'double-meta' }).typedTrigger).toBe('double-ctrl')
+    expect(normalizeSettings({ showSuggestions: false }).showSuggestions).toBe(false)
+  })
 })
 
 describe('buildMessages', () => {
+  const shot = (index: number, w: number, h: number) => ({
+    index,
+    displayId: index * 10,
+    dataUrl: `data:image/jpeg;base64,S${index}`,
+    sent: { width: w, height: h },
+    display: { width: w, height: h }
+  })
+  type Part = { type: string; text?: string; image_url?: { url: string } }
+
   it('states the image size and includes history as text only', () => {
     const m = buildMessages(
       'where is save',
-      'data:image/jpeg;base64,AA',
-      { width: 1568, height: 980 },
+      [shot(1, 1568, 980)],
       [{ user: 'hi', assistant: 'hello' }]
     )
     expect(m[0]?.role).toBe('system')
     expect(m).toHaveLength(4)
-    const last = m[3]!.content as Array<{ type: string; text?: string }>
+    const last = m[3]!.content as Part[]
     expect(last[0]?.text).toContain('1568x980')
     expect(last[0]?.text).toContain('where is save')
     expect(last[1]?.type).toBe('image_url')
+  })
+
+  it('puts a caption before each image when there are several screens', () => {
+    const m = buildMessages(
+      'what is on the other one',
+      [shot(1, 1568, 980), shot(2, 1568, 882)],
+      []
+    )
+    const last = m[1]!.content as Part[]
+    expect(last.map((p) => p.type)).toEqual(['text', 'text', 'image_url', 'text', 'image_url'])
+    expect(last[0]?.text).toContain('2 screens')
+    expect(last[1]?.text).toBe('screen1 (mouse pointer): 1568x980 pixels')
+    expect(last[3]?.text).toBe('screen2: 1568x882 pixels')
+    expect(last[4]?.image_url?.url).toBe('data:image/jpeg;base64,S2')
+  })
+
+  it('documents every tag in the system prompt', () => {
+    const system = buildMessages('x', [shot(1, 10, 10)], [])[0]!.content as string
+    for (const tag of ['POINT', 'RING', 'BOX', 'ARROW', 'LINE', 'SUGGEST', 'screenN']) {
+      expect(system).toContain(tag)
+    }
   })
 })
 

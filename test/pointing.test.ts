@@ -3,61 +3,11 @@ import {
   clampPoint,
   fitSize,
   mapToOverlay,
-  parseReply,
-  primaryCropRect
+  orderDisplays,
+  displayAt,
+  placePanel,
+  displayCropRect
 } from '../src/shared/pointing'
-
-describe('parseReply', () => {
-  it('parses the plain JSON object', () => {
-    const r = parseReply('{"answer":"Click Save.","point":{"x":120,"y":45},"label":"Save"}')
-    expect(r).toEqual({ answer: 'Click Save.', point: { x: 120, y: 45 }, label: 'Save' })
-  })
-
-  it('handles null point and label', () => {
-    const r = parseReply('{"answer":"Hello!","point":null,"label":null}')
-    expect(r).toEqual({ answer: 'Hello!', point: null, label: null })
-  })
-
-  it('strips ```json fences', () => {
-    const r = parseReply('```json\n{"answer":"Hi","point":{"x":1,"y":2},"label":"A"}\n```')
-    expect(r.point).toEqual({ x: 1, y: 2 })
-    expect(r.answer).toBe('Hi')
-  })
-
-  it('finds JSON surrounded by prose', () => {
-    const r = parseReply('Sure! {"answer":"Over there","point":[10,20],"label":null} Hope it helps')
-    expect(r).toEqual({ answer: 'Over there', point: { x: 10, y: 20 }, label: null })
-  })
-
-  it('accepts numeric strings and rejects junk coordinates', () => {
-    expect(parseReply('{"answer":"a","point":{"x":"5","y":"6"}}').point).toEqual({ x: 5, y: 6 })
-    expect(parseReply('{"answer":"a","point":{"x":"nope","y":6}}').point).toBeNull()
-    expect(parseReply('{"answer":"a","point":{"x":1}}').point).toBeNull()
-    expect(parseReply('{"answer":"a","point":"top left"}').point).toBeNull()
-  })
-
-  it('falls back to plain prose as the answer', () => {
-    expect(parseReply('  Just click the big button.  ')).toEqual({
-      answer: 'Just click the big button.',
-      point: null,
-      label: null
-    })
-  })
-
-  it('treats a missing answer as empty, not a crash', () => {
-    expect(parseReply('{"point":{"x":1,"y":1}}').answer).toBe('')
-  })
-
-  it('ignores a blank label', () => {
-    expect(parseReply('{"answer":"a","point":null,"label":"  "}').label).toBeNull()
-  })
-
-  it('does not choke on truncated JSON', () => {
-    const r = parseReply('{"answer":"cut off')
-    expect(r.point).toBeNull()
-    expect(r.answer).toContain('cut off')
-  })
-})
 
 describe('fitSize', () => {
   it('downscales the long edge and keeps the aspect ratio', () => {
@@ -106,29 +56,91 @@ describe('clampPoint', () => {
   })
 })
 
-describe('primaryCropRect', () => {
+describe('displayCropRect', () => {
   const primary = { x: 0, y: 0, width: 2048, height: 1280 }
 
   it('returns null with a single display', () => {
-    expect(primaryCropRect({ width: 2560, height: 1600 }, primary, [primary])).toBeNull()
+    expect(displayCropRect({ width: 2560, height: 1600 }, primary, [primary])).toBeNull()
   })
 
   it('crops the primary display out of a two-monitor capture (scale 1.25)', () => {
     const right = { x: 2048, y: 0, width: 1920, height: 1080 }
     // union is 3968x1280 logical -> 4960x1600 physical at 1.25
-    const rect = primaryCropRect({ width: 4960, height: 1600 }, primary, [primary, right])
+    const rect = displayCropRect({ width: 4960, height: 1600 }, primary, [primary, right])
     expect(rect).toEqual({ x: 0, y: 0, width: 2560, height: 1600 })
   })
 
   it('handles a primary display that is not at the origin', () => {
     const left = { x: 0, y: 0, width: 1920, height: 1080 }
     const main = { x: 1920, y: 0, width: 2560, height: 1440 }
-    const rect = primaryCropRect({ width: 4480, height: 1440 }, main, [left, main])
+    const rect = displayCropRect({ width: 4480, height: 1440 }, main, [left, main])
     expect(rect).toEqual({ x: 1920, y: 0, width: 2560, height: 1440 })
   })
 
   it('returns null when the image is already only the primary display', () => {
     const right = { x: 2048, y: 0, width: 1920, height: 1080 }
-    expect(primaryCropRect({ width: 2560, height: 1600 }, primary, [primary, right])).toBeNull()
+    expect(displayCropRect({ width: 2560, height: 1600 }, primary, [primary, right])).toBeNull()
+  })
+
+  it('crops a second display when the desktop has a negative origin', () => {
+    const left = { x: -1920, y: 0, width: 1920, height: 1080 }
+    const main = { x: 0, y: 0, width: 2560, height: 1440 }
+    // union 4480x1440 at scale 1
+    expect(displayCropRect({ width: 4480, height: 1440 }, left, [left, main])).toEqual({
+      x: 0,
+      y: 0,
+      width: 1920,
+      height: 1080
+    })
+    expect(displayCropRect({ width: 4480, height: 1440 }, main, [left, main])).toEqual({
+      x: 1920,
+      y: 0,
+      width: 2560,
+      height: 1440
+    })
+  })
+})
+
+describe('orderDisplays', () => {
+  const a = { id: 1, bounds: { x: -1920, y: 0, width: 1920, height: 1080 } }
+  const b = { id: 2, bounds: { x: 0, y: 0, width: 2560, height: 1440 } }
+  const c = { id: 3, bounds: { x: 2560, y: 0, width: 1920, height: 1080 } }
+
+  it('puts the display with the pointer first and sorts the rest left to right', () => {
+    expect(orderDisplays([b, c, a], { x: 3000, y: 10 }, b).map((d) => d.id)).toEqual([3, 1, 2])
+  })
+
+  it('uses the fallback when the pointer is unknown or outside', () => {
+    expect(orderDisplays([a, b, c], null, b).map((d) => d.id)).toEqual([2, 1, 3])
+    expect(orderDisplays([a, b, c], { x: 99999, y: 0 }, b).map((d) => d.id)).toEqual([2, 1, 3])
+  })
+
+  it('finds the display at a negative coordinate', () => {
+    expect(displayAt([a, b], { x: -5, y: 5 })?.id).toBe(1)
+  })
+})
+
+describe('placePanel', () => {
+  const bounds = { x: 0, y: 0, width: 1920, height: 1080 }
+  const size = { width: 380, height: 64 }
+
+  it('goes below the robin, aligned to its left edge', () => {
+    expect(placePanel({ x: 500, y: 300 }, size, bounds)).toEqual({ x: 524, y: 390 })
+  })
+
+  it('goes above the robin near the bottom edge', () => {
+    const p = placePanel({ x: 500, y: 1000 }, size, bounds)
+    expect(p.y).toBeLessThan(1000)
+  })
+
+  it('stays inside the display at the right edge', () => {
+    expect(placePanel({ x: 1900, y: 300 }, size, bounds).x).toBe(1920 - 380 - 8)
+  })
+
+  it('works on a display with a negative origin', () => {
+    const left = { x: -1920, y: 0, width: 1920, height: 1080 }
+    const p = placePanel({ x: -1900, y: 20 }, size, left)
+    expect(p.x).toBeGreaterThanOrEqual(-1920)
+    expect(p.x + size.width).toBeLessThanOrEqual(0)
   })
 })
