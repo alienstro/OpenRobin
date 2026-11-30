@@ -29,7 +29,7 @@ export interface Match {
 }
 
 /** The frame is this many times smaller than the image that the model sees. */
-export const DOWNSCALE = 4
+export const DOWNSCALE = 2
 /** A match with a worse score than this is not the same target. */
 export const MATCH_MAX = 22
 /** A template with less detail than this cannot be found again (a blank area). */
@@ -37,7 +37,7 @@ export const MIN_TEXTURE = 7
 
 /** Share of the pixels that must agree. The rest can be hidden behind our own drawings. */
 const KEEP = 0.65
-const MAX_SAMPLES = 120
+const MAX_SAMPLES = 160
 const BINS = 64
 
 /** Convert a BGRA bitmap (the Electron bitmap order) to gray. */
@@ -87,14 +87,34 @@ export function textureOf(g: Gray): number {
   return dev / g.data.length
 }
 
-/** Which pixels of the template we compare: an even grid, at most MAX_SAMPLES. */
-function samplesOf(t: Gray): { index: Int32Array; tv: Uint8Array } {
-  const step = Math.max(1, Math.ceil(Math.sqrt((t.width * t.height) / MAX_SAMPLES)))
-  const index: number[] = []
-  for (let y = 0; y < t.height; y += step) {
-    for (let x = 0; x < t.width; x += step) index.push(y * t.width + x)
+/** A pixel is "ink" when it differs this much from the background of the template. */
+const INK_DELTA = 24
+/** A template with fewer ink pixels than this is compared on an even grid. */
+const MIN_INK = 12
+
+/**
+ * Which pixels of the template we compare. Text and icons sit on a flat background, and the
+ * background agrees at every offset, so it cannot tell the places apart. We compare the "ink"
+ * pixels (the ones that differ from the most common value), spread evenly, at most MAX_SAMPLES.
+ */
+function samplesOf(t: Gray, mask?: Uint8Array): { index: Int32Array; tv: Uint8Array } {
+  const hist = new Uint32Array(256)
+  for (let i = 0; i < t.data.length; i++) {
+    if (!mask?.[i]) hist[t.data[i] as number] = (hist[t.data[i] as number] as number) + 1
   }
-  return { index: Int32Array.from(index), tv: Uint8Array.from(index, (i) => t.data[i] as number) }
+  let background = 0
+  for (let v = 1; v < 256; v++)
+    if ((hist[v] as number) > (hist[background] as number)) background = v
+  const ink: number[] = []
+  for (let i = 0; i < t.data.length; i++) {
+    if (!mask?.[i] && Math.abs((t.data[i] as number) - background) >= INK_DELTA) ink.push(i)
+  }
+  const open = Array.from(t.data.keys()).filter((i) => !mask?.[i])
+  const pool = ink.length >= MIN_INK ? ink : open
+  const count = Math.min(MAX_SAMPLES, pool.length)
+  const index = new Int32Array(count)
+  for (let k = 0; k < count; k++) index[k] = pool[Math.floor((k * pool.length) / count)] as number
+  return { index, tv: Uint8Array.from(index, (i) => t.data[i] as number) }
 }
 
 /** Trimmed difference of the template at one position of the frame. */
@@ -143,6 +163,8 @@ export interface LocateOptions {
   near?: { x: number; y: number }
   /** Half size of the first search window, in frame pixels. */
   radius?: number
+  /** One byte for each template pixel: 1 = our own drawing covers it, so skip it. */
+  mask?: Uint8Array
 }
 
 /**
@@ -152,7 +174,7 @@ export interface LocateOptions {
  */
 export function locate(frame: Gray, template: Gray, opts: LocateOptions = {}): Match | null {
   if (template.width > frame.width || template.height > frame.height) return null
-  const s = samplesOf(template)
+  const s = samplesOf(template, opts.mask)
   const counts = new Uint16Array(BINS)
   const sums = new Uint32Array(BINS)
   const maxX = frame.width - template.width

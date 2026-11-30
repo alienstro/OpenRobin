@@ -7,7 +7,7 @@ import {
   textureOf,
   type Gray
 } from '../src/shared/locate'
-import { LOST_AFTER, makePin, shiftShape, trackPin } from '../src/shared/pins'
+import { LOST_AFTER, drawnAt, makePin, shiftShape, trackPin } from '../src/shared/pins'
 
 /** A frame with a repeatable noise pattern, so every place looks different. */
 function noise(width: number, height: number, seed = 1): Gray {
@@ -74,6 +74,39 @@ describe('locate', () => {
   })
 })
 
+/** Sparse bright "text" on a dark flat background: the hard case for a plain match. */
+function sparse(width: number, height: number, seed: number): Gray {
+  const data = new Uint8Array(width * height).fill(20)
+  let s = seed
+  for (let i = 0; i < data.length; i++) {
+    s = (s * 1664525 + 1013904223) >>> 0
+    if (s >>> 24 < 40) data[i] = 180 + ((s >>> 8) & 63)
+  }
+  return { width, height, data }
+}
+
+describe('locate on sparse content (text on a flat background)', () => {
+  const frame = sparse(200, 120, 3)
+  const tpl = cropGray(frame, { x: 80, y: 50, w: 30, h: 20 })
+
+  it('finds a scrolled target and does not stay at the old place', () => {
+    const scrolled = paste(
+      sparse(200, 120, 8),
+      cropGray(frame, { x: 0, y: 0, w: 200, h: 100 }),
+      0,
+      6
+    )
+    const m = locate(scrolled, tpl, { near: { x: 80, y: 50 } })
+    expect(m).toMatchObject({ x: 80, y: 56 })
+    expect(m?.score).toBeLessThanOrEqual(MATCH_MAX)
+  })
+
+  it('reports the target as gone when other text is there', () => {
+    const m = locate(sparse(200, 120, 99), tpl, { near: { x: 80, y: 50 } })
+    expect(m?.score).toBeGreaterThan(MATCH_MAX)
+  })
+})
+
 describe('textureOf and changedShare', () => {
   it('sees a blank area as flat and noise as detailed', () => {
     expect(textureOf({ width: 8, height: 8, data: new Uint8Array(64).fill(200) })).toBe(0)
@@ -119,6 +152,25 @@ describe('pins', () => {
     expect(step).toMatchObject({ kind: 'moved', dx: 0, dy: 6 })
     // 6 frame px are 30 overlay px
     expect(shiftShape(shape, 0, 6 / scale)).toEqual({ kind: 'ring', x: 500, y: 330 })
+  })
+
+  it('follows the target although its own ring and label cover a part of it', () => {
+    const shape = { kind: 'ring', x: 500, y: 300 } as const
+    const pin = makePin(frame, shape, scale, 'Save')!
+    const scrolled = paste(
+      noise(200, 120, 5),
+      cropGray(frame, { x: 0, y: 0, w: 200, h: 110 }),
+      0,
+      6
+    )
+    // Draw the ring and the label at the old place, as the overlay does until it moves them.
+    const drawn = { ...scrolled, data: scrolled.data.slice() }
+    for (let y = 0; y < drawn.height; y++) {
+      for (let x = 0; x < drawn.width; x++) {
+        if (drawnAt(shape, 'Save', x / scale, y / scale)) drawn.data[y * drawn.width + x] = 255
+      }
+    }
+    expect(trackPin(pin, drawn)).toMatchObject({ kind: 'moved', dx: 0, dy: 6 })
   })
 
   it('drops the pin only after two bad frames', () => {

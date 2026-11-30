@@ -82,7 +82,7 @@ export function track(
   const info = screens.find((s) => s.displayId === item.displayId)
   if (!frame || !info) return force
   const scale = frame.width / info.display.width
-  const pin = makePin(frame, item.shape, scale)
+  const pin = makePin(frame, item.shape, scale, item.label)
   if (!pin && !force) return false
   tracked.set(item.id, {
     id: item.id,
@@ -154,6 +154,12 @@ function pointerInside(t: Tracked): boolean {
   return Math.abs(x - a.x) <= hw && Math.abs(y - a.y) <= hh
 }
 
+/** For the log: the vertical move of the first pinned shape, in overlay px. */
+const r0 = (moves: { id: number; shape: Shape }[]): string => {
+  const m = moves[0]
+  return m ? String(Math.round(anchorPoint(m.shape).y)) : ''
+}
+
 async function tick(): Promise<void> {
   if (busy || !work()) return
   busy = true
@@ -173,6 +179,8 @@ async function tick(): Promise<void> {
       if (!frame || !t.pin) continue
       const r = trackPin(t.pin, frame)
       t.pin = r.pin
+      if (process.env['OPENROBIN_DEBUG_TRACKER'])
+        log('tracker', 'pin', t.id, r.kind, r.score.toFixed(1))
       if (r.kind === 'moved') {
         t.shape = shiftShape(t.shape, r.dx / t.scale, r.dy / t.scale)
         moves.push({ id: t.id, shape: t.shape })
@@ -184,8 +192,14 @@ async function tick(): Promise<void> {
         tracked.delete(t.id)
       }
     }
-    if (moves.length > 0) sendAnnotationMoves(moves)
-    if (drops.length > 0) sendAnnotationDrops(drops)
+    if (moves.length > 0) {
+      sendAnnotationMoves(moves)
+      log('tracker', 'moved', moves.length, `dy ${r0(moves)}`)
+    }
+    if (drops.length > 0) {
+      sendAnnotationDrops(drops)
+      log('tracker', 'dropped', drops.length)
+    }
     const s = step
     if (s?.target) {
       const frame = frames.get(s.target.displayId) ?? [...frames.values()][0]
