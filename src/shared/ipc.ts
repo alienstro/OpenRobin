@@ -58,6 +58,16 @@ export const IPC = {
   memoryDelete: 'memory:delete',
   memoryClear: 'memory:clear',
   openOnboarding: 'onboarding:open',
+  onboardGet: 'onboard:get',
+  onboardMic: 'onboard:mic',
+  onboardCapture: 'onboard:capture',
+  onboardShortcuts: 'onboard:shortcuts',
+  onboardConfigure: 'onboard:configure',
+  onboardTyped: 'onboard:typed',
+  onboardDemo: 'onboard:demo',
+  onboardFinish: 'onboard:finish',
+  /** main -> onboarding: the push-to-talk key went down or up. */
+  onboardPtt: 'onboard:ptt',
   openExternal: 'shell:open-external',
   closeSettings: 'settings:close'
 } as const
@@ -233,4 +243,45 @@ export interface SettingsApi {
   openOnboarding(): void
   openExternal(url: string): void
   close(): void
+}
+
+// ---- First-run tour ----
+
+export interface OnboardingSnapshot {
+  key: { source: KeySource; backend: string; canStore: boolean }
+  platform: string
+  /** Wayland session: the shortcuts come from the portal. */
+  wayland: boolean
+  hotkeyLabel: string
+  hotkeyStatus: string
+  typedTrigger: Settings['typedTrigger']
+  typedStatus: string
+}
+
+export interface PortalShortcutInfo {
+  id: string
+  description: string
+  /** The keys that the user bound, or ''. */
+  trigger: string
+}
+
+export type MicAccess = 'granted' | 'denied' | 'not-determined' | 'unknown'
+
+export interface OnboardingApi {
+  get(): Promise<OnboardingSnapshot>
+  saveKey(key: string): Promise<string | null>
+  testKey(key: string): Promise<KeyTestResult>
+  /** macOS asks the user. Other systems answer 'granted' and the page tests the real mic. */
+  micAccess(): Promise<MicAccess>
+  /** Takes one screenshot and reports its size. The image is dropped at once. */
+  testCapture(): Promise<KeyTestResult>
+  shortcuts(): Promise<PortalShortcutInfo[]>
+  /** Opens the desktop shortcut editor (portal version 2). Resolves to false if it cannot. */
+  configureShortcuts(): Promise<boolean>
+  setTypedTrigger(t: Settings['typedTrigger']): Promise<string>
+  onPtt(cb: (down: boolean) => void): void
+  /** Hides the tour, asks a short question about the screen, and shows the tour again. */
+  runDemo(): Promise<void>
+  finish(skipped: boolean): void
+  openExternal(url: string): void
 }

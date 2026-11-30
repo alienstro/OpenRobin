@@ -25,6 +25,12 @@ interface Overlay {
 }
 
 const overlays = new Map<number, Overlay>()
+/** Other windows that may use the microphone (the first-run tour checks the level). */
+let extraMicWindow: () => Electron.WebContents | null = () => null
+
+export function allowMicFor(getter: () => Electron.WebContents | null): void {
+  extraMicWindow = getter
+}
 let onReady: (() => void) | null = null
 
 /** The overlay that owns the microphone and the audio. */
@@ -107,7 +113,7 @@ export function createOverlays(ready: () => void): BrowserWindow {
   onReady = ready
   // The overlay records the microphone (getUserMedia); allow only that, only for the primary.
   const allow = (wc: Electron.WebContents | null, permission: string): boolean =>
-    permission === 'media' && wc === primary()?.win.webContents
+    permission === 'media' && !!wc && (wc === primary()?.win.webContents || wc === extraMicWindow())
   session.defaultSession.setPermissionRequestHandler((wc, permission, cb) =>
     cb(allow(wc, permission))
   )

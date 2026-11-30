@@ -1,5 +1,11 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { IPC, type OverlayApi, type PanelApi, type SettingsApi } from '../shared/ipc'
+import {
+  IPC,
+  type OnboardingApi,
+  type OverlayApi,
+  type PanelApi,
+  type SettingsApi
+} from '../shared/ipc'
 
 const on =
   <T>(channel: string) =>
@@ -38,6 +44,24 @@ if (page.endsWith('panel.html')) {
     walk: (action) => ipcRenderer.send(IPC.panelWalk, action)
   }
   contextBridge.exposeInMainWorld('openrobinPanel', panelApi)
+} else if (page.endsWith('onboarding.html')) {
+  const onboardingApi: OnboardingApi = {
+    get: () => ipcRenderer.invoke(IPC.onboardGet),
+    saveKey: (key) => ipcRenderer.invoke(IPC.keySave, key),
+    testKey: (key) => ipcRenderer.invoke(IPC.keyTest, key),
+    micAccess: () => ipcRenderer.invoke(IPC.onboardMic),
+    testCapture: () => ipcRenderer.invoke(IPC.onboardCapture),
+    shortcuts: () => ipcRenderer.invoke(IPC.onboardShortcuts),
+    configureShortcuts: () => ipcRenderer.invoke(IPC.onboardConfigure),
+    setTypedTrigger: (t) => ipcRenderer.invoke(IPC.onboardTyped, t),
+    onPtt: (cb) => {
+      ipcRenderer.on(IPC.onboardPtt, (_e, down: boolean) => cb(down))
+    },
+    runDemo: () => ipcRenderer.invoke(IPC.onboardDemo),
+    finish: (skipped) => ipcRenderer.send(IPC.onboardFinish, skipped),
+    openExternal: (url) => ipcRenderer.send(IPC.openExternal, url)
+  }
+  contextBridge.exposeInMainWorld('openrobinOnboarding', onboardingApi)
 } else if (page.endsWith('settings.html')) {
   const settingsApi: SettingsApi = {
     get: () => ipcRenderer.invoke(IPC.settingsGet),

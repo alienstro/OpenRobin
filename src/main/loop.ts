@@ -66,7 +66,7 @@ const PANEL_GONE_MS = 150
 let memory = new MemoryStore('')
 export const getMemory = (): MemoryStore => memory
 /** A quiet conversation is summarized for the memory after this time. */
-const SUMMARY_IDLE_MS = 3 * 60 * 1000
+const SUMMARY_IDLE_MS = Number(process.env['OPENROBIN_SUMMARY_IDLE_MS']) || 3 * 60 * 1000
 const MAX_PENDING_TURNS = 12
 /** Turns not yet summarized for the memory. */
 let pending: Turn[] = []
@@ -410,7 +410,6 @@ async function runReply(
 ): Promise<ReplyOutcome> {
   const { signal } = ctl
   const settings = getSettings()
-  const screens: ScreenInfo[] = shots.screens
   const id = ++runId
   const parser = new ReplyParser()
   const shown: string[] = []

@@ -21,7 +21,8 @@ export default defineConfig({
         input: {
           index: resolve('src/renderer/index.html'),
           settings: resolve('src/renderer/settings.html'),
-          panel: resolve('src/renderer/panel.html')
+          panel: resolve('src/renderer/panel.html'),
+          onboarding: resolve('src/renderer/onboarding.html')
         }
       }
     }

@@ -26,6 +26,8 @@ export function setHotkeyInfo(status: string): void {
   hotkeyInfo = { label: HOTKEY_LABEL, status }
 }
 
+export const getHotkeyStatus = (): string => hotkeyInfo.status
+
 export function pushOverlayConfig(): void {
   const s = getSettings()
   sendConfig({
@@ -36,9 +38,19 @@ export function pushOverlayConfig(): void {
   })
 }
 
-/** Only the settings window may call the settings/key APIs. */
+/** The first-run tour may also save and test the key. */
+let extraTrusted: () => BrowserWindow | null = () => null
+export function trustWindow(getter: () => BrowserWindow | null): void {
+  extraTrusted = getter
+}
+
+/** Only the settings window and the tour may call the settings/key APIs. */
 const trusted = (e: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent): boolean =>
-  !!win && e.sender === win.webContents
+  (!!win && e.sender === win.webContents) ||
+  (() => {
+    const w = extraTrusted()
+    return !!w && !w.isDestroyed() && e.sender === w.webContents
+  })()
 
 const URL_ALLOWED = /^https:\/\/openrouter\.ai\//
 

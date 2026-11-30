@@ -5,13 +5,15 @@ import { createOverlays, overlayBounds, sendBuddyMove, sendPtt, sendStatus } fro
 import { askText, initLoop, onWalkAction, openTyped, panelDismissed, pttDown, pttUp } from './loop'
 import { initPanel } from './panel'
 import { applyTypedTrigger } from './key-trigger'
-import { loadSettings } from './settings-store'
+import { getSettings, loadSettings } from './settings-store'
 import { initKeystore, keyStatus } from './keystore'
+import { isOnboardingOpen, notifyPtt, openOnboarding, registerOnboardingIpc } from './onboarding'
 import {
   openSettings,
   pushOverlayConfig,
   registerSettingsIpc,
-  setHotkeyInfo
+  setHotkeyInfo,
+  setOnboardingOpener
 } from './settings-window'
 import { createTray, setTrayStatus } from './tray'
 import { fixedCorner, startKwinCursor, toBuddyMove } from './cursor'
@@ -44,6 +46,8 @@ function onPtt(down: boolean, source: PttSource): void {
   log('ptt', down ? 'DOWN' : 'UP', source)
   sendPtt({ down, source })
   setStatus('ptt', `${down ? 'DOWN' : 'up'} (${source})`)
+  // While the tour is open, the key only shows that it works. It does not start a question.
+  if (isOnboardingOpen()) return notifyPtt(down)
   if (down) pttDown()
   else void pttUp()
 }
@@ -122,6 +126,8 @@ app.whenReady().then(async () => {
   await loadSettings()
   await initKeystore()
   registerSettingsIpc()
+  registerOnboardingIpc()
+  setOnboardingOpener(openOnboarding)
   initLoop({ openSettings, setStatus, onActivity: setTrayStatus })
   initPanel({
     onAsk: (text) => void askText(text),
@@ -149,8 +155,10 @@ app.whenReady().then(async () => {
     setupDebugSignals()
     void setupHotkey().then(pushOverlayConfig)
     void applyTypedTrigger().then((s) => setStatus('typed', s))
-    // First run (or dev switch): show settings so the user can paste a key.
-    if (keyStatus().source === 'none' || process.env['OPENROBIN_OPEN_SETTINGS'] === '1') {
+    // First run: the tour. Later runs without a key: settings, so the user can paste one.
+    if (!getSettings().onboardingDone || process.env['OPENROBIN_OPEN_ONBOARDING'] === '1') {
+      openOnboarding()
+    } else if (keyStatus().source === 'none' || process.env['OPENROBIN_OPEN_SETTINGS'] === '1') {
       openSettings()
     }
   })
