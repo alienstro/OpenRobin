@@ -9,7 +9,7 @@
 #   echo "run kcalc" > <workdir>/cmd           # starts a program inside the session
 #   echo "quit" > <workdir>/cmd                # stops everything
 #
-# Environment: FILL=<lines> (default 2000, then the terminal waits), MOCK=1 (default: use
+# Environment: WIDTH, HEIGHT, SCALE (physical size and scale of the virtual screen), FILL=<lines> (default 2000, then the terminal waits), MOCK=1 (default: use
 # scripts/mock-openrouter.mjs on :8787; MOCK=0 uses the key in .env), ONBOARD=1, SETTINGS=1.
 # The app listens for the Chromium debug port on 9333: see scripts/cdp.mjs.
 set -u
@@ -22,7 +22,7 @@ if [ "${2:-}" != "--inner" ]; then
   exit 0
 fi
 rm -f "$W/cmd"; mkfifo "$W/cmd"
-kwin_wayland --virtual --socket wl-nest --width 1280 --height 800 --no-lockscreen > "$W/kwin.log" 2>&1 &
+kwin_wayland --virtual --socket wl-nest --width "${WIDTH:-1280}" --height "${HEIGHT:-800}" --scale "${SCALE:-1}" --no-lockscreen > "$W/kwin.log" 2>&1 &
 sleep 3
 export WAYLAND_DISPLAY=wl-nest XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=KDE QT_QPA_PLATFORM=wayland
 konsole --separate -e bash -c "for i in \$(seq 1 ${FILL:-2000}); do echo \"\$i \$(head -c 60 /dev/urandom | base64 -w0 | cut -c1-72)\"; [ \$i -gt 22 ] && sleep 0.7; done; sleep 99999" > "$W/konsole.log" 2>&1 &

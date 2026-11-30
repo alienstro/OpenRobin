@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { log } from './log'
 import type { ScreenShot } from '../shared/annotations'
-import { DOWNSCALE, bgraToGray, type Gray } from '../shared/locate'
+import { bgraToGray, type Gray } from '../shared/locate'
 import { displayCropRect, fitSize, orderDisplays, type Point, type Size } from '../shared/pointing'
 
 const run = promisify(execFile)
@@ -94,14 +94,13 @@ export interface ModelShots {
   ms: number
 }
 
-/** A small gray copy of an image that is already scaled to the size that the model sees. */
-function grayFrame(img: NativeImage, sent: Size): Gray {
-  const w = Math.max(1, Math.round(sent.width / DOWNSCALE))
-  const h = Math.max(1, Math.round(sent.height / DOWNSCALE))
-  const small =
-    w === img.getSize().width ? img : img.resize({ width: w, height: h, quality: 'good' })
-  const size = small.getSize()
-  return bgraToGray(small.toBitmap(), size.width, size.height)
+/**
+ * A gray copy of the capture at its native size (no resize: a scroll of whole pixels gives an
+ * exact copy, so the match is exact). One frame is up to 4 MB.
+ */
+function grayFrame(img: NativeImage): Gray {
+  const size = img.getSize()
+  return bgraToGray(img.toBitmap(), size.width, size.height)
 }
 
 /**
@@ -131,8 +130,7 @@ export async function captureFrames(
   for (const d of displays) {
     const img = images.get(d.id)
     if (!img) continue
-    const full = img.getSize()
-    frames.set(d.id, grayFrame(img, fitSize(full.width, full.height, MAX_EDGE)))
+    frames.set(d.id, grayFrame(img))
   }
   return frames
 }
@@ -152,9 +150,9 @@ export async function captureForModel(dir: string, pointer: Point | null): Promi
     let img = images.get(d.id)
     if (!img) continue
     const full = img.getSize()
+    frames.set(d.id, grayFrame(img))
     const sent = fitSize(full.width, full.height, MAX_EDGE)
     if (sent.width !== full.width) img = img.resize({ ...sent, quality: 'best' })
-    frames.set(d.id, grayFrame(img, sent))
     screens.push({
       index: screens.length + 1,
       displayId: d.id,

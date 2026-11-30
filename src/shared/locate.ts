@@ -1,7 +1,8 @@
 /**
  * Finds a small piece of an earlier screenshot in a new screenshot. Pinned annotations and
  * walkthrough steps use it to follow a target that scrolled or moved.
- * The images are small grayscale frames (a quarter of the size that the model sees).
+ * The images are grayscale frames at the native size of the screen: a scroll of whole pixels then
+ * gives an exact copy, and a resize would blur it.
  * The match ignores the worst part of the pixels, because our own drawings (ring, label, robin)
  * can cover a part of the target in the new frame.
  * This file has no Electron imports, so the unit tests can run it.
@@ -28,8 +29,6 @@ export interface Match {
   score: number
 }
 
-/** The frame is this many times smaller than the image that the model sees. */
-export const DOWNSCALE = 1
 /** A match with a worse score than this is not the same target. */
 export const MATCH_MAX = 12
 /** A template with less detail than this cannot be found again (a blank area). */
@@ -42,8 +41,10 @@ const MIN_VISIBLE = 0.4
 const MAX_SAMPLES = 300
 /** The first search looks this far from the old place (3 lines of text). */
 const LOCAL_RADIUS = 48
-/** The whole-frame search tests every third pixel, then refines. */
+/** The wide search tests every third pixel, then refines. */
 const COARSE_STEP = 3
+/** The wide search reaches this far from the old place (physical px). It keeps a tick cheap. */
+const WIDE_RADIUS = 320
 /** Scores this close count as the same. */
 const TIE = 0.5
 const BINS = 64
@@ -217,8 +218,9 @@ export function locate(frame: Gray, template: Gray, opts: LocateOptions = {}): M
     window(cx, cy, opts.radius ?? LOCAL_RADIUS, 1)
     if (best && (best as Match).score <= MATCH_MAX) return best
   }
-  // Whole frame, every third pixel, then refine around the best spot.
-  window(0, 0, Math.max(frame.width, frame.height), COARSE_STEP)
+  // A wider window (the whole frame when there is no old place), then refine around the best spot.
+  if (opts.near) window(Math.round(opts.near.x), Math.round(opts.near.y), WIDE_RADIUS, COARSE_STEP)
+  else window(0, 0, Math.max(frame.width, frame.height), COARSE_STEP)
   const coarse = best as Match | null
   if (coarse) window(coarse.x, coarse.y, COARSE_STEP, 1)
   return best

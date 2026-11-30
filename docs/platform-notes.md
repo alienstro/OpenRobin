@@ -207,6 +207,10 @@ lines marked "real model"):
   (match score 0.0 to 0.1 on each frame, one move for each 1.5 s tick). When the text left the
   window, the score rose to about 40 and the shapes faded after 2 frames. See
   `docs/shots/pin-before-after.png`.
+- ✅ **A big screen.** Same test at 2560x1600 (the model image is resized to 1568x980; the watcher
+  uses the native frame). The shapes moved with the text (scores 0.7 to 8), then dropped. One tick
+  took 230 to 300 ms with Spectacle, the gray copy and the match. (An early version compared
+  resized frames, and true matches scored 11 to 20: no good. The watcher now never resizes.)
 - ✅ **Own drawings do not break the match.** The overlay draws on the screenshot that the watcher
   takes. The watcher skips those pixels. Without it, true matches scored 17 to 20 and shapes
   wandered. The score is unit-tested with a ring drawn over the target.
@@ -214,6 +218,10 @@ lines marked "real model"):
   (a KCalc window opened over the target: the pointer was on the target and the screen changed
   by 18.6% in two frames), step 2 on a fresh screenshot (a ring on a KCalc key), "next" typed,
   "stop" typed, and the model's `[FINISH]` ended it. No hover advanced a step in 14 s of waiting.
+  "next" worked while the voice of the step still played. A push-to-talk press (debug signals) in
+  the middle of a step cut the voice, and the card and the marker came back. The **Next** and
+  **Stop** buttons of the card were clicked through the debug port (`click()` in the page): the
+  `panelWalk` message reached the main process (`next button`, and the card went away on Stop).
 - ✅ **Walkthrough, real model** (`anthropic/claude-sonnet-5.5`): a 5-step plan for "switch
   KCalc to scientific mode"; step 1 put the ring exactly on the **Settings** menu. After "next"
   without a real click, step 2 saw the menu was still closed and said so.
@@ -222,10 +230,12 @@ lines marked "real model"):
   short and plain. After 20 s idle (`OPENROBIN_SUMMARY_IDLE_MS`), the model wrote notes into
   `history.json`. The settings window shows, edits, deletes and clears them
   (`docs/shots/settings-memory.png`).
+- ✅ **Settings memory controls**, used through the debug port: edit and save `PROFILE.md`, delete
+  one note, "Clear all memory" (both files removed), and the switch off (`memoryEnabled: false`).
 - ✅ **Tour.** All 5 steps render. The key test, the microphone meter (the device was muted: the page
   said "I can't hear anything"), the capture test (Spectacle, 242 ms), the portal list and the demo
   question (the tour hides, the answer runs, the tour comes back) work. "Skip" and "Finish" set
-  `onboardingDone`.
+  `onboardingDone`. The shortcut step is the only one that takes the push-to-talk key.
 - ✅ **Keychain hang fixed.** In a bare D-Bus session `safeStorage.isAsyncEncryptionAvailable()`
   never answered, and the app did not start. The app now waits 4 s for it.
 
@@ -238,6 +248,8 @@ Not verified (❓), or limits (⚠️):
 - ❓ **A real X11 or macOS click event** (`uiohook-napi`). The key listener also reports mouse
   clicks to the walkthrough (`noteClick`). It runs only while the typed-question trigger is not
   "off", and not on native Wayland. Nothing ran on X11 or macOS. The inferred click works there too.
+- ❓ **Closing the tour with the window button.** The code sets `onboardingDone` on `close`. A page
+  cannot close its own sandboxed window, so this was not run.
 - ❓ **Push-to-talk intercept in the tour.** While the tour is open, the shortcut only lights the
   "it works" line. A real key press was not possible, so this is covered by the code path only.
 - ❓ **Portal shortcut keys.** In the nested session the portal listed both shortcuts with the

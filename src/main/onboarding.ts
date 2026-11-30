@@ -29,11 +29,16 @@ export const DEMO_QUESTION =
 
 let win: BrowserWindow | null = null
 let demoRunning = false
+/** The tour shows the shortcut step. Only then the push-to-talk key is for the tour. */
+let onShortcutStep = false
+
+/** Index of the shortcut step in the page (see onboarding.ts of the renderer). */
+const SHORTCUT_STEP = 3
 
 const alive = (): BrowserWindow | null => (win && !win.isDestroyed() ? win : null)
 
-/** True while the tour is open. Push-to-talk then only reports to the tour (see index.ts). */
-export const isOnboardingOpen = (): boolean => alive() !== null && !demoRunning
+/** True while the tour shows the shortcut step. Push-to-talk then only reports to the tour. */
+export const isOnboardingOpen = (): boolean => alive() !== null && onShortcutStep && !demoRunning
 
 /** Tell the tour that the push-to-talk key went down or up. */
 export function notifyPtt(down: boolean): void {
@@ -124,14 +129,17 @@ export function registerOnboardingIpc(): void {
     await saveSettings({ ...getSettings(), typedTrigger: trigger })
     return applyTypedTrigger()
   })
-  handle(IPC.onboardDemo, async (): Promise<void> => {
+  ipcMain.on(IPC.onboardStep, (e, n: unknown) => {
+    if (trusted(e)) onShortcutStep = n === SHORTCUT_STEP
+  })
+  handle(IPC.onboardDemo, async (): Promise<boolean> => {
     const w = alive()
-    if (!w || demoRunning) return
+    if (!w || demoRunning) return false
     demoRunning = true
     // The tour must not be in the screenshot, or the answer would describe the tour.
     w.hide()
     try {
-      await askText(DEMO_QUESTION)
+      return await askText(DEMO_QUESTION)
     } finally {
       demoRunning = false
       if (alive()) {
@@ -172,8 +180,13 @@ export function openOnboarding(): BrowserWindow {
   const w = win
   w.removeMenu()
   w.once('ready-to-show', () => w.show())
+  // Closing the window is a skip: the tour must not come back at each start.
+  w.on('close', () => {
+    if (!getSettings().onboardingDone) void saveSettings({ ...getSettings(), onboardingDone: true })
+  })
   w.on('closed', () => {
     if (win === w) win = null
+    onShortcutStep = false
   })
   w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   w.webContents.on('will-navigate', (e) => e.preventDefault())

@@ -65,6 +65,8 @@ export const IPC = {
   onboardConfigure: 'onboard:configure',
   onboardTyped: 'onboard:typed',
   onboardDemo: 'onboard:demo',
+  /** onboarding -> main: the number of the step on the screen. */
+  onboardStep: 'onboard:step',
   onboardFinish: 'onboard:finish',
   /** main -> onboarding: the push-to-talk key went down or up. */
   onboardPtt: 'onboard:ptt',
@@ -281,7 +283,9 @@ export interface OnboardingApi {
   setTypedTrigger(t: Settings['typedTrigger']): Promise<string>
   onPtt(cb: (down: boolean) => void): void
   /** Hides the tour, asks a short question about the screen, and shows the tour again. */
-  runDemo(): Promise<void>
+  runDemo(): Promise<boolean>
+  /** Tell the main process which step shows. */
+  setStep(n: number): void
   finish(skipped: boolean): void
   openExternal(url: string): void
 }

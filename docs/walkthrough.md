@@ -30,6 +30,9 @@ because the screen changes after each click.
 
    The text after the colon is for the log. It is never spoken.
 
+   The step is live as soon as its sentence is complete: **Next** and "next" work while the voice
+   still talks, and the watcher starts when the marker is drawn.
+
 3. The step card shows in the bottom-right corner: the title, "Step n of m", the sentence, a
    progress bar, **Stop** and **Next**. The marker stays on the screen until the step is done.
 
@@ -54,7 +57,8 @@ screenshot shows no prompt (KDE with Spectacle, X11, macOS). Elsewhere use **Nex
 ## Other rules
 
 - **Stop** (card, tray, or voice) ends the walkthrough. A new question does not: the answer is
-  given in the context of the step, and the card and the marker come back afterwards.
+  given in the context of the step, and the card and the marker come back afterwards. If a
+  question cuts in before the step text is complete, the step is asked again afterwards.
 - The model sees the step in the system prompt of a side question, so it can answer
   "what does this button do?" and not start a second walkthrough.
 - If the model cannot find the place, it says so with no marker. The user can press **Next**.

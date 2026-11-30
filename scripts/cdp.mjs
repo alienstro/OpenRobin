@@ -20,6 +20,7 @@ if (!target) {
   process.exit(1)
 }
 const ws = new WebSocket(target.webSocketDebuggerUrl)
+ws.onclose = () => process.exit(0)
 await new Promise((resolve) => (ws.onopen = resolve))
 let id = 0
 const waiting = new Map()

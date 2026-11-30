@@ -26,6 +26,7 @@ function show(i: number): void {
   })
   $('back').hidden = index === 0
   $('next').textContent = index === STEPS.length - 1 ? 'Finish' : 'Next'
+  api.setStep(index)
   if (index !== 1) stopMic()
   if (index === 3) void loadShortcuts()
   const heading = $(STEPS[index] as string).querySelector('h2') as HTMLElement
@@ -195,8 +196,16 @@ $('demo').addEventListener('click', async () => {
   btn.disabled = true
   say($('demo-status'), 'Asking…')
   try {
-    await api.runDemo()
-    say($('demo-status'), 'Done. If you saw the robin point at something, it all works.', 'ok')
+    const ok = await api.runDemo()
+    if (ok)
+      say($('demo-status'), 'Done. If you saw the robin point at something, it all works.', 'ok')
+    else {
+      say(
+        $('demo-status'),
+        'The demo did not finish. Check your key (step 1) and your connection, then try again.',
+        'bad'
+      )
+    }
   } catch (e) {
     say($('demo-status'), (e as Error).message, 'bad')
   } finally {

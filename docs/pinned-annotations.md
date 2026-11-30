@@ -8,10 +8,12 @@ pass. Settings › Talking has a switch.
 
 1. When a shape appears, the app cuts a small picture of the target out of the screenshot that
    the model saw. This is a gray picture of about 160x160 pixels (a ring or a point) or the size
-   of the box (up to 280). The picture stays in memory only.
-2. About every 1.5 seconds the app takes a new screenshot. It looks for the picture, first within
-   48 pixels of the old place, then in the whole frame. If it finds it, it moves the shape by the
-   same distance.
+   of the box (up to 280). It has the native size of the screen: no resize, so a scroll of whole
+   pixels gives an exact copy. The picture stays in memory only.
+2. About every 1.5 seconds the app takes a new screenshot (one tick takes about 250 to 300 ms at
+   2560x1600). It looks for the picture, first within 48 pixels of the old place, then within 320
+   pixels. If it finds it, it moves the shape by the same distance. A scroll of more than 320
+   pixels in one tick counts as "target gone".
 3. The match compares the "ink" pixels (the ones that differ from the background) and ignores the
    worst 30%. The overlay still draws the ring, the label and the robin on the new screenshot. The
    app knows where they are, and it skips those pixels. A score of 0 is the same picture. A score

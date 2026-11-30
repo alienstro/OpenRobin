@@ -58,6 +58,7 @@ if (page.endsWith('panel.html')) {
       ipcRenderer.on(IPC.onboardPtt, (_e, down: boolean) => cb(down))
     },
     runDemo: () => ipcRenderer.invoke(IPC.onboardDemo),
+    setStep: (n) => ipcRenderer.send(IPC.onboardStep, n),
     finish: (skipped) => ipcRenderer.send(IPC.onboardFinish, skipped),
     openExternal: (url) => ipcRenderer.send(IPC.openExternal, url)
   }

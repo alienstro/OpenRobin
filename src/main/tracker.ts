@@ -185,6 +185,7 @@ const r0 = (moves: { id: number; shape: Shape }[]): string => {
 async function tick(): Promise<void> {
   if (busy || !work()) return
   busy = true
+  const t0 = Date.now()
   try {
     const frames = await captureFrames(join(app.getPath('userData'), 'captures'), getLastPointer())
     const now = Date.now()
@@ -242,6 +243,7 @@ async function tick(): Promise<void> {
     log('tracker', 'frame failed:', (e as Error).message)
   } finally {
     busy = false
+    if (process.env['OPENROBIN_DEBUG_TRACKER']) log('tracker', 'tick ms', Date.now() - t0)
     schedule(TICK_MS)
   }
 }

@@ -34,6 +34,7 @@ import {
   advance,
   endWalk,
   initWalk,
+  interruptWalk,
   isWalking,
   onWalkAction,
   resumeWalk,
@@ -41,6 +42,7 @@ import {
   stopWalk,
   walkContext,
   walkMarkerIds,
+  type ReplyHooks,
   type ReplyOutcome
 } from './walk'
 
@@ -97,7 +99,7 @@ export function initLoop(deps: {
   memory = new MemoryStore(join(app.getPath('userData'), 'memory'))
   initWalk({
     capture: () => capture(),
-    runReply: (messages, shots, ctl) => runReply(messages, shots, ctl, 'step'),
+    runReply: (messages, shots, ctl, mode, hooks) => runReply(messages, shots, ctl, mode, hooks),
     memory: (q) => recall(q),
     fail: (e) => showError(e)
   })
@@ -178,6 +180,7 @@ function cancelCurrent(endsWalk = false): void {
   sendAnnotations(null)
   sendBubble(null)
   closePanel()
+  if (!endsWalk) interruptWalk()
   const keep = new Set(endsWalk ? [] : walkMarkerIds())
   for (const id of trackedIds()) if (!keep.has(id)) untrack(id)
   if (endsWalk) endWalk()
@@ -322,17 +325,18 @@ export function openTyped(): void {
 }
 
 /** The user typed a question (or clicked a pill): same loop, no microphone. */
-export async function askText(text: string): Promise<void> {
+/** Resolves to true when the answer finished with no error (the tour uses it). */
+export async function askText(text: string): Promise<boolean> {
   const question = text.trim()
-  if (!question) return
+  if (!question) return false
   if (await handleWalkIntent(question)) {
     closePanel()
-    return
+    return true
   }
   cancelCurrent()
   if (!getApiKey()) {
     showError(new AppError('no-key', 'No API key', 'key'))
-    return
+    return false
   }
   const ctl = new AbortController()
   run = ctl
@@ -342,14 +346,15 @@ export async function askText(text: string): Promise<void> {
     const t0 = Date.now()
     // The question box must be gone from the screen before the screenshot.
     await new Promise((r) => setTimeout(r, PANEL_GONE_MS))
-    if (signal.aborted) return
+    if (signal.aborted) return false
     const shots = await capture()
-    if (signal.aborted) return
+    if (signal.aborted) return false
     log('loop', 'typed', JSON.stringify(question))
     await answer(question, shots, ctl, t0)
+    return !signal.aborted
   } catch (e) {
-    if (signal.aborted) return
-    showError(e)
+    if (!signal.aborted) showError(e)
+    return false
   } finally {
     finishRun(ctl)
   }
@@ -373,21 +378,25 @@ async function answer(
     memoryOn,
     walk: walkContext()
   })
-  const out = await runReply(messages, shots, ctl, 'answer', (parser) => {
-    // The text is complete (the voice may still talk): keep the turn for follow-up questions.
-    const turn = { user: transcript, assistant: parser.spoken || 'Here.' }
-    history = [...history, turn].slice(-HISTORY_TURNS)
-    lastTurnAt = Date.now()
-    if (memoryOn) {
-      pending = [...pending, turn].slice(-MAX_PENDING_TURNS)
-      clearTimeout(summaryTimer)
-      summaryTimer = setTimeout(() => void summarizeConversation(), SUMMARY_IDLE_MS)
-      summaryTimer.unref()
-      if (parser.remembered.length > 0) {
-        void memory
-          .remember(parser.remembered)
-          .then((changed) => changed && log('memory', 'profile updated', parser.remembered.length))
-          .catch((e: Error) => log('memory', 'save failed:', e.message))
+  const out = await runReply(messages, shots, ctl, 'answer', {
+    onText: (parser) => {
+      // The text is complete (the voice may still talk): keep the turn for follow-up questions.
+      const turn = { user: transcript, assistant: parser.spoken || 'Here.' }
+      history = [...history, turn].slice(-HISTORY_TURNS)
+      lastTurnAt = Date.now()
+      if (memoryOn) {
+        pending = [...pending, turn].slice(-MAX_PENDING_TURNS)
+        clearTimeout(summaryTimer)
+        summaryTimer = setTimeout(() => void summarizeConversation(), SUMMARY_IDLE_MS)
+        summaryTimer.unref()
+        if (parser.remembered.length > 0) {
+          void memory
+            .remember(parser.remembered)
+            .then(
+              (changed) => changed && log('memory', 'profile updated', parser.remembered.length)
+            )
+            .catch((e: Error) => log('memory', 'save failed:', e.message))
+        }
       }
     }
   })
@@ -406,7 +415,7 @@ async function runReply(
   shots: ModelShots,
   ctl: AbortController,
   mode: 'answer' | 'step',
-  onText: (parser: ReplyParser) => void = () => undefined
+  hooks: ReplyHooks = {}
 ): Promise<ReplyOutcome> {
   const { signal } = ctl
   const settings = getSettings()
@@ -441,7 +450,9 @@ async function runReply(
       if (settings.showCaptions && shown.length > 0) {
         sendBubble({ text: shown.join(' '), kind: 'answer', sticky: true })
       }
-      items.push(...runTags(unit, shots, mode))
+      const made = runTags(unit, shots, mode)
+      items.push(...made)
+      if (made.length > 0) hooks.onItems?.(made)
     }
   })
   speech = session
@@ -485,7 +496,7 @@ async function runReply(
     `${Date.now() - t1}ms`,
     JSON.stringify(parser.spoken)
   )
-  onText(parser)
+  hooks.onText?.(parser)
 
   const result = await session.done
   if (signal.aborted) return { parser, problem: null, items }
