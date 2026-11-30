@@ -1,6 +1,7 @@
 {
   "name": "openrobin",
   "version": "0.1.0",
+  "productName": "OpenRobin",
   "description": "An AI buddy that lives next to your cursor, for Linux and macOS.",
   "license": "MIT",
   "private": true,
@@ -15,7 +16,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run lint && npm run typecheck && npm run format:check"
+    "check": "npm run lint && npm run typecheck && npm run format:check && npm test",
+    "test": "vitest run"
   },
   "dependencies": {
     "dbus-next": "^0.10.2"
@@ -29,6 +31,7 @@
     "prettier": "^3.6.0",
     "typescript": "^6.0.0",
     "typescript-eslint": "^8.40.0",
-    "vite": "^8.0.0"
+    "vite": "^8.0.0",
+    "vitest": "^5.1.2"
   }
 }

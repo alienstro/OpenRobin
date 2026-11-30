@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+    />
+    <title>OpenRobin settings</title>
+    <link rel="stylesheet" href="./settings.css" />
+  </head>
+  <body>
+    <main>
+      <header class="head">
+        <img src="./assets/mascot/robin-idle.png" alt="" width="48" height="48" />
+        <div>
+          <h1>OpenRobin</h1>
+          <p class="muted">Your AI buddy next to the cursor.</p>
+        </div>
+      </header>
+
+      <section class="card" aria-labelledby="h-key">
+        <h2 id="h-key">OpenRouter</h2>
+        <label for="key">API key</label>
+        <div class="row">
+          <input
+            id="key"
+            type="password"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="sk-or-v1-…"
+          />
+          <button id="test" type="button" class="secondary">Test key</button>
+        </div>
+        <p id="key-status" class="status" role="status"></p>
+        <p class="muted small">
+          <a id="get-key" href="https://openrouter.ai/keys">Get one at openrouter.ai</a>. Bring your
+          own key: there is no server in between.
+        </p>
+      </section>
+
+      <section class="card" aria-labelledby="h-models">
+        <h2 id="h-models">Models</h2>
+        <label for="chat">Sees and answers</label>
+        <div class="combo" id="combo-chat"></div>
+        <label for="stt">Hears you</label>
+        <div class="combo" id="combo-stt"></div>
+        <label for="tts">Voice</label>
+        <div class="combo" id="combo-tts"></div>
+        <label for="voice">Voice style</label>
+        <select id="voice"></select>
+        <p id="models-note" class="muted small"></p>
+      </section>
+
+      <section class="card" aria-labelledby="h-talk">
+        <h2 id="h-talk">Talking</h2>
+        <div class="row between">
+          <span>Push-to-talk</span>
+          <kbd id="hotkey">Ctrl+Alt+Space</kbd>
+        </div>
+        <p class="muted small">
+          Hold it while you speak, release to send. On KDE, change it in System Settings ›
+          Shortcuts.
+        </p>
+        <p id="hotkey-status" class="muted small"></p>
+        <label class="check"><input id="follow" type="checkbox" /> Follow my cursor</label>
+        <label class="check"
+          ><input id="captions" type="checkbox" /> Show captions while speaking</label
+        >
+      </section>
+    </main>
+    <footer class="foot">
+      <p id="save-status" class="status" role="status"></p>
+      <button id="cancel" type="button" class="secondary">Cancel</button>
+      <button id="save" type="button" class="primary">Save</button>
+    </footer>
+    <script type="module" src="./settings.ts"></script>
+  </body>
+</html>

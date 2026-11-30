@@ -1,0 +1,134 @@
+import { BrowserWindow, app, ipcMain, shell } from 'electron'
+import { join } from 'node:path'
+import { AppError, toAppError, userMessage } from '../shared/errors'
+import { DEFAULT_SETTINGS } from '../shared/settings'
+import { IPC, type KeyTestResult, type SettingsSnapshot } from '../shared/ipc'
+import { clearApiKey, getApiKey, keyStatus, saveApiKey } from './keystore'
+import { client } from './loop'
+import { listModels, listVoices } from './models'
+import { getSettings, saveSettings } from './settings-store'
+import { sendConfig } from './overlay'
+import { log } from './log'
+
+let win: BrowserWindow | null = null
+let hotkeyInfo = { label: 'Ctrl+Alt+Space', status: 'starting…' }
+
+export const HOTKEY_LABEL = 'Ctrl+Alt+Space'
+
+export function setHotkeyInfo(status: string): void {
+  hotkeyInfo = { label: HOTKEY_LABEL, status }
+}
+
+export function pushOverlayConfig(): void {
+  const s = getSettings()
+  sendConfig({
+    followCursor: s.followCursor,
+    showCaptions: s.showCaptions,
+    hotkeyLabel: hotkeyInfo.label,
+    hud: process.env['OPENROBIN_HUD'] === '1'
+  })
+}
+
+/** Only the settings window may call the settings/key APIs. */
+const trusted = (e: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent): boolean =>
+  !!win && e.sender === win.webContents
+
+const URL_ALLOWED = /^https:\/\/openrouter\.ai\//
+
+function handle<A, R>(channel: string, fn: (arg: A) => R | Promise<R>): void {
+  ipcMain.handle(channel, (e, arg: A) => {
+    if (!trusted(e)) throw new Error('forbidden')
+    return fn(arg)
+  })
+}
+
+export function registerSettingsIpc(): void {
+  handle(IPC.settingsGet, (): SettingsSnapshot => {
+    const k = keyStatus()
+    return {
+      settings: getSettings(),
+      defaults: DEFAULT_SETTINGS,
+      key: { source: k.source, backend: k.backend, canStore: k.canStore },
+      hotkey: hotkeyInfo
+    }
+  })
+  handle(IPC.settingsSave, async (s: unknown) => {
+    const saved = await saveSettings(s)
+    pushOverlayConfig()
+    return saved
+  })
+  handle(IPC.keySave, async (key: unknown): Promise<string | null> => {
+    try {
+      await saveApiKey(String(key))
+      return null
+    } catch (e) {
+      return (e as Error).message
+    }
+  })
+  handle(IPC.keyClear, () => clearApiKey())
+  handle(IPC.keyTest, async (typed: unknown): Promise<KeyTestResult> => {
+    const candidate = typeof typed === 'string' && typed.trim() ? typed.trim() : undefined
+    if (!candidate && !getApiKey()) {
+      return { ok: false, message: userMessage(new AppError('no-key', '', 'key')) }
+    }
+    try {
+      const info = await client.keyInfo(candidate)
+      const left =
+        info.limitRemaining !== null
+          ? ` Credit left: $${info.limitRemaining.toFixed(2)}.`
+          : info.usage !== null
+            ? ` Spent so far: $${info.usage.toFixed(2)}.`
+            : ''
+      return { ok: true, message: `Key works.${left}` }
+    } catch (e) {
+      const err = toAppError(e, 'key')
+      log('settings', 'key test failed', err.kind, err.status ?? '')
+      return { ok: false, message: userMessage(err) }
+    }
+  })
+  handle(IPC.modelsList, () => listModels())
+  handle(IPC.voicesList, (m: unknown) => listVoices(String(m)))
+  ipcMain.on(IPC.openExternal, (e, url: unknown) => {
+    if (!trusted(e)) return
+    if (typeof url === 'string' && URL_ALLOWED.test(url)) void shell.openExternal(url)
+  })
+  ipcMain.on(IPC.closeSettings, (e) => trusted(e) && win?.close())
+}
+
+export function openSettings(): BrowserWindow {
+  if (win && !win.isDestroyed()) {
+    win.show()
+    win.focus()
+    return win
+  }
+  win = new BrowserWindow({
+    width: 560,
+    height: 780,
+    minWidth: 480,
+    minHeight: 560,
+    title: 'OpenRobin settings',
+    backgroundColor: '#101217',
+    autoHideMenuBar: true,
+    show: false,
+    webPreferences: {
+      preload: join(import.meta.dirname, '../preload/index.cjs'),
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  })
+  win.removeMenu()
+  win.once('ready-to-show', () => win?.show())
+  win.on('closed', () => (win = null))
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  win.webContents.on('will-navigate', (e) => e.preventDefault())
+  if (process.env['ELECTRON_RENDERER_URL']) {
+    void win.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/settings.html`)
+  } else {
+    void win.loadFile(join(import.meta.dirname, '../renderer/settings.html'))
+  }
+  return win
+}
+
+export const getSettingsWindow = (): BrowserWindow | null => win
+export const appName = (): string => app.getName()

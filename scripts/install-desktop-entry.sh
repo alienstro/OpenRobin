@@ -7,7 +7,7 @@ mkdir -p "$DIR"
 cat > "$DIR/dev.openrobin.OpenRobin.desktop" <<DESK
 [Desktop Entry]
 Type=Application
-Name=openrobin
+Name=OpenRobin
 Comment=AI buddy next to your cursor
 Exec=$ROOT/node_modules/electron/dist/electron $ROOT
 Icon=dialog-information
