@@ -1,21 +1,35 @@
-# Architecture (phase 1 → phase 2)
+# Architecture (phase 2)
 
 ```
- hotkey (portal / globalShortcut) ──► main ──► capture ──► PNG
- KWin script / Electron cursor ─────► main ──► overlay window ──► buddy
+ hotkey (portal / globalShortcut) ─► main/loop.ts ─► overlay (mic record, bubble, point, audio)
+                                          │
+        stop mic ──► WAV ─┬─► OpenRouter /audio/transcriptions ─► transcript ─┐
+        capture (Spectacle) ─► crop primary, downscale ≤1568px, JPEG ─────────┤
+                                                                              ▼
+                              OpenRouter /chat/completions (vision, JSON schema) ─► {answer, point, label}
+                                                                              │
+              /audio/speech ─► mp3 ─► overlay plays it    point ─► mapToOverlay ─► buddy flies
 ```
 
-`src/main`: `overlay.ts` (window), `hotkey.ts`, `capture.ts`, `cursor.ts`, `index.ts` (wiring).
-`src/renderer`: the overlay page. `src/preload`: a narrow `contextBridge` API (`src/shared/ipc.ts`).
+- `src/main/loop.ts`: the state machine (key down → record; key up → STT ‖ capture → chat →
+  speak + point). A new key press aborts everything in flight (`AbortController`) and stops audio.
+- `src/main/openrouter.ts`: the only code that talks to the network. No Electron imports; the key
+  is a callback and only ever goes into the `Authorization` header. Errors become `AppError`
+  kinds (`no-key`, `bad-key` 401, `no-credits` 402, `rate-limit` 429, `network`, …) that the UI
+  turns into one actionable line (`src/shared/errors.ts`).
+- `src/main/keystore.ts`: key storage via `safeStorage` (OS keychain). Refuses the weak
+  `basic_text` backend. The renderer never sees the key, only "set / not set".
+- `src/shared/pointing.ts`: pure, unit-tested: tolerant reply parser, `fitSize`, `mapToOverlay`
+  (screenshot px → logical overlay px by ratio, so HiDPI and downscaling are one step) and
+  `primaryCropRect` (multi-monitor captures).
+- Overlay renderer (`src/renderer/overlay.ts`, `mic.ts`): records 16 kHz mono WAV (Web Audio),
+  plays mp3 (`decodeAudioData`), draws the robin, rings, mic bars, caption bubble, trail and
+  target ring. Settings is a second page (`settings.html`) behind the same preload; the main
+  process only honours settings/key IPC from the settings window.
+- Memory: the last 3 text turns are sent with each request; a follow-up after 10 minutes idle (or
+  tray › New conversation) starts fresh.
 
-## Phase 2 seams
+## Not in phase 2 (ideas)
 
-- `onPtt(down)` in `src/main/index.ts` is where the loop starts: key down → capture + start mic,
-  key up → stop mic → STT → Claude (screenshot + transcript) → TTS + point coordinates.
-- Pointing: Claude returns coordinates in the screenshot's pixel space. Convert to overlay-local
-  CSS px with `scaleFactor` (screenshots are physical px, the overlay is logical px) and send
-  with `IPC.buddyMove`.
-- Keys: **never ship API keys in the app.** Phase 2 adds a `src/main/api/` client that targets a
-  configurable base URL: `http://localhost` dev server reading `.env`, or the production proxy
-  (Cloudflare Worker holding the Anthropic / AssemblyAI / ElevenLabs keys, with per-install
-  rate limiting). The app only ever sees the proxy URL.
+Streaming answers with sentence-by-sentence speech, several annotation tags per answer (ring,
+box, arrow, line), per-monitor screenshots, typed-input box, follow-up suggestion pills.

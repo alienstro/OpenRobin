@@ -1,0 +1,317 @@
+import type { Settings } from '../shared/settings'
+import type { SettingsSnapshot } from '../shared/ipc'
+import { filterModels, suggestions, type ModelInfo, type ModelKind } from '../shared/models'
+
+const api = window.openrobinSettings
+const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T
+
+const keyInput = $<HTMLInputElement>('key')
+const keyStatus = $<HTMLParagraphElement>('key-status')
+const testBtn = $<HTMLButtonElement>('test')
+const saveStatus = $<HTMLParagraphElement>('save-status')
+const voiceSelect = $<HTMLSelectElement>('voice')
+
+/** Live catalog per kind; null until loaded (the pickers then use the built-in short list). */
+const live: Record<ModelKind, ModelInfo[] | null> = { chat: null, stt: null, tts: null }
+
+/**
+ * Accessible searchable combobox: focus opens "Suggested", typing filters (max 5), the current
+ * choice has a check mark, and free text can be used as a model ID with Enter.
+ */
+class ModelCombo {
+  private readonly input = document.createElement('input')
+  private readonly list = document.createElement('ul')
+  private current = ''
+  private dirty = false
+  private active = -1
+  private shown: ModelInfo[] = []
+
+  constructor(
+    host: HTMLElement,
+    private readonly kind: ModelKind,
+    private readonly onChange: (id: string) => void
+  ) {
+    const id = host.id.replace('combo-', '')
+    const field = document.createElement('div')
+    field.className = 'field'
+    field.innerHTML =
+      '<svg class="search" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
+    const i = this.input
+    i.id = id
+    i.type = 'text'
+    i.autocomplete = 'off'
+    i.spellcheck = false
+    i.setAttribute('role', 'combobox')
+    i.setAttribute('aria-autocomplete', 'list')
+    i.setAttribute('aria-expanded', 'false')
+    i.setAttribute('aria-controls', `${id}-list`)
+    this.list.id = `${id}-list`
+    this.list.setAttribute('role', 'listbox')
+    this.list.hidden = true
+    field.append(i)
+    host.append(field, this.list)
+
+    i.addEventListener('focus', () => {
+      this.dirty = false
+      i.select()
+      this.render()
+    })
+    i.addEventListener('input', () => {
+      this.dirty = true
+      this.active = 0
+      this.render()
+    })
+    i.addEventListener('blur', () => this.close(true))
+    i.addEventListener('keydown', (e) => this.onKey(e))
+    // mousedown (not click) so the input keeps focus until we've handled the pick.
+    this.list.addEventListener('mousedown', (e) => {
+      e.preventDefault()
+      const li = (e.target as HTMLElement).closest<HTMLElement>('li[role=option]')
+      if (li?.dataset['id']) this.choose(li.dataset['id'])
+    })
+  }
+
+  get value(): string {
+    return this.current
+  }
+
+  set(id: string): void {
+    this.current = id
+    this.input.value = id
+  }
+
+  private query(): string {
+    return this.dirty ? this.input.value.trim() : ''
+  }
+
+  private pool(): ModelInfo[] {
+    return live[this.kind] ?? suggestions(this.kind, null)
+  }
+
+  private render(): void {
+    const q = this.query()
+    this.shown = q ? filterModels(q, this.pool()) : suggestions(this.kind, live[this.kind])
+    this.active = Math.min(
+      Math.max(this.active, q && this.shown.length ? 0 : -1),
+      this.shown.length - 1
+    )
+    const frag: HTMLElement[] = []
+    const heading = document.createElement('li')
+    heading.className = 'heading'
+    heading.setAttribute('role', 'presentation')
+    heading.textContent = q ? 'Matches' : 'Suggested'
+    if (this.shown.length) frag.push(heading)
+    this.shown.forEach((m, n) => {
+      const li = document.createElement('li')
+      li.id = `${this.input.id}-opt-${n}`
+      li.setAttribute('role', 'option')
+      li.dataset['id'] = m.id
+      li.setAttribute('aria-selected', String(m.id === this.current))
+      if (n === this.active) li.classList.add('active')
+      const text = document.createElement('span')
+      text.className = 'text'
+      const name = document.createElement('span')
+      name.className = 'name'
+      name.textContent = m.name
+      const mid = document.createElement('span')
+      mid.className = 'mid'
+      mid.textContent = m.id
+      text.append(name, mid)
+      li.append(text)
+      if (!q && n === 0) {
+        const b = document.createElement('span')
+        b.className = 'badge'
+        b.textContent = 'Recommended'
+        li.append(b)
+      }
+      const check = document.createElement('span')
+      check.className = 'check'
+      check.textContent = '✓'
+      check.setAttribute('aria-hidden', 'true')
+      li.append(check)
+      frag.push(li)
+    })
+    if (!this.shown.length) {
+      const li = document.createElement('li')
+      li.className = 'empty'
+      li.setAttribute('role', 'presentation')
+      li.textContent = `No match. Press Enter to use '${q}' as a model ID`
+      frag.push(li)
+    }
+    this.list.replaceChildren(...frag)
+    this.list.hidden = false
+    this.input.setAttribute('aria-expanded', 'true')
+    if (this.active >= 0)
+      this.input.setAttribute('aria-activedescendant', `${this.input.id}-opt-${this.active}`)
+    else this.input.removeAttribute('aria-activedescendant')
+  }
+
+  private close(restore: boolean): void {
+    this.list.hidden = true
+    this.input.setAttribute('aria-expanded', 'false')
+    this.input.removeAttribute('aria-activedescendant')
+    if (restore) this.input.value = this.current
+    this.dirty = false
+  }
+
+  private choose(id: string): void {
+    this.current = id
+    this.input.value = id
+    this.close(false)
+    this.onChange(id)
+  }
+
+  private onKey(e: KeyboardEvent): void {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      if (this.list.hidden) return this.render()
+      const n = this.shown.length
+      if (n) this.active = (this.active + (e.key === 'ArrowDown' ? 1 : -1) + n) % n
+      this.render()
+    } else if (e.key === 'Enter') {
+      e.preventDefault()
+      const q = this.query()
+      const pick = this.shown[this.active]
+      if (pick) this.choose(pick.id)
+      else if (q) this.choose(q)
+    } else if (e.key === 'Escape' && !this.list.hidden) {
+      e.preventDefault()
+      e.stopPropagation()
+      this.close(true)
+    }
+  }
+}
+
+const combos: Record<ModelKind, ModelCombo> = {
+  chat: new ModelCombo($('combo-chat'), 'chat', () => undefined),
+  stt: new ModelCombo($('combo-stt'), 'stt', () => undefined),
+  tts: new ModelCombo($('combo-tts'), 'tts', (id) => void loadVoices(id, voiceSelect.value))
+}
+
+let snap: SettingsSnapshot
+
+function say(el: HTMLElement, text: string, kind: 'ok' | 'bad' | '' = ''): void {
+  el.textContent = text
+  el.className = `status ${kind}`
+}
+
+/** Fill a <select>; keeps `current` selectable even when the catalog doesn't list it. */
+function fill(sel: HTMLSelectElement, ids: string[], current: string): void {
+  const all = ids.includes(current) ? ids : [current, ...ids]
+  sel.replaceChildren(
+    ...all.map((id) => {
+      const o = document.createElement('option')
+      o.value = o.textContent = id
+      return o
+    })
+  )
+  sel.value = current
+}
+
+async function loadVoices(ttsModel: string, current: string): Promise<void> {
+  let voices: string[] = []
+  try {
+    voices = await api.listVoices(ttsModel)
+  } catch {
+    /* offline: keep the current voice only */
+  }
+  // Voices are model-specific: keep the current one only if this model offers it.
+  const keep = voices.length === 0 || voices.includes(current)
+  fill(voiceSelect, voices, keep ? current : (voices[0] ?? current))
+}
+
+function keyHelp(): void {
+  const k = snap.key
+  if (k.source === 'keychain') say(keyStatus, 'A key is stored in your system keychain.', 'ok')
+  else if (k.source === 'env')
+    say(keyStatus, 'Using OPENROUTER_API_KEY from the environment (dev). Paste a key to override.')
+  else say(keyStatus, k.canStore ? 'No key yet.' : keychainWarning())
+  if (!k.canStore && k.source !== 'keychain') keyStatus.className = 'status bad'
+}
+
+const keychainWarning = (): string =>
+  `No system keychain found (backend: ${snap.key.backend}). Start KWallet or GNOME Keyring, or set OPENROUTER_API_KEY.`
+
+async function persistTypedKey(): Promise<boolean> {
+  const typed = keyInput.value.trim()
+  if (!typed) return true
+  const err = await api.saveKey(typed)
+  if (err) {
+    say(keyStatus, err, 'bad')
+    return false
+  }
+  keyInput.value = ''
+  snap.key.source = 'keychain'
+  return true
+}
+
+testBtn.addEventListener('click', async () => {
+  testBtn.disabled = true
+  say(keyStatus, 'Testing…')
+  try {
+    const r = await api.testKey(keyInput.value)
+    if (!r.ok) return say(keyStatus, r.message, 'bad')
+    // A key that works is kept: store it so the success line below is true.
+    if (!(await persistTypedKey())) return
+    if (snap.key.source === 'keychain') {
+      say(
+        keyStatus,
+        `${r.message} Stored in your system keychain, never sent anywhere but OpenRouter.`,
+        'ok'
+      )
+    } else {
+      say(keyStatus, r.message, 'ok')
+    }
+  } finally {
+    testBtn.disabled = false
+  }
+})
+
+$('get-key').addEventListener('click', (e) => {
+  e.preventDefault()
+  api.openExternal('https://openrouter.ai/keys')
+})
+$('cancel').addEventListener('click', () => api.close())
+
+$('save').addEventListener('click', async () => {
+  say(saveStatus, 'Saving…')
+  if (!(await persistTypedKey())) return say(saveStatus, 'Key not saved.', 'bad')
+  const next: Settings = {
+    chatModel: combos.chat.value,
+    sttModel: combos.stt.value,
+    ttsModel: combos.tts.value,
+    ttsVoice: voiceSelect.value,
+    followCursor: $<HTMLInputElement>('follow').checked,
+    showCaptions: $<HTMLInputElement>('captions').checked
+  }
+  await api.save(next)
+  say(saveStatus, 'Saved.', 'ok')
+  keyHelp()
+})
+
+async function init(): Promise<void> {
+  snap = await api.get()
+  const s = snap.settings
+  $('hotkey').textContent = snap.hotkey.label
+  $('hotkey-status').textContent = snap.hotkey.status
+  $<HTMLInputElement>('follow').checked = s.followCursor
+  $<HTMLInputElement>('captions').checked = s.showCaptions
+  combos.chat.set(s.chatModel)
+  combos.stt.set(s.sttModel)
+  combos.tts.set(s.ttsModel)
+  fill(voiceSelect, [], s.ttsVoice)
+  keyHelp()
+  try {
+    const m = await api.listModels()
+    live.chat = m.chat
+    live.stt = m.stt
+    live.tts = m.tts
+    await loadVoices(s.ttsModel, s.ttsVoice)
+    $('models-note').textContent = ''
+  } catch {
+    $('models-note').textContent =
+      "Couldn't load the model lists (offline?). Your current choices still work."
+  }
+}
+
+void init()

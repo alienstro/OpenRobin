@@ -13,7 +13,7 @@ Legend: ✅ verified on this machine, ⚠️ works with caveats, ❌ doesn't wor
 | Native Wayland            | ✅     | Electron 45 picks `--ozone-platform=wayland` by itself on Wayland         |
 | Transparent overlay       | ✅     | Fully transparent, per-pixel alpha, renders buddy + HUD                   |
 | Always on top             | ⚠️     | Electron's `setAlwaysOnTop` is a no-op on Wayland; fixed with KWin script |
-| Click-through             | ❓     | `setIgnoreMouseEvents(true)` is set; not exercised with real clicks       |
+| Click-through             | ❓     | `setIgnoreMouseEvents(true)` set; real-click test blocked (see Phase 2)   |
 | Global hotkey, down + up  | ✅     | GlobalShortcuts portal; `Activated` / `Deactivated` both fire             |
 | Electron `globalShortcut` | ❌     | Not used on Wayland (see below)                                           |
 | Screen capture, no prompt | ✅     | Spectacle CLI, ~0.4 s, full 2560x1600                                     |
@@ -121,3 +121,39 @@ On X11 and macOS the app polls `screen.getCursorScreenPoint()`.
   `systemPreferences.askForMediaAccess('microphone')`.
 - **Packaging**: electron-builder, hardened runtime + notarization with the entitlements for
   audio-input and (if needed) JIT.
+
+## Phase 2: voice + AI loop (what was and wasn't verified)
+
+Test machine: same as above. **The desktop session was locked / the display asleep for most of
+the run, the default microphone was muted at system level and there was no OpenRouter key.**
+
+- ✅ Mic capture in the overlay: `getUserMedia` works in the sandboxed, non-focusable overlay (a
+  permission handler allows `media` for that window only).
+- ✅ Muted mic detection: the system mic was muted, and the loop said "couldn't hear anything"
+  (peak < 0.001) instead of calling STT.
+- ❓ Real speech through STT: no audible mic here. STT was exercised with a WAV
+  (`OPENROBIN_FAKE_MIC`) against the mock server only.
+- ✅ Whole loop against the mock OpenRouter (`scripts/mock-openrouter.mjs`): key down → record →
+  STT ‖ Spectacle capture → chat (1568x980 JPEG) → TTS → playback, driven with
+  `SIGUSR2` / `SIGHUP`.
+- ✅ Pointing math: the mock pointed at (75%, 30%) of the sent image → overlay (1536, 384) logical
+  px on the 2048x1280 overlay; the target ring rendered exactly there (`capturePage`).
+- ❓ Real OpenRouter (STT, vision, TTS): only the 401 path was hit live (bogus key → `bad-key`).
+  Model ids and `response_format` support were checked against the live catalog.
+- ✅ Key storage: `safeStorage` backend `kwallet6`; the stored key is an encrypted blob, mode 0600.
+- ❓ Real hotkey press: a uinput-injected Ctrl+Alt+Space did not reach the portal in this
+  session (phase 1 managed it). The loop was driven by signals instead.
+- ❓ Click-through with real clicks, and the overlay over a fullscreen window: blocked by the
+  locked session. Test on an unlocked desktop: start OpenRobin, run
+  `node_modules/electron/dist/electron scripts/click-probe.mjs --fullscreen` and click anywhere:
+  the probe prints `PROBE_CLICK x,y` if the overlay let the click through, and the robin and hint
+  pill should still be drawn above the fullscreen probe. KWin may keep fullscreen windows above
+  "keep above" ones.
+- ❓ Multi-monitor: one display only. `primaryCropRect` (unit-tested) crops the primary display
+  out of an all-screens capture; the overlay still covers the primary display only.
+- ⚠️ With the display asleep Wayland stops frame callbacks, so CSS transitions (the flight) do not
+  advance; the DOM end state was verified instead.
+
+Mic notes: the mic is only open while the key is held; a stuck key is capped at 60 s of audio;
+taps under 350 ms are ignored. Screenshots are deleted after encoding (`OPENROBIN_KEEP_CAPTURES=1`
+keeps them).

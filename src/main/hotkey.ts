@@ -64,7 +64,7 @@ export async function startPortalHotkey(
       [
         SHORTCUT_ID,
         {
-          description: V('s', 'openrobin push-to-talk (hold)'),
+          description: V('s', 'OpenRobin push-to-talk (hold)'),
           preferred_trigger: V('s', preferred)
         }
       ]

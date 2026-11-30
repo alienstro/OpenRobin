@@ -1,0 +1,37 @@
+import { Menu, Tray, app, nativeImage } from 'electron'
+import { join } from 'node:path'
+import { getApiKey } from './keystore'
+import { newConversation, stopAll } from './loop'
+import { openSettings } from './settings-window'
+
+let tray: Tray | null = null
+let activity = 'Ready'
+
+function buildMenu(): Menu {
+  const busy = activity !== 'Ready'
+  return Menu.buildFromTemplate([
+    {
+      label: getApiKey() ? `OpenRobin: ${activity}` : 'OpenRobin: needs an API key',
+      enabled: false
+    },
+    { label: 'Stop', enabled: busy, click: () => stopAll() },
+    { label: 'New conversation', click: () => newConversation() },
+    { type: 'separator' },
+    { label: 'Settings…', click: () => openSettings() },
+    { type: 'separator' },
+    { label: 'Quit OpenRobin', click: () => app.quit() }
+  ])
+}
+
+export function setTrayStatus(label: string): void {
+  activity = label
+  tray?.setContextMenu(buildMenu())
+}
+
+export function createTray(): void {
+  const icon = nativeImage.createFromPath(join(import.meta.dirname, '../../resources/tray.png'))
+  tray = new Tray(icon.isEmpty() ? nativeImage.createEmpty() : icon)
+  tray.setToolTip('OpenRobin')
+  tray.setContextMenu(buildMenu())
+  tray.on('click', () => openSettings())
+}

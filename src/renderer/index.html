@@ -9,11 +9,29 @@
     <title>openrobin overlay</title>
     <link rel="stylesheet" href="./overlay.css" />
   </head>
-  <body>
+  <body data-state="idle">
+    <svg id="trail" class="trail" aria-hidden="true">
+      <path id="trail-path" d="" />
+    </svg>
+    <div id="target" class="target" aria-hidden="true"><span id="target-label"></span></div>
+
     <div id="buddy" class="buddy" aria-hidden="true">
-      <div class="buddy-body"><span class="eye"></span><span class="eye"></span></div>
+      <div class="bird" id="bird">
+        <span class="ring r1"></span><span class="ring r2"></span>
+        <img class="pose p-idle" src="./assets/mascot/robin-idle.png" alt="" />
+        <img class="pose p-listening" src="./assets/mascot/robin-listening.png" alt="" />
+        <img class="pose p-thinking" src="./assets/mascot/robin-thinking.png" alt="" />
+        <img class="pose p-speaking" src="./assets/mascot/robin-speaking.png" alt="" />
+        <img class="pose p-pointing" src="./assets/mascot/robin-pointing.png" alt="" />
+
+        <div class="bars"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="think"><i></i><i></i><i></i></div>
+      </div>
       <div class="buddy-label" id="label"></div>
     </div>
+
+    <div id="bubble" class="bubble" role="status"></div>
+    <div id="hint" class="hint">Hold <kbd id="hotkey">Ctrl+Alt+Space</kbd> to ask OpenRobin</div>
     <pre id="hud" class="hud"></pre>
     <script type="module" src="./overlay.ts"></script>
   </body>

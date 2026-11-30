@@ -1,0 +1,104 @@
+#!/usr/bin/env node
+// Local stand-in for the OpenRouter API so the whole voice loop can be exercised with no key
+// and no credits. Dev tool only:
+//
+//   node scripts/mock-openrouter.mjs            # listens on 127.0.0.1:8787
+//   OPENROBIN_OPENROUTER_URL=http://127.0.0.1:8787/api/v1 OPENROUTER_API_KEY=mock npm run dev
+//
+// MOCK_POINT_FRAC="0.75,0.3"  where the fake model points, as a fraction of the screenshot
+// MOCK_STATUS=402            make /chat/completions fail with that HTTP status
+// MOCK_SAVE_DIR=/some/dir    save every screenshot the app sends (to check what the model sees)
+import { createServer } from 'node:http'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+const port = Number(process.env.MOCK_PORT ?? 8787)
+const frac = (process.env.MOCK_POINT_FRAC ?? '0.75,0.3').split(',').map(Number)
+const saveDir = process.env.MOCK_SAVE_DIR
+if (saveDir) mkdirSync(saveDir, { recursive: true })
+
+// A short two-tone beep stands in for synthesized speech.
+const dir = mkdtempSync(join(tmpdir(), 'openrobin-mock-'))
+const mp3 = join(dir, 'beep.mp3')
+execFileSync('ffmpeg', [
+  '-loglevel',
+  'error',
+  '-f',
+  'lavfi',
+  '-i',
+  'sine=frequency=660:duration=2.5',
+  '-q:a',
+  '6',
+  mp3
+])
+const beep = readFileSync(mp3)
+
+const readBody = (req) =>
+  new Promise((resolve) => {
+    const chunks = []
+    req.on('data', (c) => chunks.push(c))
+    req.on('end', () => resolve(Buffer.concat(chunks)))
+  })
+
+createServer(async (req, res) => {
+  const path = new URL(req.url, 'http://x').pathname.replace(/^\/api\/v1/, '')
+  const auth = req.headers.authorization
+  const body = req.method === 'POST' ? await readBody(req) : null
+  console.log(
+    req.method,
+    path,
+    auth ? `auth(${auth.length})` : 'no-auth',
+    body ? `${body.length}B` : ''
+  )
+  const json = (status, obj) => {
+    res.writeHead(status, { 'content-type': 'application/json' })
+    res.end(JSON.stringify(obj))
+  }
+  if (!auth || auth === 'Bearer bad')
+    return json(401, { error: { code: 401, message: 'User not found.' } })
+  if (path === '/key')
+    return json(200, { data: { label: 'mock', usage: 0.12, limit: 5, limit_remaining: 4.88 } })
+  if (path === '/audio/transcriptions') {
+    const wav = Buffer.from(JSON.parse(body).input_audio.data, 'base64')
+    if (saveDir) writeFileSync(join(saveDir, `mic-${Date.now()}.wav`), wav)
+    return json(200, { text: 'Where is the thing I should click?' })
+  }
+  if (path === '/audio/speech') {
+    res.writeHead(200, { 'content-type': 'audio/mpeg' })
+    return res.end(beep)
+  }
+  if (path === '/chat/completions') {
+    if (process.env.MOCK_STATUS) {
+      const s = Number(process.env.MOCK_STATUS)
+      return json(s, { error: { code: s, message: 'mock failure' } })
+    }
+    const req_ = JSON.parse(body)
+    const last = req_.messages.at(-1).content
+    const text = last.find((p) => p.type === 'text').text
+    const [, w, h] = /(\d+)x(\d+) pixels/.exec(text)
+    const img = last.find((p) => p.type === 'image_url').image_url.url
+    if (saveDir)
+      writeFileSync(join(saveDir, `shot-${w}x${h}.jpg`), Buffer.from(img.split(',')[1], 'base64'))
+    const reply = {
+      answer: 'It is right over there. I put a ring around it.',
+      point: { x: Math.round(frac[0] * Number(w)), y: Math.round(frac[1] * Number(h)) },
+      label: 'This one'
+    }
+    console.log(
+      '  chat model',
+      req_.model,
+      'image',
+      `${w}x${h}`,
+      'point',
+      reply.point,
+      'schema',
+      !!req_.response_format
+    )
+    return json(200, { choices: [{ message: { content: JSON.stringify(reply) } }] })
+  }
+  json(404, { error: { code: 404, message: `mock: no route ${path}` } })
+}).listen(port, '127.0.0.1', () =>
+  console.log(`mock openrouter on http://127.0.0.1:${port}/api/v1`)
+)

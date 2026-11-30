@@ -1,9 +1,10 @@
-import { desktopCapturer, screen } from 'electron'
+import { desktopCapturer, nativeImage, screen } from 'electron'
 import { execFile } from 'node:child_process'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { log } from './log'
+import { fitSize, primaryCropRect, type Size } from '../shared/pointing'
 
 const run = promisify(execFile)
 
@@ -61,4 +62,52 @@ export async function captureScreen(dir: string): Promise<Capture> {
   }
   await viaDesktopCapturer(file)
   return { path: file, method: 'desktopCapturer', ...physicalSize() }
+}
+
+/** Longest side of the image we send to the model (Claude downsizes anything bigger anyway). */
+const MAX_EDGE = 1568
+
+export interface ModelShot {
+  /** data: URL of the JPEG sent to the model */
+  dataUrl: string
+  /** pixel size of that JPEG: the coordinate space the model answers in */
+  sent: Size
+  method: Capture['method']
+  /** real size of the capture before cropping/scaling */
+  captured: Size
+  ms: number
+}
+
+/**
+ * Capture the primary display and prepare it for the model: crop to the primary display if the
+ * capture spans several monitors, downscale to a known size, encode as JPEG. The temp file is
+ * deleted unless OPENROBIN_KEEP_CAPTURES=1 (screenshots are private).
+ */
+export async function captureForModel(dir: string): Promise<ModelShot> {
+  const t0 = Date.now()
+  const cap = await captureScreen(dir)
+  try {
+    let img = nativeImage.createFromPath(cap.path)
+    if (img.isEmpty()) throw new Error('capture produced an empty image')
+    const captured = img.getSize()
+    const crop = primaryCropRect(
+      captured,
+      screen.getPrimaryDisplay().bounds,
+      screen.getAllDisplays().map((d) => d.bounds)
+    )
+    if (crop) img = img.crop({ x: crop.x, y: crop.y, width: crop.width, height: crop.height })
+    const full = img.getSize()
+    const sent = fitSize(full.width, full.height, MAX_EDGE)
+    if (sent.width !== full.width) img = img.resize({ ...sent, quality: 'best' })
+    const jpeg = img.toJPEG(80)
+    return {
+      dataUrl: `data:image/jpeg;base64,${jpeg.toString('base64')}`,
+      sent,
+      method: cap.method,
+      captured,
+      ms: Date.now() - t0
+    }
+  } finally {
+    if (process.env['OPENROBIN_KEEP_CAPTURES'] !== '1') await rm(cap.path, { force: true })
+  }
 }
