@@ -20,10 +20,12 @@ _base="$url/releases/download/v${pkgver}"
 source=("LICENSE-${pkgver}::https://raw.githubusercontent.com/alienstro/OpenRobin/v${pkgver}/LICENSE")
 source_x86_64=("OpenRobin-${pkgver}-x86_64.AppImage::${_base}/OpenRobin-${pkgver}-x86_64.AppImage")
 source_aarch64=("OpenRobin-${pkgver}-arm64.AppImage::${_base}/OpenRobin-${pkgver}-arm64.AppImage")
-# Fill these with the SHA256SUMS file of the release (updpkgsums does it).
-sha256sums=('SKIP')
-sha256sums_x86_64=('SKIP')
-sha256sums_aarch64=('SKIP')
+# These values are placeholders on purpose: makepkg stops on them. The release workflow attaches a
+# PKGBUILD with the real sums (scripts/aur-pkgbuild.mjs). Or run updpkgsums. Never commit "SKIP":
+# prepare() runs the downloaded AppImage.
+sha256sums=('FILL-WITH-THE-SHA256-OF-LICENSE')
+sha256sums_x86_64=('FILL-WITH-THE-SHA256-OF-THE-X86_64-APPIMAGE')
+sha256sums_aarch64=('FILL-WITH-THE-SHA256-OF-THE-ARM64-APPIMAGE')
 noextract=("OpenRobin-${pkgver}-x86_64.AppImage" "OpenRobin-${pkgver}-arm64.AppImage")
 
 prepare() {
@@ -36,6 +38,8 @@ prepare() {
 package() {
   install -d "$pkgdir/opt/openrobin"
   cp -r --no-preserve=ownership squashfs-root/. "$pkgdir/opt/openrobin/"
+  # --appimage-extract makes every folder mode 700. A normal user must open them.
+  find "$pkgdir/opt/openrobin" -type d -exec chmod 755 {} +
   # The AppImage files that only the AppImage runtime needs.
   rm -f "$pkgdir/opt/openrobin/AppRun" "$pkgdir/opt/openrobin/openrobin.desktop" \
     "$pkgdir/opt/openrobin/openrobin.png"

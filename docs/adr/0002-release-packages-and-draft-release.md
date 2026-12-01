@@ -22,6 +22,10 @@ artifact that expires. The owner decided to ship the Mac build with no Apple sig
   makes a **draft** release. A person reads the draft and publishes it. The workflow never
   publishes.
 - The workflow takes the app version from the tag, so the tag and the file names always agree.
+- A tag with a `-` (such as `v0.3.0-rc.1`) makes a **prerelease** draft. The updater reads only the
+  latest release, so a prerelease must never become the latest one.
+- The committed `PKGBUILD` keeps placeholder sums, so `makepkg` stops on it. For a stable tag, the
+  workflow attaches a `PKGBUILD` with the real version and the real SHA-256 sums.
 - The two browser extension zips (Chromium and Firefox) are release files.
 
 ## Consequences
