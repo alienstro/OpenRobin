@@ -14,9 +14,28 @@ Each release has a `SHA256SUMS` file. Check your download with `sha256sum -c SHA
 If the start fails with a FUSE error, install `fuse2` (Arch) or `libfuse2` (Debian, Ubuntu).
 You can also run `./OpenRobin-*.AppImage --appimage-extract-and-run`.
 
-On KDE Plasma and other Wayland desktops, the shortcut portal needs a desktop file that is named
-`dev.openrobin.OpenRobin.desktop`. A tool such as AppImageLauncher makes it for an AppImage. The Arch
-package (below) installs it.
+### Push-to-talk on Wayland (KDE Plasma and others)
+
+The shortcut portal needs a desktop file that is named `dev.openrobin.OpenRobin.desktop`. An
+AppImage has none. Without it, the portal answers `App info not found for 'dev.openrobin.OpenRobin'`
+and the push-to-talk shortcut does not work. Make the file once. Use the full path of your
+AppImage in `Exec`:
+
+```sh
+mkdir -p ~/.local/share/applications
+cat > ~/.local/share/applications/dev.openrobin.OpenRobin.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=OpenRobin
+Exec=/full/path/to/OpenRobin-x86_64.AppImage
+Icon=dialog-information
+Terminal=false
+Categories=Utility;
+EOF
+```
+
+Then start OpenRobin. The portal asks you to confirm the shortcut. The Arch package (below)
+installs this file for you. On X11 and macOS you need no file.
 
 ## Arch Linux (AUR)
 

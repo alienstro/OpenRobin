@@ -31,7 +31,8 @@ artifact that expires. The owner decided to ship the Mac build with no Apple sig
   release.
 - An AUR install does not run as an AppImage. `pacman` updates it (see the auto-update ADR).
 - The AppImage has no `.desktop` file for `dev.openrobin.OpenRobin`. On Wayland, the portal
-  shortcut needs one. The AUR package installs it. Other users use a tool such as AppImageLauncher.
+  shortcut needs one: without it, the portal refuses the app. The AUR package installs it. AppImage
+  users make the file by hand (docs/install.md). A test in a nested KWin showed both results.
 
 ## Other options considered
 
