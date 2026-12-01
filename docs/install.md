@@ -70,3 +70,15 @@ extension. The steps are in [browser-extension.md](browser-extension.md).
 3. The **Release** workflow builds the files and makes a **draft** release.
 4. Read the draft, check the files and press **Publish release**.
 5. Update `pkgver` in `packaging/aur/PKGBUILD`, run `updpkgsums` and push to the AUR.
+
+## Updates
+
+- **Linux AppImage:** the app checks for a new version at start and once a day, and loads it in the
+  background. It asks before it restarts. You can turn the checks off in Settings › Updates, and
+  press **Check now** at any time.
+- **macOS:** the app has no Apple signature, so it cannot update itself. It shows "A new version is
+  out" with a link. Download the new `.dmg` from that link.
+- **Arch (AUR):** use `yay -Syu`. The app does no check.
+
+The release workflow uploads the `latest-linux*.yml` files for the updater. Do not delete them from a
+release.
