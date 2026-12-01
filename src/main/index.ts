@@ -198,7 +198,11 @@ app.whenReady().then(async () => {
   await loadSettings()
   // The windows read the new locale again. The tray menu is built again, too.
   onLanguageChange(() => {
-    for (const w of BrowserWindow.getAllWindows()) w.webContents.reload()
+    for (const w of BrowserWindow.getAllWindows()) {
+      // A reloaded overlay forgets its config (captions, hotkey label): send it again.
+      w.webContents.once('did-finish-load', () => pushOverlayConfig())
+      w.webContents.reload()
+    }
     refreshTrayMenu()
   })
   await initKeystore()
