@@ -26,7 +26,20 @@ main {
   margin: 0 auto;
   padding: 20px;
   display: grid;
+  /* A grid item may not be wider than the window, so long text wraps (issue 13). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+}
+p,
+li,
+summary,
+.task {
+  overflow-wrap: anywhere;
+}
+button,
+.badge {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .head {
   display: flex;
@@ -183,9 +196,7 @@ summary {
 .sum-task {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 details .steps {
   margin-top: 8px;
