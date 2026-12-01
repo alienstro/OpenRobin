@@ -127,6 +127,37 @@
         </div>
       </section>
 
+      <section class="card" aria-labelledby="h-apps">
+        <h2 id="h-apps">Apps (MCP)</h2>
+        <p class="muted small">
+          Let the agent use the tools of an app. Each tool call shows its name and all of its
+          arguments, and runs only after you say yes. You can trust the read-only marks of one app.
+          Then its read-only tools run with no question. Add only apps that you trust.
+        </p>
+        <ul id="apps" class="history" aria-label="Connected apps"></ul>
+        <p id="apps-empty" class="muted small">No apps yet.</p>
+        <label for="app-name">Name</label>
+        <input id="app-name" type="text" maxlength="40" placeholder="Notes" />
+        <label for="app-target">Command, or https:// address</label>
+        <input
+          id="app-target"
+          type="text"
+          spellcheck="false"
+          placeholder="npx -y @example/notes-mcp   or   https://example.com/mcp"
+        />
+        <label for="app-auth">Sign-in (address only)</label>
+        <select id="app-auth">
+          <option value="none">None</option>
+          <option value="token">Token</option>
+          <option value="oauth">OAuth (browser)</option>
+        </select>
+        <input id="app-token" type="password" autocomplete="off" placeholder="Token" hidden />
+        <div class="row">
+          <button id="app-add" type="button" class="secondary">Add app</button>
+          <span id="app-status" class="status" role="status"></span>
+        </div>
+      </section>
+
       <section class="card" aria-labelledby="h-tour">
         <h2 id="h-tour">Welcome tour</h2>
         <p class="muted small">Set up the key, the microphone and the shortcuts again.</p>

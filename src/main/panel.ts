@@ -192,7 +192,7 @@ export function showAgentCard(agent: AgentCard): void {
   }
   agentApprove = !!agent.approve
   // Long text to type needs more lines: the user must be able to read all of it.
-  const extra = agent.approve ? Math.min(10, Math.ceil(agent.approve.action.length / 36)) * 19 : 0
+  const extra = agent.approve ? Math.min(20, Math.ceil(agent.approve.action.length / 36)) * 19 : 0
   open(
     { mode: 'agent', suggestions: [], agent },
     agent.approve ? APPROVE_HEIGHT + extra : AGENT_HEIGHT

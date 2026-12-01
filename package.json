@@ -21,6 +21,7 @@
     "dist:mac": "electron-vite build && electron-builder --mac --publish never"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
     "dbus-next": "^0.10.2"
   },
   "devDependencies": {

@@ -1,6 +1,7 @@
 /** IPC channel names + payload types shared by main, preloads and renderers. */
 import type { JobRecord } from './agent-job'
 import type { Annotation, Shape } from './annotations'
+import type { McpAuth, McpServerConfig } from './mcp'
 import type { ModelInfo } from './models'
 import type { Settings } from './settings'
 
@@ -70,6 +71,12 @@ export const IPC = {
   memorySaveProfile: 'memory:save-profile',
   memoryDelete: 'memory:delete',
   memoryClear: 'memory:clear',
+  mcpList: 'mcp:list',
+  mcpSave: 'mcp:save',
+  mcpRemove: 'mcp:remove',
+  mcpTest: 'mcp:test',
+  mcpSignIn: 'mcp:sign-in',
+  mcpTrust: 'mcp:trust',
   openOnboarding: 'onboarding:open',
   onboardGet: 'onboard:get',
   onboardMic: 'onboard:mic',
@@ -296,7 +303,33 @@ export interface MemoryView {
   dir: string
 }
 
+/** A saved MCP server for the settings window. `hasSecret`: a token or sign-in is stored. */
+export type McpServerView = McpServerConfig & { hasSecret: boolean }
+
+/** The form of the settings window for one new server. Only the main process holds the token. */
+export interface McpServerDraft {
+  name: string
+  /** A command line (stdio) or an URL (http). */
+  target: string
+  auth: McpAuth
+  token: string
+}
+
+export interface McpApi {
+  list(): Promise<McpServerView[]>
+  /** Resolves to an error text, or null. */
+  save(d: McpServerDraft): Promise<string | null>
+  remove(id: string): Promise<void>
+  /** Connect once, for the user. This starts a stdio command. */
+  test(id: string): Promise<KeyTestResult>
+  /** Open the browser sign-in of an OAuth server. */
+  signIn(id: string): Promise<KeyTestResult>
+  /** Trust the read-only marks of one server, so its read-only tools run with no prompt. */
+  setTrust(id: string, trust: boolean): Promise<void>
+}
+
 export interface SettingsApi {
+  mcp: McpApi
   get(): Promise<SettingsSnapshot>
   save(s: Settings): Promise<Settings>
   /** Stores the key (main process only keeps it). Resolves to an error message or null. */

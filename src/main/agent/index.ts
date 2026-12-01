@@ -15,6 +15,7 @@ import { captureForModel } from '../capture'
 import { getLastPointer } from '../cursor'
 import { getApiKey } from '../keystore'
 import { hasAccessibility } from '../mac-permissions'
+import { within } from '../quit'
 import { log } from '../log'
 import { sendAnnotations, sendBubble, sendControl } from '../overlay'
 import { closePanel, showAgentCard } from '../panel'
@@ -26,6 +27,8 @@ import { NutInput } from './input-nut'
 import { PortalInput } from './input-portal'
 import { hideJobsWindow, openJobsWindow, pushJobs, registerJobsIpc } from './jobs-window'
 import { JobRunner } from './job'
+import { McpSession } from '../mcp/manager'
+import { getServers } from '../mcp/store'
 import { canWatchPointer, startTakeBack, type TakeBack } from './takeback'
 
 const isWayland = process.env['XDG_SESSION_TYPE'] === 'wayland'
@@ -37,10 +40,15 @@ const CARD_GONE_MS = 160
 const DRAW_ID = 2_000_000
 /** The pointer feed is late. After a click of the user, wait before the mouse watch starts. */
 const ARM_DELAY_MS = 500
+/** A tool call can hold long arguments, so the reply may need more than a screen action. */
+const REPLY_MAX_TOKENS = 900
+
+const QUIT_CLOSE_MS = 2000
 
 let history = new JobHistory('')
 let runner: JobRunner | null = null
 let takeBack: TakeBack | null = null
+let mcp: McpSession | null = null
 let current: JobRecord | null = null
 /** The state line of the card. */
 let line = ''
@@ -80,6 +88,14 @@ export function onAgentCard(action: AgentCardAction): void {
 
 export function stopJob(reason: StopReason): void {
   runner?.stop(reason)
+}
+
+/** Quit path: stop the job and close the MCP servers. A slow server gets 2 seconds. */
+export async function shutdownAgent(): Promise<void> {
+  stopJob('quit')
+  const m = mcp
+  mcp = null
+  if (m) await within(m.close(), QUIT_CLOSE_MS)
 }
 
 export { openJobsWindow }
@@ -161,6 +177,7 @@ export async function startJob(task: string): Promise<string | null> {
   const settings = getSettings()
   interrupt()
   const input = makeInput()
+  const session = new McpSession(getServers())
   let watchRef: TakeBack | null = null
   const armLater = (): void => {
     watchRef?.watch.pause()
@@ -179,6 +196,7 @@ export async function startJob(task: string): Promise<string | null> {
     },
     {
       input,
+      tools: session,
       now: Date.now,
       sleep,
       gate: new ApprovalGate((a, signal) => askUser(a, signal)),
@@ -201,7 +219,7 @@ export async function startJob(task: string): Promise<string | null> {
         }
       },
       ask: (messages, signal) =>
-        client.chat(getSettings().chatModel, messages, { signal, maxTokens: 600 }),
+        client.chat(getSettings().chatModel, messages, { signal, maxTokens: REPLY_MAX_TOKENS }),
       resolve: (a, screens) => {
         const origins = new Map(
           screen.getAllDisplays().map((d) => [d.id, { x: d.bounds.x, y: d.bounds.y }] as const)
@@ -237,6 +255,7 @@ export async function startJob(task: string): Promise<string | null> {
     }
   )
   runner = job
+  mcp = session
   current = job.record
   history.put(current)
   onActivity('Agent: working…')
@@ -264,6 +283,8 @@ export async function startJob(task: string): Promise<string | null> {
 }
 
 function finishEarly(message: string): string {
+  void mcp?.close()
+  mcp = null
   clearTimeout(armTimer)
   runner = null
   current = null
@@ -294,6 +315,8 @@ function askUser(a: ResolvedAction, signal: AbortSignal): Promise<Decision> {
 }
 
 function finish(rec: JobRecord): void {
+  void mcp?.close()
+  mcp = null
   clearTimeout(armTimer)
   current = null
   runner = null

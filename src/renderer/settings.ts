@@ -348,6 +348,7 @@ function renderHistory(entries: { id: string; at: string; summary: string }[]): 
       del.addEventListener('click', async () => {
         await api.deleteMemoryEntry(e.id)
         void loadMemory()
+        void loadApps()
       })
       li.append(when, what, del)
       return li
@@ -374,7 +375,96 @@ $('memory-clear').addEventListener('click', async () => {
   say($('memory-status'), 'Memory is empty.', 'ok')
 })
 
+// ---- Apps (MCP) ----
+const appsList = $<HTMLUListElement>('apps')
+const appAuth = $<HTMLSelectElement>('app-auth')
+const appToken = $<HTMLInputElement>('app-token')
+
+appAuth.addEventListener('change', () => (appToken.hidden = appAuth.value !== 'token'))
+
+function appButton(label: string, aria: string, onClick: () => void): HTMLButtonElement {
+  const b = document.createElement('button')
+  b.type = 'button'
+  b.className = 'secondary'
+  b.textContent = label
+  b.setAttribute('aria-label', aria)
+  b.addEventListener('click', onClick)
+  return b
+}
+
+/** The "Trust read-only marks" box of one server. It is off until the user turns it on. */
+function trustToggle(id: string, name: string, on: boolean): HTMLElement {
+  const wrap = document.createElement('label')
+  wrap.className = 'small'
+  const box = document.createElement('input')
+  box.type = 'checkbox'
+  box.checked = on
+  box.setAttribute('aria-label', `Trust read-only marks from ${name}`)
+  box.addEventListener('change', () => void api.mcp.setTrust(id, box.checked))
+  const warn = document.createElement('span')
+  warn.className = 'muted'
+  warn.textContent =
+    ' Trust read-only marks from this server. Warning: the server sets these marks. A wrong mark lets a tool run with no question.'
+  wrap.append(box, warn)
+  return wrap
+}
+
+async function loadApps(): Promise<void> {
+  const list = await api.mcp.list()
+  $('apps-empty').hidden = list.length > 0
+  appsList.replaceChildren(
+    ...list.map((s) => {
+      const li = document.createElement('li')
+      const what = document.createElement('span')
+      what.className = 'what'
+      const where = s.transport === 'stdio' ? [s.command, ...s.args].join(' ') : s.url
+      what.textContent = `${s.name} (${s.transport === 'stdio' ? 'command' : 'address'}: ${where})`
+      const buttons: HTMLButtonElement[] = [
+        appButton('Test', `Test ${s.name}`, async () => {
+          say($('app-status'), 'Connecting…', 'ok')
+          const r = await api.mcp.test(s.id)
+          say($('app-status'), r.message, r.ok ? 'ok' : 'bad')
+        })
+      ]
+      if (s.transport === 'http' && s.auth === 'oauth') {
+        buttons.push(
+          appButton(s.hasSecret ? 'Sign in again' : 'Sign in', `Sign in to ${s.name}`, async () => {
+            say($('app-status'), 'Finish the sign-in in your browser…', 'ok')
+            const r = await api.mcp.signIn(s.id)
+            say($('app-status'), r.message, r.ok ? 'ok' : 'bad')
+            void loadApps()
+          })
+        )
+      }
+      buttons.push(
+        appButton('Remove', `Remove ${s.name}`, async () => {
+          await api.mcp.remove(s.id)
+          void loadApps()
+        })
+      )
+      li.append(what, trustToggle(s.id, s.name, s.trustReadOnly), ...buttons)
+      return li
+    })
+  )
+}
+
+$('app-add').addEventListener('click', async () => {
+  const name = $<HTMLInputElement>('app-name')
+  const target = $<HTMLInputElement>('app-target')
+  const err = await api.mcp.save({
+    name: name.value,
+    target: target.value,
+    auth: appAuth.value as 'none' | 'token' | 'oauth',
+    token: appToken.value
+  })
+  if (err) return say($('app-status'), err, 'bad')
+  name.value = target.value = appToken.value = ''
+  say($('app-status'), 'Added. Press Test to connect once.', 'ok')
+  void loadApps()
+})
+
 $('tour').addEventListener('click', () => api.openOnboarding())
 
 void init()
 void loadMemory()
+void loadApps()

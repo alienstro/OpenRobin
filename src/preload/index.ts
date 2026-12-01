@@ -91,6 +91,14 @@ if (page.endsWith('panel.html')) {
     saveProfile: (t) => ipcRenderer.invoke(IPC.memorySaveProfile, t),
     deleteMemoryEntry: (id) => ipcRenderer.invoke(IPC.memoryDelete, id),
     clearMemory: () => ipcRenderer.invoke(IPC.memoryClear),
+    mcp: {
+      list: () => ipcRenderer.invoke(IPC.mcpList),
+      save: (d) => ipcRenderer.invoke(IPC.mcpSave, d),
+      remove: (id) => ipcRenderer.invoke(IPC.mcpRemove, id),
+      test: (id) => ipcRenderer.invoke(IPC.mcpTest, id),
+      signIn: (id) => ipcRenderer.invoke(IPC.mcpSignIn, id),
+      setTrust: (id, trust) => ipcRenderer.invoke(IPC.mcpTrust, { id, trust })
+    },
     openOnboarding: () => ipcRenderer.send(IPC.openOnboarding),
     openExternal: (url) => ipcRenderer.send(IPC.openExternal, url),
     close: () => ipcRenderer.send(IPC.closeSettings)
