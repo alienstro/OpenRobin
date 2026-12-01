@@ -33,10 +33,12 @@ export async function loadSettings(): Promise<Settings> {
 export const getSettings = (): Settings => current
 
 export async function saveSettings(next: unknown): Promise<Settings> {
-  current = normalizeSettings(next)
-  if (applyLanguage()) for (const fn of languageListeners) fn()
+  const merged = normalizeSettings(next)
+  // Write first: when the write fails, the windows keep the old language and the old settings.
   await mkdir(app.getPath('userData'), { recursive: true })
-  await writeFile(file(), JSON.stringify(current, null, 2))
+  await writeFile(file(), JSON.stringify(merged, null, 2))
+  current = merged
+  if (applyLanguage()) for (const fn of languageListeners) fn()
   log('settings', 'saved', current)
   return current
 }

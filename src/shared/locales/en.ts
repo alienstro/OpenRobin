@@ -113,6 +113,9 @@ export const en = {
   'tool.call': 'Use the tool "{tool}" of "{server}" with {args}',
   'job.routineTitle': 'Routine {routine}: {task}',
   'agent.needsKey': 'Add your OpenRouter key in Settings first.',
+  'agent.jobRunning': 'A job runs now. Stop it first.',
+  'agent.noPointer':
+    'OpenRobin cannot see the mouse pointer on this desktop, so you could not take back control by moving the mouse. The agent does not start without it.',
   'agent.writeTask': 'Write a task first.',
   'agent.lookingAtScreen': 'Looking at the screen…',
   'agent.working': 'Working…',

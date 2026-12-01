@@ -1,4 +1,4 @@
-import { setLocale, t, type MessageKey } from '../shared/i18n'
+import { getLocale, setLocale, t, type MessageKey } from '../shared/i18n'
 
 declare global {
   interface Window {
@@ -8,6 +8,12 @@ declare global {
 }
 
 setLocale(window.openrobinLocale ?? 'en')
+
+/** The main process changed the language: this window draws its texts in the new language. */
+export function switchLocale(code: string): void {
+  setLocale(code)
+  document.documentElement.lang = code
+}
 
 const RICH_TAGS = new Set(['b', 'em', 'code', 'kbd', 'a'])
 
@@ -46,7 +52,7 @@ const key = (v: string | null): MessageKey => v as MessageKey
  * `data-i18n` (the text), `data-i18n-placeholder`, `data-i18n-title`, `data-i18n-aria-label`.
  */
 export function applyI18n(root: ParentNode = document): void {
-  document.documentElement.lang = window.openrobinLocale ?? 'en'
+  document.documentElement.lang = getLocale().code
   for (const el of root.querySelectorAll('[data-i18n]')) {
     setRich(el, t(key(el.getAttribute('data-i18n'))))
   }

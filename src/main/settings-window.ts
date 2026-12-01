@@ -39,16 +39,20 @@ export function setOnboardingOpener(fn: () => void): void {
 }
 /** The default push-to-talk keys. A Mac holds Control+Option (see shared/chord.ts). */
 const DEFAULT_LABEL = process.platform === 'darwin' ? 'Ctrl+Option' : 'Ctrl+Alt+Space'
-let hotkeyInfo = { label: DEFAULT_LABEL, status: '' }
+/** `status` is a function, so the text follows a change of language. */
+let hotkeyInfo: { label: string; status: (() => string) | null } = {
+  label: DEFAULT_LABEL,
+  status: null
+}
 
 /** `label` names the keys when they differ from the default (the Mac fallback shortcut). */
-export function setHotkeyInfo(status: string, label = DEFAULT_LABEL): void {
+export function setHotkeyInfo(status: () => string, label = DEFAULT_LABEL): void {
   hotkeyInfo = { label, status }
 }
 
 export const getHotkeyLabel = (): string => hotkeyInfo.label
 
-export const getHotkeyStatus = (): string => hotkeyInfo.status || t('hotkey.starting')
+export const getHotkeyStatus = (): string => hotkeyInfo.status?.() || t('hotkey.starting')
 
 export function pushOverlayConfig(): void {
   const s = getSettings()

@@ -39,6 +39,8 @@ let onAgent: (action: AgentCardAction) => void = () => undefined
 let mode: PanelInit['mode'] | null = null
 /** The agent card in the window is the approval prompt (next to the pointer). */
 let agentApprove = false
+/** The newest content of the card. A reload for a new language draws it again. */
+let lastInit: PanelInit | null = null
 
 export function initPanel(deps: {
   onAsk: (text: string) => void
@@ -83,6 +85,18 @@ export function closePanel(): void {
   win = null
 }
 
+/**
+ * The language changed: load the page again, then send the card again. A job that waits for
+ * an approval keeps its Allow and Deny buttons.
+ */
+export function reloadPanelForLanguage(): void {
+  const w = win
+  const init = lastInit
+  if (!w || w.isDestroyed() || !init) return
+  w.webContents.once('did-finish-load', () => w.webContents.send(IPC.panelInit, init))
+  w.webContents.reload()
+}
+
 /** The panel window, for the screenshot dev tool. */
 export const getPanelWindow = (): BrowserWindow | null => (win && !win.isDestroyed() ? win : null)
 
@@ -90,6 +104,7 @@ function open(init: PanelInit, height: number): void {
   closePanel()
   const ask = init.mode === 'ask'
   mode = init.mode
+  lastInit = init
   const pointer = getLastPointer() ?? fixedCorner()
   const displays = screen.getAllDisplays().map((d) => ({ bounds: d.bounds }))
   const bounds = (displayAt(displays, pointer) ?? displays[0])?.bounds
@@ -188,7 +203,8 @@ export const walkCardShown = (): boolean => mode === 'walk'
 export function showAgentCard(agent: AgentCard): void {
   // The same kind of card: send the new text. A new window each time would flicker.
   if (win && !win.isDestroyed() && mode === 'agent' && agentApprove === !!agent.approve) {
-    win.webContents.send(IPC.panelInit, { mode: 'agent', suggestions: [], agent })
+    lastInit = { mode: 'agent', suggestions: [], agent }
+    win.webContents.send(IPC.panelInit, lastInit)
     return
   }
   agentApprove = !!agent.approve

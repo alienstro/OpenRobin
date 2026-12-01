@@ -153,9 +153,9 @@ function makeInput(): InputBackend {
 /** The reason why a job cannot start now, or ''. */
 function blockedReason(): string {
   if (!getApiKey()) return t('agent.needsKey')
-  if (runner) return 'A job runs now. Stop it first.'
+  if (runner) return t('agent.jobRunning')
   if (!canWatchPointer()) {
-    return 'OpenRobin cannot see the mouse pointer on this desktop, so you could not take back control by moving the mouse. The agent does not start without it.'
+    return t('agent.noPointer')
   }
   return ''
 }

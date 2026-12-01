@@ -22,8 +22,11 @@ language, so the model, the speech-to-text model and the speech model all matter
 - HTML pages use `data-i18n` attributes, filled by `applyI18n`. A text may hold only `<b>`, `<em>`,
   `<code>`, `<kbd>` and `<a>`, and the page gives each `<a>` its address, so a catalog cannot add a
   script or a link.
-- The setting `language` is `auto` (the system language) or a locale code. A change reloads the
-  windows and builds the tray menu again.
+- The setting `language` is `auto` (the system language) or a locale code. The app saves the file
+  first and then applies the new language. A change reloads the Settings, tour and jobs windows
+  and builds the tray menu again. It does not reload the overlays: they hold the microphone and
+  the live state, so they draw their texts again after a message. The panel reloads, and the app
+  sends the card again, so an approval prompt keeps its buttons.
 - The browser extension uses `_locales` and `chrome.i18n`. It follows the language of the browser,
   as the stores expect, not the setting of the app.
 - The instructions that the app sends to the model stay in English. For a language other than

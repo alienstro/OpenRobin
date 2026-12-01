@@ -33,7 +33,8 @@ const api: OverlayApi = {
   },
   sendClipEvent: (e) => ipcRenderer.send(IPC.clipEvent, e),
   onConfig: on(IPC.overlayConfig),
-  onControl: on(IPC.control)
+  onControl: on(IPC.control),
+  onLocale: on(IPC.localeChanged)
 }
 
 // One preload for both windows (sandboxed preloads can't load shared chunks). Each page only

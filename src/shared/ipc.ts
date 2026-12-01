@@ -90,6 +90,8 @@ export const IPC = {
   mcpTrust: 'mcp:trust',
   /** A window asks for its locale code, one time, when its preload starts (sendSync). */
   localeGet: 'locale:get',
+  /** The language changed. The overlays and the panel draw their texts again, with no reload. */
+  localeChanged: 'locale:changed',
   updateGet: 'update:get',
   updateCheck: 'update:check',
   updateRestart: 'update:restart',
@@ -207,6 +209,7 @@ export interface OverlayApi {
   sendClipEvent(e: ClipEvent): void
   onConfig(cb: (c: OverlayConfig) => void): void
   onControl(cb: (c: ControlState) => void): void
+  onLocale(cb: (code: string) => void): void
 }
 
 /** The "OpenRobin is in control" frame of the overlay. */
