@@ -15,6 +15,8 @@ let status = 'disconnected'
 let lastError = ''
 /** Waiting for the answer of the app to a pairing code. */
 let pairing = null
+/** What the last hello carried: 'token' or 'pair'. */
+let lastHello = 'token'
 
 /** Read the page: the visible text and a numbered list of the elements that the user can use. */
 function readPage() {
@@ -31,6 +33,8 @@ function readPage() {
         .trim()
         .replace(/</g, '‹')
         .slice(0, 80)
+        // The cut can end after a space. The app trims too, so both sides must trim last (S10).
+        .trim()
     const aria = el.getAttribute('aria-label')
     if (aria) return text(aria)
     if (el.labels && el.labels.length) return text(el.labels[0].innerText)
@@ -161,6 +165,11 @@ function actOnPage(kind, ref, text, expect) {
     return { ok: true }
   }
   if (el.isContentEditable) {
+    // A focus handler of the page can move the focus. The text must go only to the approved
+    // element (review N6).
+    if (document.activeElement !== el || globalThis.__orSensitive(document.activeElement)) {
+      return { error: 'The page moved the focus. Read the page again.' }
+    }
     document.execCommand('selectAll')
     document.execCommand('insertText', false, text)
     return { ok: true }
@@ -224,6 +233,10 @@ async function handle(msg) {
     }
     case 'go': {
       if (!/^https?:\/\//.test(msg.url)) throw new Error('Only http and https addresses.')
+      // The user may have changed tabs after the approval. Do not replace another page (N4).
+      if (msg.expectUrl && tab.url !== msg.expectUrl) {
+        throw new Error('The active tab changed. Read the page again.')
+      }
       const loaded = waitForLoad(tab.id)
       await api.tabs.update(tab.id, { url: msg.url })
       await loaded
@@ -245,7 +258,8 @@ async function onMessage(msg) {
   } else if (msg.t === 'denied') {
     status = 'denied'
     lastError = String(msg.reason || 'Not paired.')
-    await api.storage.local.remove('token')
+    // A wrong code must not remove a token that works. Only a token hello can lose it (S11).
+    if (lastHello === 'token') await api.storage.local.remove('token')
     pairing?.reject(new Error(lastError))
     pairing = null
   } else if (msg.t === 'cmd' && typeof msg.id === 'number') {
@@ -284,6 +298,7 @@ async function connect(pair) {
     status = 'connecting'
   }
   if (fresh || pair) {
+    lastHello = pair ? 'pair' : 'token'
     port.postMessage({ t: 'hello', browser: BROWSER, ...(pair ? { pair } : { token }) })
   }
 }

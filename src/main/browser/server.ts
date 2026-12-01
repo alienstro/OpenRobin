@@ -7,7 +7,6 @@
 import { createHash } from 'node:crypto'
 import { chmodSync, existsSync, unlinkSync } from 'node:fs'
 import { createServer, type Server, type Socket } from 'node:net'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
   MAX_LINE,
@@ -21,13 +20,18 @@ import type { PairingBook } from './pairing'
 const HELLO_WAIT_MS = 5000
 const REQUEST_TIMEOUT_MS = 30_000
 
-/** The socket path. It is short (a Unix socket path has a limit of about 100 characters) and it is per data folder. */
-export function socketPath(userData: string): string {
-  const override = process.env['OPENROBIN_BROWSER_SOCKET']
+/**
+ * The socket path. It is per data folder. With no `XDG_RUNTIME_DIR` it goes in the data folder,
+ * which `initBrowser` makes private (mode 0700). It never goes in a shared folder such as `/tmp`,
+ * where another user could bind the path first (review S2).
+ */
+export function socketPath(userData: string, env: NodeJS.ProcessEnv = process.env): string {
+  const override = env['OPENROBIN_BROWSER_SOCKET']
   if (override) return override
-  const dir = process.env['XDG_RUNTIME_DIR'] || tmpdir()
+  const runtime = env['XDG_RUNTIME_DIR']
+  if (!runtime) return join(userData, 'browser.sock')
   const id = createHash('sha256').update(userData).digest('hex').slice(0, 10)
-  return join(dir, `openrobin-${id}.sock`)
+  return join(runtime, `openrobin-${id}.sock`)
 }
 
 interface Conn {

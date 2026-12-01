@@ -64,7 +64,11 @@ export class BrowserLink implements BrowserBackend {
   }
 
   async go(url: string, signal: AbortSignal): Promise<string> {
-    const data = await this.server.request({ cmd: 'go', url }, signal)
+    // The tab must still show the page of the last read, if there was one (review N4).
+    const data = await this.server.request(
+      { cmd: 'go', url, ...(this.snapshot ? { expectUrl: this.snapshot.url } : {}) },
+      signal
+    )
     this.snapshot = null
     return pageNote('Opened', data)
   }

@@ -4,6 +4,7 @@
  * only the SHA-256 of the token. No Electron import, so the unit tests can run it.
  */
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
+import { readFile, rename, writeFile } from 'node:fs/promises'
 
 export const CODE_TTL_MS = 120_000
 export const MAX_CODE_TRIES = 5
@@ -96,4 +97,20 @@ export function normalizePaired(raw: unknown): PairedBrowser[] {
         typeof (p as PairedBrowser).at === 'number'
     )
     .slice(-MAX_PAIRED)
+}
+
+/** Read the saved pairings. A missing or corrupt file gives an empty list (review S3). */
+export async function readPaired(file: string): Promise<PairedBrowser[]> {
+  try {
+    return normalizePaired(JSON.parse(await readFile(file, 'utf8')))
+  } catch {
+    return []
+  }
+}
+
+/** Write the file in one step: a stop in the middle cannot leave half a file. */
+export async function writeAtomic(file: string, text: string): Promise<void> {
+  const tmp = `${file}.tmp`
+  await writeFile(tmp, text, { mode: 0o600 })
+  await rename(tmp, file)
 }

@@ -52,6 +52,8 @@ export function oneLine(s: unknown, n: number): string {
       // `<` becomes a look-alike, so a text cannot close the data block of the prompt.
       .replace(/</g, '‹')
       .slice(0, n)
+      // The cut can end after a space. The extension trims last too (review S10).
+      .trim()
   )
 }
 

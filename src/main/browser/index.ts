@@ -1,11 +1,11 @@
 /** The browser link of the app: the socket server, the pairing book and the install step. */
 import { app } from 'electron'
-import { readFile, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { chmod, mkdir } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import { log } from '../log'
 import { installHost, type InstallResult } from './install'
 import { BrowserLink } from './link'
-import { normalizePaired, PairingBook } from './pairing'
+import { PairingBook, readPaired, writeAtomic } from './pairing'
 import { BrowserServer, socketPath } from './server'
 
 let book: PairingBook | null = null
@@ -16,16 +16,21 @@ const pairFile = (): string => join(app.getPath('userData'), 'browser-pairing.js
 
 /** Start the socket server. A failure is logged: the rest of the app works without the browser. */
 export async function initBrowser(): Promise<void> {
-  const saved = await readFile(pairFile(), 'utf8').then(
-    (t) => normalizePaired(JSON.parse(t)),
-    () => []
-  )
+  const saved = await readPaired(pairFile())
   book = new PairingBook(saved, (list) => {
-    void writeFile(pairFile(), JSON.stringify(list), { mode: 0o600 })
+    writeAtomic(pairFile(), JSON.stringify(list)).catch((e: Error) =>
+      log('browser', 'the pairing file was not saved:', e.message)
+    )
   })
-  server = new BrowserServer(socketPath(app.getPath('userData')), book)
+  const path = socketPath(app.getPath('userData'))
+  server = new BrowserServer(path, book)
   link = new BrowserLink(server)
   try {
+    // The folder of the socket belongs to the user only (review S2). A runtime folder is already so.
+    if (dirname(path) === app.getPath('userData')) {
+      await mkdir(dirname(path), { recursive: true, mode: 0o700 })
+      await chmod(dirname(path), 0o700)
+    }
     await server.start()
   } catch (e) {
     log('browser', 'the socket server did not start:', (e as Error).message)

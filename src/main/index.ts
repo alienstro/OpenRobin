@@ -195,7 +195,8 @@ app.whenReady().then(async () => {
   await initKeystore()
   await loadServers()
   await loadRoutines()
-  await initBrowser()
+  // A failure of the browser link must not stop the start of the app (review S3).
+  await initBrowser().catch((e: Error) => log('browser', 'init failed:', e.message))
   app.on('before-quit', shutdownBrowser)
   registerSettingsIpc()
   registerOnboardingIpc()

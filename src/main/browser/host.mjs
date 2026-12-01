@@ -2,8 +2,11 @@
 // browser (standard input and output, 4-byte length + JSON) and the app (a Unix socket, one JSON
 // message on each line). It has no logic and no network: the socket is a file of the user.
 // The app writes this file to its data folder and starts it with ELECTRON_RUN_AS_NODE.
+import fs from 'node:fs'
+import { clearTimeout, setTimeout } from 'node:timers'
 import net from 'node:net'
 import os from 'node:os'
+import path from 'node:path'
 
 const SOCKET = process.env.OPENROBIN_BROWSER_SOCKET
 const MAX = 1_000_000
@@ -14,6 +17,8 @@ let sock = null
 let hello = null
 let inbuf = Buffer.alloc(0)
 let wait = 1000
+/** The timer of the next reconnect. One only, so a hello in the wait cannot open a second socket. */
+let retry = null
 
 function toBrowser(obj) {
   const body = Buffer.from(JSON.stringify(obj))
@@ -33,8 +38,29 @@ function toApp(obj) {
   else if (queue.push(obj) > 50) queue.shift()
 }
 
+/** The socket and its folder must belong to this user. Another user could bind the path first. */
+function socketIsMine() {
+  try {
+    const uid = process.getuid?.()
+    const st = fs.lstatSync(SOCKET)
+    const dir = fs.lstatSync(path.dirname(SOCKET))
+    return st.isSocket() && (uid === undefined || (st.uid === uid && dir.uid === uid))
+  } catch {
+    return false
+  }
+}
+
+function scheduleRetry() {
+  clearTimeout(retry)
+  retry = setTimeout(connect, wait)
+  wait = Math.min(wait * 2, 15000)
+}
+
 function connect() {
-  if (!hello) return
+  clearTimeout(retry)
+  retry = null
+  if (!hello || sock) return
+  if (!socketIsMine()) return scheduleRetry()
   let buf = ''
   const s = net.createConnection(SOCKET)
   sock = s
@@ -70,8 +96,7 @@ function connect() {
       queue.length = 0
     }
     // The app is not running or it closed: try again later. The browser port stays open.
-    if (hello) setTimeout(connect, wait)
-    wait = Math.min(wait * 2, 15000)
+    if (hello) scheduleRetry()
   })
 }
 

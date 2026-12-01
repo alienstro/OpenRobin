@@ -53,8 +53,10 @@ agent job ─► app ──Unix socket──► native messaging host ──stdi
 
 - The browser starts the **native messaging host** (`src/main/browser/host.mjs`). It copies messages
   between the browser and the app and has no other logic.
-- The host talks to the app through a **Unix socket**, a file in `$XDG_RUNTIME_DIR` (or the temporary
-  folder) with mode `0600`. The app opens **no network port**.
+- The host talks to the app through a **Unix socket**, a file in `$XDG_RUNTIME_DIR` (or, when that is
+  not set, in the private data folder of the app, mode `0700`) with mode `0600`. The socket never
+  goes in a shared folder such as `/tmp`. The host refuses a socket or a folder that another user
+  owns. The app opens **no network port**.
 - The app starts the host with `ELECTRON_RUN_AS_NODE=1`, using its own program, so you need no Node.js.
 - If the app is not running, the host waits and tries again. The extension needs no polling.
 

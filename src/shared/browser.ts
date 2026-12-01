@@ -134,7 +134,7 @@ export type ToExtension =
   | { t: 'cmd'; id: number; cmd: 'read' }
   | { t: 'cmd'; id: number; cmd: 'click'; ref: number; expect: Expect }
   | { t: 'cmd'; id: number; cmd: 'type'; ref: number; text: string; expect: Expect }
-  | { t: 'cmd'; id: number; cmd: 'go'; url: string }
+  | { t: 'cmd'; id: number; cmd: 'go'; url: string; expectUrl?: string }
 
 export interface Expect {
   url: string
