@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -56,7 +56,7 @@ describe('extension zips', () => {
     const out = mkdtempSync(join(tmpdir(), 'openrobin-zip-'))
     dirs.push(out)
     execFileSync('node', ['scripts/zip-extension.mjs', 'vTEST', out])
-    expect(readdirSync('out')).not.toContain('extension-zip')
+    expect(existsSync('out/extension-zip')).toBe(false)
   })
 })
 
