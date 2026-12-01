@@ -1,5 +1,5 @@
 /**
- * The first-run tour: key, microphone, screen capture, shortcuts and a short demo. It opens on
+ * The first-run tour: key, microphone, screen capture, shortcuts, morning suggestions and a short demo. It opens on
  * the first start, and the tray reopens it. The user can skip it at any step.
  */
 import { BrowserWindow, app, ipcMain, screen, systemPreferences } from 'electron'
@@ -80,7 +80,8 @@ export function registerOnboardingIpc(): void {
       hotkeyLabel: getHotkeyLabel(),
       hotkeyStatus: getHotkeyStatus(),
       typedTrigger: getSettings().typedTrigger,
-      typedStatus: typedStatus()
+      typedStatus: typedStatus(),
+      morningEnabled: getSettings().morningEnabled
     }
   })
   handle(IPC.onboardMic, async (): Promise<MicAccess> => {
@@ -130,6 +131,11 @@ export function registerOnboardingIpc(): void {
     if (!trigger) throw new Error('bad trigger')
     await saveSettings({ ...getSettings(), typedTrigger: trigger })
     return applyTypedTrigger()
+  })
+  handle(IPC.onboardMorning, async (on: unknown): Promise<boolean> => {
+    if (typeof on !== 'boolean') throw new Error('bad value')
+    await saveSettings({ ...getSettings(), morningEnabled: on })
+    return getSettings().morningEnabled
   })
   ipcMain.on(IPC.onboardStep, (e, n: unknown) => {
     if (trusted(e)) onShortcutStep = n === SHORTCUT_STEP

@@ -51,7 +51,7 @@ export const DEFAULT_SETTINGS: Settings = {
   agentMaxSteps: DEFAULT_LIMITS.maxSteps,
   agentMaxTokens: DEFAULT_LIMITS.maxTokens,
   agentMaxCostUsd: DEFAULT_LIMITS.maxCostUsd,
-  morningEnabled: true,
+  morningEnabled: false,
   morningTime: '09:00'
 }
 
