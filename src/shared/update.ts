@@ -28,7 +28,10 @@ export type UpdateState =
   | { kind: UpdateKind; phase: 'ready'; version: string; url: string }
   | { kind: UpdateKind; phase: 'error'; message: string }
 
-/** True when `latest` is a higher release than `current`. A pre-release counts as lower. */
+/**
+ * True when `latest` is a higher release than `current`. A pre-release counts as lower.
+ * A stable install never takes a pre-release, even a higher one (ADR 0002).
+ */
 export function isNewer(latest: string, current: string): boolean {
   const parse = (v: string): { n: number[]; pre: boolean } | null => {
     const m = /^v?(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?(\+.*)?$/.exec(v.trim())
@@ -37,6 +40,7 @@ export function isNewer(latest: string, current: string): boolean {
   const a = parse(latest)
   const b = parse(current)
   if (!a || !b) return false
+  if (a.pre && !b.pre) return false
   for (let i = 0; i < 3; i++) {
     if (a.n[i] !== b.n[i]) return a.n[i]! > b.n[i]!
   }

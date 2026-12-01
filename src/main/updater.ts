@@ -23,7 +23,7 @@ export interface UpdateFound {
 export interface UpdateBackend {
   check(): Promise<UpdateFound | null>
   /** Linux only: replace the app and restart. */
-  install?(): void
+  install?(): void | Promise<void>
 }
 
 export interface UpdateServiceDeps {
@@ -56,6 +56,7 @@ export function createUpdateService(d: UpdateServiceDeps): UpdateService {
   let state: UpdateState = { kind: d.kind, phase: 'idle' }
   let timer: unknown = null
   let running: Promise<UpdateState> | null = null
+  let restarting = false
   const told = new Set<string>()
 
   const set = (next: UpdateState): UpdateState => {
@@ -72,6 +73,8 @@ export function createUpdateService(d: UpdateServiceDeps): UpdateService {
 
   async function run(): Promise<UpdateState> {
     if (d.kind === 'none') return state
+    // A finished download stays: a later check, or a failed one, must not remove "Restart to update".
+    if (state.phase === 'ready') return state
     set({ kind: d.kind, phase: 'checking' })
     try {
       const found = await d.backend.check()
@@ -119,7 +122,13 @@ export function createUpdateService(d: UpdateServiceDeps): UpdateService {
       timer = null
     },
     restart() {
-      if (state.phase === 'ready') d.backend.install?.()
+      if (state.phase !== 'ready' || restarting) return
+      restarting = true
+      // The install may stop the agent first. A failure lets the user try again.
+      Promise.resolve(d.backend.install?.()).catch((e: unknown) => {
+        restarting = false
+        log('update', 'restart failed:', (e as Error).message)
+      })
     }
   }
 }
@@ -127,7 +136,7 @@ export function createUpdateService(d: UpdateServiceDeps): UpdateService {
 // ---- Electron wiring ----
 
 /** Linux AppImage: electron-updater loads the file. It never installs on its own. */
-function appImageBackend(): UpdateBackend {
+function appImageBackend(beforeRestart: () => Promise<void>): UpdateBackend {
   const { autoUpdater } = electronUpdater
   autoUpdater.autoDownload = true
   autoUpdater.autoInstallOnAppQuit = false
@@ -143,7 +152,12 @@ function appImageBackend(): UpdateBackend {
         download: r.downloadPromise ?? undefined
       }
     },
-    install: () => autoUpdater.quitAndInstall()
+    install: async () => {
+      // quitAndInstall starts the new AppImage at once. The new process needs the single-instance lock,
+      // so the old process stops its work and gives the lock back first (ADR 0003).
+      await beforeRestart()
+      autoUpdater.quitAndInstall()
+    }
   }
 }
 
@@ -196,8 +210,13 @@ export function updateMenuItems(): Electron.MenuItemConstructorOptions[] {
   return []
 }
 
-async function askUser(s: UpdateState & { phase: 'available' | 'ready' }): Promise<void> {
-  const parent = BrowserWindow.getAllWindows().find((w) => w.isVisible()) ?? undefined
+async function askUser(
+  s: UpdateState & { phase: 'available' | 'ready' },
+  getParent: () => BrowserWindow | null
+): Promise<void> {
+  // The overlays are click-through and take no focus: never use one as the parent of the dialog.
+  const win = getParent()
+  const parent = win && !win.isDestroyed() ? win : undefined
   const ready = s.phase === 'ready'
   const opts: Electron.MessageBoxOptions = {
     type: 'info',
@@ -219,7 +238,13 @@ async function askUser(s: UpdateState & { phase: 'available' | 'ready' }): Promi
 }
 
 /** Start the update checks. Does nothing in a dev run or in a package-manager install. */
-export function initUpdater(onChange: () => void): void {
+export function initUpdater(opts: {
+  onChange: () => void
+  /** The window that can own the update dialog (Settings), or null for no parent. */
+  getDialogParent: () => BrowserWindow | null
+  /** Runs before the restart: stop the work and release the single-instance lock. */
+  beforeRestart: () => Promise<void>
+}): void {
   const kind = updateKind({
     platform: process.platform,
     packaged: app.isPackaged,
@@ -227,7 +252,7 @@ export function initUpdater(onChange: () => void): void {
   })
   const backend =
     kind === 'download'
-      ? appImageBackend()
+      ? appImageBackend(opts.beforeRestart)
       : kind === 'notify'
         ? releaseListBackend()
         : { check: async () => null }
@@ -238,9 +263,9 @@ export function initUpdater(onChange: () => void): void {
     isEnabled: () => getSettings().updateChecks,
     onState: (s) => {
       sendAll(s)
-      onChange()
+      opts.onChange()
     },
-    onNewVersion: (s) => void askUser(s)
+    onNewVersion: (s) => void askUser(s, opts.getDialogParent)
   })
   service.start()
 }
