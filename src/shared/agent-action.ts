@@ -69,6 +69,9 @@ export const MAX_SCROLL = 15
 const MAX_LABEL = 80
 const MAX_THOUGHT = 240
 
+/** Control (Cc), format (Cf, such as zero-width and bidi), line and paragraph separators. */
+const HIDDEN_CHARS = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u
+
 const clip = (s: unknown, n: number): string =>
   typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, n) : ''
 
@@ -166,10 +169,13 @@ export function parseAgentReply(text: string): AgentReply {
         throw new ReplyError('"text" must be a text.')
       }
       // Enter and Tab are keys. They need their own prompt, so they cannot hide in typed text.
-      if ([...act['text']].some((c) => c.charCodeAt(0) < 0x20)) {
-        throw new ReplyError('"text" must not hold a new line or other control characters.')
+      // Invisible and bidi characters would make the prompt show other text than the typed text.
+      if (HIDDEN_CHARS.test(act['text'])) {
+        throw new ReplyError(
+          '"text" must not hold a new line, a control character or an invisible character.'
+        )
       }
-      if (act['text'].length > MAX_TYPE_CHARS) {
+      if ([...act['text']].length > MAX_TYPE_CHARS) {
         throw new ReplyError(`"text" is longer than ${MAX_TYPE_CHARS} characters.`)
       }
       return { thought, step: { kind: 'type', text: act['text'], field: field(act), target } }

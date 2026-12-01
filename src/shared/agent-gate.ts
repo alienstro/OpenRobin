@@ -7,6 +7,15 @@ import type { ActionKind, ResolvedAction } from './agent-action'
 
 export type Decision = 'once' | 'job' | 'deny'
 
+/**
+ * Only these kinds can get a grant for the whole job. A `key` or `type` grant would cover other
+ * keys or other text than the user saw, such as Enter after a typed command (review B1).
+ */
+const JOB_GRANTABLE: ReadonlySet<ActionKind> = new Set<ActionKind>(['move', 'click', 'scroll'])
+
+/** True when the prompt may offer "Allow for this job" for the action. */
+export const canGrantForJob = (a: { kind: ActionKind }): boolean => JOB_GRANTABLE.has(a.kind)
+
 export class ApprovalGate {
   /** The action kinds that the user allowed for the whole job. */
   private readonly grants = new Set<ActionKind>()
@@ -22,21 +31,30 @@ export class ApprovalGate {
   /** True when the user allowed the action. */
   async check(action: ResolvedAction, signal: AbortSignal): Promise<boolean> {
     if (signal.aborted) return false
-    if (this.grants.has(action.kind)) return true
+    if (this.covers(action)) return true
     let decision: Decision
-    const stopped = new Promise<Decision>((resolve) =>
-      signal.addEventListener('abort', () => resolve('deny'), { once: true })
-    )
+    let onAbort = (): void => undefined
+    const stopped = new Promise<Decision>((resolve) => {
+      onAbort = (): void => resolve('deny')
+      signal.addEventListener('abort', onAbort, { once: true })
+    })
     try {
       // A prompt that never answers must not hold a stopped job.
       decision = await Promise.race([this.ask(action, signal), stopped])
     } catch {
       return false
+    } finally {
+      signal.removeEventListener('abort', onAbort)
     }
     // A stop that came while the prompt showed wins over a click on "Allow".
     if (signal.aborted) return false
-    if (decision === 'job') this.grants.add(action.kind)
+    if (decision === 'job' && canGrantForJob(action)) this.grants.add(action.kind)
     return decision === 'once' || decision === 'job'
+  }
+
+  /** True when a grant of the user answers the action with no prompt. */
+  covers(action: ResolvedAction): boolean {
+    return canGrantForJob(action) && this.grants.has(action.kind)
   }
 
   /** For the log and the tests. */

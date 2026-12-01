@@ -57,17 +57,16 @@ export interface PortalStream {
 
 /**
  * The stream that holds a global position, and the position inside that stream. A position
- * outside every stream goes to the nearest edge of the first stream: the pointer never leaves the
- * desktop.
+ * outside every stream gives null: the user approved that spot, so the pointer must not go to
+ * another spot on a screen that the user did not share (review S2).
  */
 export function toStreamPoint(
   p: Point,
   streams: PortalStream[]
 ): { node: number; x: number; y: number } | null {
-  const hit =
-    streams.find((s) => p.x >= s.x && p.x < s.x + s.width && p.y >= s.y && p.y < s.y + s.height) ??
-    streams[0]
+  const hit = streams.find(
+    (s) => p.x >= s.x && p.x < s.x + s.width && p.y >= s.y && p.y < s.y + s.height
+  )
   if (!hit) return null
-  const clamp = (v: number, max: number): number => Math.min(Math.max(v, 0), Math.max(0, max - 1))
-  return { node: hit.node, x: clamp(p.x - hit.x, hit.width), y: clamp(p.y - hit.y, hit.height) }
+  return { node: hit.node, x: p.x - hit.x, y: p.y - hit.y }
 }

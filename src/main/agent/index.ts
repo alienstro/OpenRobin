@@ -7,7 +7,7 @@ import { app, screen } from 'electron'
 import { join } from 'node:path'
 import { AppError } from '../../shared/errors'
 import { describeAction, type ResolvedAction } from '../../shared/agent-action'
-import { ApprovalGate, type Decision } from '../../shared/agent-gate'
+import { ApprovalGate, canGrantForJob, type Decision } from '../../shared/agent-gate'
 import { resolveAction } from '../../shared/agent-resolve'
 import type { JobRecord, StopReason } from '../../shared/agent-job'
 import type { AgentCardAction, AnnotationItem, JobsSnapshot } from '../../shared/ipc'
@@ -139,7 +139,9 @@ function card(text: string, approve?: ResolvedAction): void {
     maxSteps: getSettings().agentMaxSteps,
     line: text,
     hint,
-    ...(approve ? { approve: { action: describeAction(approve) } } : {})
+    ...(approve
+      ? { approve: { action: describeAction(approve), canJob: canGrantForJob(approve) } }
+      : {})
   })
 }
 
@@ -253,7 +255,11 @@ export async function startJob(task: string): Promise<string | null> {
   sendControl({ on: true, hint })
   card('Waiting for permission…')
   pushState()
-  void job.run().then(finish)
+  void job
+    .run()
+    .then(finish, (e: Error) =>
+      finish({ ...job.record, status: 'failed', reason: e.message, endedAt: Date.now() })
+    )
   return null
 }
 

@@ -32,6 +32,36 @@ import { buildAgentMessages } from './prompt'
 const SETTLE_AFTER_ACTION_MS = 600
 const MAX_BAD_REPLIES = 2
 const MAX_DENIALS_IN_A_ROW = 3
+/** The count for one screenshot, and the cap of the reply, when OpenRouter sends no usage. */
+const TOKENS_PER_IMAGE = 1600
+const REPLY_TOKEN_CAP = 600
+
+/**
+ * A safe count for a step when the provider sends no usage: the text, the images and the full
+ * reply cap. It lets the token cap hold (review S5).
+ */
+export function estimateStepTokens(messages: ChatMessage[]): number {
+  let n = REPLY_TOKEN_CAP
+  for (const m of messages) {
+    if (typeof m.content === 'string') n += Math.ceil(m.content.length / 4)
+    else {
+      for (const part of m.content) {
+        n += part.type === 'image_url' ? TOKENS_PER_IMAGE : Math.ceil(part.text.length / 4)
+      }
+    }
+  }
+  return n
+}
+
+/** Resolve with the promise, or reject when the signal aborts first. */
+function untilAborted<T>(p: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = (): void => reject(new Error('stopped'))
+    if (signal.aborted) return onAbort()
+    signal.addEventListener('abort', onAbort, { once: true })
+    p.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort))
+  })
+}
 
 const STOP_TEXT: Record<StopReason, string> = {
   button: 'You pressed Stop.',
@@ -108,7 +138,9 @@ export class JobRunner {
   async run(): Promise<JobRecord> {
     const { signal } = this.ctl
     try {
-      await this.deps.input.start()
+      if (signal.aborted) return this.end('stopped', this.stopText())
+      // A stop must not wait for a portal that never answers (review S4).
+      await untilAborted(this.deps.input.start(), signal)
       if (signal.aborted) return this.end('stopped', this.stopText())
       this.deps.ready()
       this.rec.status = 'running'
@@ -147,7 +179,7 @@ export class JobRunner {
       })
       note = undefined
       const answer = await this.deps.ask(messages, signal)
-      this.rec.tokens += answer.tokens
+      this.rec.tokens += answer.tokens > 0 ? answer.tokens : estimateStepTokens(messages)
       if (answer.costUsd !== null) this.rec.costUsd = (this.rec.costUsd ?? 0) + answer.costUsd
       if (signal.aborted) return this.end('stopped', this.stopText())
 
@@ -193,12 +225,14 @@ export class JobRunner {
     const resolved = this.deps.resolve(action, screens)
     if (!resolved) return { outcome: 'error', detail: 'That screen does not exist.' }
 
-    this.deps.beforeApproval(resolved)
+    // A granted action shows no prompt, so the mouse watch stays on (review S1).
+    const prompt = !this.deps.gate.covers(resolved)
+    if (prompt) this.deps.beforeApproval(resolved)
     let allowed = false
     try {
       allowed = await this.deps.gate.check(resolved, signal)
     } finally {
-      this.deps.afterApproval(allowed)
+      if (prompt) this.deps.afterApproval(allowed)
     }
     if (signal.aborted) return { outcome: 'stopped' }
     if (!allowed) return { outcome: 'denied', detail: 'The user denied it' }

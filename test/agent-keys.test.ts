@@ -38,8 +38,8 @@ describe('toStreamPoint', () => {
     expect(toStreamPoint({ x: 2000, y: 0 }, streams)).toEqual({ node: 2, x: 80, y: 200 })
     expect(toStreamPoint({ x: 10, y: 10 }, streams)).toEqual({ node: 1, x: 10, y: 10 })
   })
-  it('clamps a point outside every stream', () => {
-    expect(toStreamPoint({ x: -50, y: 5000 }, streams)).toEqual({ node: 1, x: 0, y: 1079 })
+  it('returns null for a point outside every stream', () => {
+    expect(toStreamPoint({ x: -50, y: 5000 }, streams)).toBeNull()
   })
   it('returns null with no stream', () => {
     expect(toStreamPoint({ x: 1, y: 1 }, [])).toBeNull()

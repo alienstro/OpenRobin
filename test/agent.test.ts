@@ -9,10 +9,10 @@ import {
   type ResolvedAction
 } from '../src/shared/agent-action'
 import { resolveAction } from '../src/shared/agent-resolve'
-import { ApprovalGate, type Decision } from '../src/shared/agent-gate'
+import { ApprovalGate, canGrantForJob, type Decision } from '../src/shared/agent-gate'
 import { PointerWatch } from '../src/shared/agent-watch'
 import { DEFAULT_LIMITS, type JobLimits } from '../src/shared/agent-job'
-import { JobRunner, type JobDeps } from '../src/main/agent/job'
+import { estimateStepTokens, JobRunner, type JobDeps } from '../src/main/agent/job'
 import type { InputBackend } from '../src/main/agent/input'
 import type { ScreenShot } from '../src/shared/annotations'
 
@@ -562,5 +562,106 @@ describe('resolveAction', () => {
   it('passes typing through with no position', () => {
     const t: AgentAction = { kind: 'type', text: 'a', field: 'text', target: 'x' }
     expect(resolveAction(t, screens, origins)).toEqual(t)
+  })
+})
+
+describe('review fixes (PR 6)', () => {
+  const key = (k: string): ResolvedAction =>
+    ({ kind: 'key', combo: { modifiers: [], key: k }, field: 'text', target: '' }) as ResolvedAction
+  const typed = (t: string): ResolvedAction =>
+    ({ kind: 'type', text: t, field: 'text', target: '' }) as ResolvedAction
+  const sig = (): AbortSignal => new AbortController().signal
+
+  it('B1: a job grant on key does not cover another key', async () => {
+    const ask = vi.fn(async (): Promise<Decision> => 'job')
+    const g = new ApprovalGate(ask)
+    await g.check(key('Tab'), sig())
+    expect(g.covers(key('Enter'))).toBe(false)
+    await g.check(key('Enter'), sig())
+    expect(ask).toHaveBeenCalledTimes(2)
+  })
+  it('B1: a job grant on type does not cover other text', async () => {
+    const ask = vi.fn(async (): Promise<Decision> => 'job')
+    const g = new ApprovalGate(ask)
+    await g.check(typed('hello'), sig())
+    await g.check(typed('rm -rf ~'), sig())
+    expect(ask).toHaveBeenCalledTimes(2)
+    expect(g.granted('type')).toBe(false)
+  })
+  it('B1: the prompt offers the job grant for pointer kinds only', () => {
+    expect(canGrantForJob({ kind: 'click' })).toBe(true)
+    expect(canGrantForJob({ kind: 'key' })).toBe(false)
+    expect(canGrantForJob({ kind: 'type' })).toBe(false)
+  })
+  it('N1: the gate removes its abort listener', async () => {
+    const ctl = new AbortController()
+    const add = vi.spyOn(ctl.signal, 'addEventListener')
+    const rem = vi.spyOn(ctl.signal, 'removeEventListener')
+    await new ApprovalGate(async () => 'once').check(typed('a'), ctl.signal)
+    expect(add).toHaveBeenCalledTimes(1)
+    expect(rem).toHaveBeenCalledTimes(1)
+  })
+
+  it('S1: a granted action does not pause the mouse watch', async () => {
+    const r = rig([click, click, reply({ type: 'done', summary: 'x' })], ['job'])
+    await run(r).run()
+    expect(r.calls.filter((c) => c === 'before')).toHaveLength(1)
+    expect(r.calls.filter((c) => c.startsWith('after'))).toHaveLength(1)
+  })
+
+  it.each([
+    ['DEL', 'a\u007fb'],
+    ['a C1 control', 'a\u0085b'],
+    ['a line separator', 'a b'],
+    ['a zero-width space', 'a​b'],
+    ['a bidi override', 'a‮b']
+  ])('S3: rejects %s in typed text', (_n, text) => {
+    expect(() => parseAgentReply(reply({ type: 'type', text }))).toThrow(ReplyError)
+  })
+  it('S3: counts the length in code points', () => {
+    const ok = '😀'.repeat(400)
+    expect(parseAgentReply(reply({ type: 'type', text: ok })).step).toMatchObject({ kind: 'type' })
+    expect(() => parseAgentReply(reply({ type: 'type', text: ok + '😀' }))).toThrow(ReplyError)
+  })
+
+  it('S4: a stop during input.start() ends the job and closes the input', async () => {
+    const r = rig([click])
+    r.input.start = () => new Promise<void>(() => undefined)
+    const job = run(r)
+    const p = job.run()
+    job.stop('button')
+    const rec = await p
+    expect(rec.status).toBe('stopped')
+    expect(r.calls).toContain('close')
+    expect(r.calls).not.toContain('ready')
+  })
+  it('S4: a stop before input.start() never starts it', async () => {
+    const r = rig([click])
+    const start = vi.spyOn(r.input, 'start')
+    const job = run(r)
+    job.stop('esc')
+    expect((await job.run()).status).toBe('stopped')
+    expect(start).not.toHaveBeenCalled()
+  })
+
+  it('S5: a reply with no usage still counts tokens against the cap', async () => {
+    const r = rig([click, click, click, click])
+    r.deps.ask = async () => ({ text: click, tokens: 0, costUsd: null })
+    const rec = await run(r, { ...DEFAULT_LIMITS, maxTokens: 5000, maxSteps: 50 }).run()
+    expect(rec.status).toBe('limit')
+    expect(rec.tokens).toBeGreaterThan(0)
+    expect(rec.steps.length).toBeLessThan(10)
+  })
+  it('S5: the estimate counts images, text and the reply cap', () => {
+    const n = estimateStepTokens([
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'a'.repeat(400) },
+          { type: 'image_url', image_url: { url: 'x' } }
+        ]
+      }
+    ])
+    expect(n).toBe(600 + 100 + 1600)
   })
 })

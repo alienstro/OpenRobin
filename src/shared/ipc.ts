@@ -212,7 +212,10 @@ export interface AgentCard {
   /** What the agent does now ("Looking at the screen…"). */
   line: string
   /** The action that waits for the user. Without it, the card only shows the state. */
-  approve?: { action: string }
+  approve?: {
+    action: string
+    /** False for key and type: no grant for the whole job. */ canJob: boolean
+  }
   /** How to take back control. */
   hint: string
 }

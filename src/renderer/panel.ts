@@ -62,6 +62,7 @@ function showAgent(c: NonNullable<PanelInit['agent']>): void {
   byId('agent-approve').hidden = !c.approve
   byId('agent-bar').hidden = !!c.approve
   if (c.approve) byId('agent-action').textContent = c.approve.action
+  byId('agent-job').hidden = !c.approve?.canJob
 }
 for (const [id, action] of [
   ['agent-stop', 'stop'],

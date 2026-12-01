@@ -34,14 +34,14 @@ screenshot ─► model (one JSON action) ─► approval prompt ─► action �
 Before each action, the prompt shows next to the pointer. It names the action ("Click at
 'Save button'"), and the overlay draws a ring on the target. The buttons are:
 
-| Button                 | Effect                                                                |
-| ---------------------- | --------------------------------------------------------------------- |
-| **Allow once**         | Runs this action. The next action asks again.                         |
-| **Allow for this job** | Runs this action, and every later action of the same kind in this job |
-| **Deny**               | The action does not run. The model hears that you said no.            |
+| Button                 | Effect                                                                                                   |
+| ---------------------- | -------------------------------------------------------------------------------------------------------- |
+| **Allow once**         | Runs this action. The next action asks again.                                                            |
+| **Allow for this job** | Runs this action, and every later action of the same kind in this job. Not offered for `type` and `key`. |
+| **Deny**               | The action does not run. The model hears that you said no.                                               |
 
-The default is to ask for each action. A grant covers one kind (`click`, `move`, `scroll`, `type`
-or `key`) and ends with the job.
+The default is to ask for each action. A grant covers one kind (`click`, `move` or `scroll`) and ends with the job. `type` and `key`
+always ask: a grant would cover other text or other keys, such as Enter, than the user saw.
 
 - `ApprovalGate` (`shared/agent-gate.ts`) fails closed. An error, a closed prompt, no answer for
   90 seconds or a stop all count as **Deny**.
