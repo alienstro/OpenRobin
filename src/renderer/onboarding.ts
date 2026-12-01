@@ -3,7 +3,14 @@ import type { OnboardingSnapshot } from '../shared/ipc'
 const api = window.openrobinOnboarding
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T
 
-const STEPS = ['step-key', 'step-mic', 'step-screen', 'step-keys', 'step-demo'] as const
+const STEPS = [
+  'step-key',
+  'step-mic',
+  'step-screen',
+  'step-keys',
+  'step-morning',
+  'step-demo'
+] as const
 let index = 0
 let snap: OnboardingSnapshot
 
@@ -223,6 +230,19 @@ api.onPtt((down) => {
   }
 })
 
+const morning = $<HTMLInputElement>('morning-on')
+morning.addEventListener('change', async () => {
+  morning.disabled = true
+  try {
+    morning.checked = await api.setMorning(morning.checked)
+    $('morning-status').textContent = morning.checked
+      ? 'Morning suggestions are on.'
+      : 'Morning suggestions are off.'
+  } finally {
+    morning.disabled = false
+  }
+})
+
 const typed = $<HTMLSelectElement>('typed')
 typed.addEventListener('change', async () => {
   $('typed-status').textContent = await api.setTypedTrigger(
@@ -259,6 +279,7 @@ async function init(): Promise<void> {
   $('ptt-label').textContent = snap.hotkeyLabel
   $('ptt-label-2').textContent = snap.hotkeyLabel
   typed.value = snap.typedTrigger
+  morning.checked = snap.morningEnabled
   $('typed-status').textContent = snap.typedStatus
   say(
     $('key-status'),

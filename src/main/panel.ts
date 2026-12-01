@@ -201,3 +201,9 @@ export function showAgentCard(agent: AgentCard): void {
 
 /** True while the agent card or the approval prompt is on the screen. */
 export const agentCardShown = (): boolean => mode === 'agent'
+
+/** True while the panel holds something that the user works with: a question box or a card. */
+/** True while follow-up pills show. A routine must not replace them. */
+export const pillsShown = (): boolean => mode === 'pills'
+
+export const panelInUse = (): boolean => mode === 'ask' || mode === 'walk' || mode === 'agent'

@@ -58,7 +58,7 @@ function render(s: JobsSnapshot): void {
   if (s.current) {
     const j = s.current
     byId('live-status').textContent = LABEL[j.status]
-    byId('live-task').textContent = j.task
+    byId('live-task').textContent = j.routine ? `Routine ${j.routine}: ${j.task}` : j.task
     byId('live-steps').replaceChildren(...Array.from(stepList(j).children))
     byId('live-meta').textContent = meta(j)
   }
@@ -70,7 +70,7 @@ function render(s: JobsSnapshot): void {
       const d = el('details')
       const sum = el('summary')
       sum.append(
-        el('span', 'sum-task', j.task),
+        el('span', 'sum-task', j.routine ? `Routine ${j.routine}: ${j.task}` : j.task),
         el('span', `badge ${j.status}`, LABEL[j.status]),
         el('span', 'muted small', new Date(j.startedAt).toLocaleString())
       )

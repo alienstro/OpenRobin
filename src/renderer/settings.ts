@@ -287,6 +287,8 @@ $('save').addEventListener('click', async () => {
     showSuggestions: $<HTMLInputElement>('suggestions').checked,
     pinAnnotations: $<HTMLInputElement>('pin').checked,
     memoryEnabled: $<HTMLInputElement>('memory-on').checked,
+    morningEnabled: $<HTMLInputElement>('morning-on').checked,
+    morningTime: $<HTMLInputElement>('morning-time').value || snap.settings.morningTime,
     typedTrigger: $<HTMLSelectElement>('typed').value as Settings['typedTrigger']
   }
   await api.save(next)
@@ -304,6 +306,8 @@ async function init(): Promise<void> {
   $<HTMLInputElement>('suggestions').checked = s.showSuggestions
   $<HTMLInputElement>('pin').checked = s.pinAnnotations
   $<HTMLInputElement>('memory-on').checked = s.memoryEnabled
+  $<HTMLInputElement>('morning-on').checked = s.morningEnabled
+  $<HTMLInputElement>('morning-time').value = s.morningTime
   $<HTMLSelectElement>('typed').value = s.typedTrigger
   $('typed-status').textContent = snap.typedStatus
   combos.chat.set(s.chatModel)
@@ -373,6 +377,60 @@ $('memory-clear').addEventListener('click', async () => {
   await api.clearMemory()
   await loadMemory()
   say($('memory-status'), 'Memory is empty.', 'ok')
+})
+
+// ---- Routines ----
+const routineList = $<HTMLUListElement>('routines')
+const routineKind = $<HTMLSelectElement>('routine-kind')
+routineKind.addEventListener('change', () => {
+  $('routine-time').hidden = routineKind.value !== 'daily'
+})
+
+async function loadRoutines(): Promise<void> {
+  const list = await api.routines.list()
+  $('routines-empty').hidden = list.length > 0
+  routineList.replaceChildren(
+    ...list.map((r) => {
+      const li = document.createElement('li')
+      const what = document.createElement('span')
+      what.className = 'what'
+      const when = r.schedule.kind === 'daily' ? `every day at ${r.schedule.time}` : 'on app start'
+      what.textContent = `${r.name} (${when}): ${r.prompt}`
+      li.append(
+        what,
+        appButton('Run now', `Run ${r.name} now`, async () => {
+          const err = await api.routines.run(r.id)
+          say($('routine-status'), err ?? 'Started.', err ? 'bad' : 'ok')
+        }),
+        appButton('Remove', `Remove ${r.name}`, async () => {
+          await api.routines.remove(r.id)
+          void loadRoutines()
+        })
+      )
+      return li
+    })
+  )
+}
+
+$('routine-add').addEventListener('click', async () => {
+  const name = $<HTMLInputElement>('routine-name')
+  const prompt = $<HTMLInputElement>('routine-prompt')
+  const err = await api.routines.save({
+    name: name.value,
+    prompt: prompt.value,
+    kind: routineKind.value as 'daily' | 'startup',
+    time: $<HTMLInputElement>('routine-time').value
+  })
+  if (err) return say($('routine-status'), err, 'bad')
+  name.value = prompt.value = ''
+  say($('routine-status'), 'Saved.', 'ok')
+  void loadRoutines()
+})
+
+$('morning-now').addEventListener('click', async () => {
+  say($('morning-status'), 'Looking at the screen…', 'ok')
+  const n = await api.routines.morningNow()
+  say($('morning-status'), n ? `Showing ${n} suggestions.` : 'No suggestions now.', n ? 'ok' : '')
 })
 
 // ---- Apps (MCP) ----
@@ -468,3 +526,4 @@ $('tour').addEventListener('click', () => api.openOnboarding())
 void init()
 void loadMemory()
 void loadApps()
+void loadRoutines()

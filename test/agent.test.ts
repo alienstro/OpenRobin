@@ -341,7 +341,7 @@ function rig(answers: string[], decisions: Decision[] = []): Rig {
 }
 
 const run = (r: Rig, limits: JobLimits = DEFAULT_LIMITS, task = 'do it'): JobRunner =>
-  new JobRunner(task, limits, r.deps)
+  new JobRunner(task, undefined, limits, r.deps)
 
 const click = reply({ type: 'click', x: 10, y: 20, target: 'Save' })
 const done = reply({ type: 'done', summary: 'Finished' })
@@ -476,7 +476,7 @@ describe('take back', () => {
         () => new Promise<Decision>(() => setTimeout(() => ref.job?.stop('esc'), 5))
       )
     }
-    const job = new JobRunner('t', DEFAULT_LIMITS, r.deps)
+    const job = new JobRunner('t', undefined, DEFAULT_LIMITS, r.deps)
     ref.job = job
     const rec = await job.run()
     expect(rec.status).toBe('stopped')
@@ -493,7 +493,7 @@ describe('take back', () => {
       afterApproval: () => ref.job?.stop('mouse'),
       gate: new ApprovalGate(async () => 'once')
     }
-    const job = new JobRunner('t', DEFAULT_LIMITS, r.deps)
+    const job = new JobRunner('t', undefined, DEFAULT_LIMITS, r.deps)
     ref.job = job
     const rec = await job.run()
     expect(rec.status).toBe('stopped')
@@ -509,7 +509,7 @@ describe('take back', () => {
       await move(p)
       ref.job?.stop('esc')
     }
-    const job = new JobRunner('t', DEFAULT_LIMITS, r.deps)
+    const job = new JobRunner('t', undefined, DEFAULT_LIMITS, r.deps)
     ref.job = job
     const rec = await job.run()
     expect(rec.status).toBe('stopped')
@@ -528,7 +528,7 @@ describe('take back', () => {
           setTimeout(() => ref.job?.stop('button'), 5)
         })
     }
-    const job = new JobRunner('t', DEFAULT_LIMITS, r.deps)
+    const job = new JobRunner('t', undefined, DEFAULT_LIMITS, r.deps)
     ref.job = job
     const rec = await job.run()
     expect(rec.status).toBe('stopped')

@@ -6,9 +6,11 @@ import {
   IPC,
   type KeyTestResult,
   type McpServerDraft,
+  type RoutineDraft,
   type MemoryView,
   type SettingsSnapshot
 } from '../shared/ipc'
+import { listRoutines, morningNow, removeRoutine, runNow, saveRoutine } from './routines/ipc'
 import { listServers, removeServer, saveServer, setTrust, signIn, testServer } from './mcp/ipc'
 import { clearApiKey, getApiKey, keyStatus, saveApiKey } from './keystore'
 import { applyTypedTrigger, typedStatus } from './key-trigger'
@@ -126,6 +128,11 @@ export function registerSettingsIpc(): void {
   )
   handle(IPC.memoryDelete, (id: unknown) => getMemory().deleteEntry(String(id)))
   handle(IPC.memoryClear, () => getMemory().clear())
+  handle(IPC.routinesList, () => listRoutines())
+  handle(IPC.routinesSave, (d: RoutineDraft) => saveRoutine(d))
+  handle(IPC.routinesRemove, (id: unknown) => removeRoutine(String(id)))
+  handle(IPC.routinesRun, (id: unknown) => runNow(id))
+  handle(IPC.morningNow, () => morningNow())
   handle(IPC.mcpList, () => listServers())
   handle(IPC.mcpSave, (d: McpServerDraft) => saveServer(d))
   handle(IPC.mcpRemove, (id: unknown) => removeServer(String(id)))

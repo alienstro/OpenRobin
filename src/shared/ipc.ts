@@ -3,6 +3,7 @@ import type { JobRecord } from './agent-job'
 import type { Annotation, Shape } from './annotations'
 import type { McpAuth, McpServerConfig } from './mcp'
 import type { ModelInfo } from './models'
+import type { Routine } from './routines'
 import type { Settings } from './settings'
 
 export const IPC = {
@@ -71,6 +72,11 @@ export const IPC = {
   memorySaveProfile: 'memory:save-profile',
   memoryDelete: 'memory:delete',
   memoryClear: 'memory:clear',
+  routinesList: 'routines:list',
+  routinesSave: 'routines:save',
+  routinesRemove: 'routines:remove',
+  routinesRun: 'routines:run',
+  morningNow: 'routines:morning-now',
   mcpList: 'mcp:list',
   mcpSave: 'mcp:save',
   mcpRemove: 'mcp:remove',
@@ -84,6 +90,7 @@ export const IPC = {
   onboardShortcuts: 'onboard:shortcuts',
   onboardConfigure: 'onboard:configure',
   onboardTyped: 'onboard:typed',
+  onboardMorning: 'onboard:morning',
   onboardDemo: 'onboard:demo',
   onboardPerms: 'onboard:perms',
   onboardPane: 'onboard:pane',
@@ -328,7 +335,28 @@ export interface McpApi {
   setTrust(id: string, trust: boolean): Promise<void>
 }
 
+/** The form of the settings window for one new routine. */
+export interface RoutineDraft {
+  name: string
+  prompt: string
+  kind: 'daily' | 'startup'
+  /** "HH:MM", for a daily routine. */
+  time: string
+}
+
+export interface RoutinesApi {
+  list(): Promise<Routine[]>
+  /** Resolves to an error text, or null. */
+  save(d: RoutineDraft): Promise<string | null>
+  remove(id: string): Promise<void>
+  /** Start the routine now, as a user action. Resolves to an error text, or null. */
+  run(id: string): Promise<string | null>
+  /** Show the morning suggestions now. Resolves to the number of suggestions. */
+  morningNow(): Promise<number>
+}
+
 export interface SettingsApi {
+  routines: RoutinesApi
   mcp: McpApi
   get(): Promise<SettingsSnapshot>
   save(s: Settings): Promise<Settings>
@@ -360,6 +388,7 @@ export interface OnboardingSnapshot {
   hotkeyStatus: string
   typedTrigger: Settings['typedTrigger']
   typedStatus: string
+  morningEnabled: boolean
 }
 
 export interface PortalShortcutInfo {
@@ -400,6 +429,8 @@ export interface OnboardingApi {
   /** Opens the desktop shortcut editor (portal version 2). Resolves to false if it cannot. */
   configureShortcuts(): Promise<boolean>
   setTypedTrigger(t: Settings['typedTrigger']): Promise<string>
+  /** Turns the morning suggestions on or off. Resolves to the saved value. */
+  setMorning(on: boolean): Promise<boolean>
   onPtt(cb: (down: boolean) => void): void
   /** Hides the tour, asks a short question about the screen, and shows the tour again. */
   runDemo(): Promise<boolean>

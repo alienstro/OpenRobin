@@ -48,6 +48,10 @@ voice reaches them. Press the hotkey again while it talks: it stops at once and 
   and needs your yes. You can trust the read-only marks of one server, and then its read-only tools
   run with no question. See
   [docs/mcp.md](docs/mcp.md).
+- **Routines and morning suggestions.** Save a routine (a name, a prompt, a daily time or "on app
+  start"). It runs as an agent job, so each action still needs your yes, and no answer counts as No.
+  Once a day OpenRobin can also look at your screen and show up to 3 ideas as pills. You can turn
+  that off in Settings. See [docs/routines.md](docs/routines.md).
 - **First-run tour.** On the first start a short tour checks the key, the microphone, screen
   capture and the shortcuts, and asks a demo question. Skip it any time. Tray › Welcome tour…
   opens it again.
