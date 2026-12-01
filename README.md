@@ -63,25 +63,16 @@ voice reaches them. Press the hotkey again while it talks: it stops at once and 
 Defaults (all configurable in Settings): `anthropic/claude-sonnet-5.5` to see and answer,
 `openai/gpt-4o-mini-transcribe` to hear, `hexgrad/kokoro-82m` (voice `af_heart`) to speak.
 
-## Install on macOS
+## Install
 
-Needs macOS 14 or later. **Unverified:** the CI builds the `.dmg`, but nobody has run it on a Mac yet.
+Download the files from the [releases page](https://github.com/alienstro/OpenRobin/releases): a Linux
+AppImage (`x86_64`, `arm64`) and a macOS `.dmg` (Apple Silicon, Intel). The Mac app has no Apple
+signature, so right-click **OpenRobin** and choose **Open** on the first start. Full steps for
+Linux, Arch (AUR), macOS and the browser extension: [docs/install.md](docs/install.md).
 
-1. Download the `.dmg` for your Mac from the CI run artifact (`OpenRobin-macOS-dmg`):
-   `arm64` for Apple Silicon, `x64` for Intel.
-2. Open the `.dmg` and drag **OpenRobin** to **Applications**.
-3. The app has no Apple signature yet, so macOS blocks the first start. Do one of these:
-   - Right-click **OpenRobin** in Applications, choose **Open**, then **Open** again.
-   - Or run `xattr -dr com.apple.quarantine /Applications/OpenRobin.app` in Terminal.
-4. OpenRobin shows only a menu-bar icon (no Dock icon). The welcome tour asks for three
-   permissions. Each step has a button that opens the right page of System Settings:
-   - **Microphone**: to hear you.
-   - **Screen Recording**: to see your screens. Start OpenRobin again after you allow it.
-   - **Accessibility**: so the hold-to-talk keys can see key down and key up. Without it, hold
-     **Ctrl+Option+Space** (a longer press) works with a weaker release check.
-5. Hold **Ctrl+Option** and talk. Tap **Ctrl** twice to type a question.
+**Unverified:** nobody has run the macOS build on a Mac yet.
 
-Each new build has a new ad-hoc signature. macOS can then forget the permissions, so allow them
+Each new Mac build has a new ad-hoc signature. macOS can then forget the permissions, so allow them
 again after an update. A signed build later will fix this.
 
 ## Stack

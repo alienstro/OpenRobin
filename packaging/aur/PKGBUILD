@@ -1,0 +1,66 @@
+# Maintainer: OpenRobin contributors
+# AUR package "openrobin-bin": it installs the release AppImage, unpacked.
+# This file is a template. Nobody has uploaded it to the AUR yet. See packaging/aur/README.md.
+pkgname=openrobin-bin
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='An AI buddy that lives next to your cursor (OpenRouter, your own key)'
+arch=('x86_64' 'aarch64')
+url='https://github.com/alienstro/OpenRobin'
+license=('MIT')
+# Electron needs these at run time. spectacle gives screenshots on KDE Plasma.
+depends=('gtk3' 'nss' 'alsa-lib' 'libxss' 'libxtst' 'libnotify' 'libsecret' 'xdg-utils')
+optdepends=('spectacle: screenshots on KDE Plasma'
+  'kwallet: store the OpenRouter key on KDE'
+  'gnome-keyring: store the OpenRouter key on GNOME')
+provides=('openrobin')
+conflicts=('openrobin')
+options=('!strip' '!debug')
+_base="$url/releases/download/v${pkgver}"
+source=("LICENSE-${pkgver}::https://raw.githubusercontent.com/alienstro/OpenRobin/v${pkgver}/LICENSE")
+source_x86_64=("OpenRobin-${pkgver}-x86_64.AppImage::${_base}/OpenRobin-${pkgver}-x86_64.AppImage")
+source_aarch64=("OpenRobin-${pkgver}-arm64.AppImage::${_base}/OpenRobin-${pkgver}-arm64.AppImage")
+# Fill these with the SHA256SUMS file of the release (updpkgsums does it).
+sha256sums=('SKIP')
+sha256sums_x86_64=('SKIP')
+sha256sums_aarch64=('SKIP')
+noextract=("OpenRobin-${pkgver}-x86_64.AppImage" "OpenRobin-${pkgver}-arm64.AppImage")
+
+prepare() {
+  # Unpack the AppImage. The installed app then needs no FUSE.
+  local image="OpenRobin-${pkgver}-${CARCH/aarch64/arm64}.AppImage"
+  chmod +x "$image"
+  "./$image" --appimage-extract > /dev/null
+}
+
+package() {
+  install -d "$pkgdir/opt/openrobin"
+  cp -r --no-preserve=ownership squashfs-root/. "$pkgdir/opt/openrobin/"
+  # The AppImage files that only the AppImage runtime needs.
+  rm -f "$pkgdir/opt/openrobin/AppRun" "$pkgdir/opt/openrobin/openrobin.desktop" \
+    "$pkgdir/opt/openrobin/openrobin.png"
+  rm -rf "$pkgdir/opt/openrobin/usr" "$pkgdir/opt/openrobin/.DirIcon"
+
+  install -d "$pkgdir/usr/bin"
+  cat > "$pkgdir/usr/bin/openrobin" <<'SH'
+#!/bin/sh
+exec /opt/openrobin/openrobin "$@"
+SH
+  chmod 755 "$pkgdir/usr/bin/openrobin"
+
+  # The file name is the app id: the Wayland shortcut portal needs it.
+  install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/dev.openrobin.OpenRobin.desktop" <<'DESK'
+[Desktop Entry]
+Type=Application
+Name=OpenRobin
+Comment=An AI buddy next to your cursor
+Exec=openrobin
+Icon=openrobin
+Terminal=false
+Categories=Utility;
+StartupWMClass=OpenRobin
+DESK
+  install -Dm644 squashfs-root/usr/share/icons/hicolor/512x512/apps/openrobin.png \
+    "$pkgdir/usr/share/icons/hicolor/512x512/apps/openrobin.png"
+  install -Dm644 "$srcdir/LICENSE-${pkgver}" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

@@ -1,0 +1,100 @@
+name: Release
+# A tag "v*" builds every package and makes a DRAFT GitHub release. The owner reads it and publishes it.
+# A run by hand (workflow_dispatch) builds the same files and keeps them as run artifacts only.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The tag, or "vdev" for a run by hand. The build takes its version from it.
+  TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'vdev' }}
+
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - run: npm run build
+      - run: npx electron-builder --linux AppImage --${{ matrix.arch }} --publish never -c.extraMetadata.version="$(scripts/release-version.sh "$TAG")"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.arch }}
+          path: dist/*.AppImage
+          if-no-files-found: error
+
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # Unsigned build: the owner decided to ship it with no Apple signature. The app gets an ad-hoc one.
+      - run: npx electron-builder --mac --publish never -c.extraMetadata.version="$(scripts/release-version.sh "$TAG")"
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: dist/*.dmg
+          if-no-files-found: error
+
+  extension:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/zip-extension.mjs "$TAG" dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension
+          path: dist/*.zip
+          if-no-files-found: error
+
+  draft-release:
+    # Only a tag makes a release. A run by hand stops after the builds.
+    if: ${{ github.ref_type == 'tag' }}
+    needs: [linux, mac, extension]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: Make the SHA-256 sums
+        working-directory: files
+        run: sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - name: Make the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" files/* \
+            --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "OpenRobin ${TAG#v}" \
+            --notes "Draft. Read docs/install.md for the install steps. Check the files against SHA256SUMS."

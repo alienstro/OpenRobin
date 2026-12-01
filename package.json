@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "productName": "OpenRobin",
   "description": "An AI buddy that lives next to your cursor, for Linux and macOS.",
+  "homepage": "https://github.com/alienstro/OpenRobin",
+  "author": "OpenRobin contributors",
   "license": "MIT",
   "private": true,
   "main": "./out/main/index.js",
@@ -19,7 +21,8 @@
     "check": "npm run lint && npm run typecheck && npm run format:check && npm test",
     "test": "vitest run",
     "extension:firefox": "node scripts/firefox-extension.mjs",
-    "dist:mac": "electron-vite build && electron-builder --mac --publish never"
+    "dist:mac": "electron-vite build && electron-builder --mac --publish never",
+    "dist:linux": "electron-vite build && electron-builder --linux --publish never"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",

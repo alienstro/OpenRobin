@@ -1,0 +1,53 @@
+# Install OpenRobin
+
+Get the files from the [releases page](https://github.com/alienstro/OpenRobin/releases).
+Each release has a `SHA256SUMS` file. Check your download with `sha256sum -c SHA256SUMS --ignore-missing`
+(Linux) or `shasum -a 256 -c SHA256SUMS --ignore-missing` (macOS).
+
+## Linux (AppImage)
+
+1. Download `OpenRobin-<version>-x86_64.AppImage` (Intel and AMD) or
+   `OpenRobin-<version>-arm64.AppImage` (Arm).
+2. Make the file run: `chmod +x OpenRobin-*.AppImage`.
+3. Start it: `./OpenRobin-*.AppImage`. A tray icon opens the welcome tour.
+
+If the start fails with a FUSE error, install `fuse2` (Arch) or `libfuse2` (Debian, Ubuntu).
+You can also run `./OpenRobin-*.AppImage --appimage-extract-and-run`.
+
+On KDE Plasma and other Wayland desktops, the shortcut portal needs a desktop file that is named
+`dev.openrobin.OpenRobin.desktop`. A tool such as AppImageLauncher makes it for an AppImage. The Arch
+package (below) installs it.
+
+## Arch Linux (AUR)
+
+The package `openrobin-bin` installs the AppImage, unpacked, and a desktop file.
+
+```sh
+yay -S openrobin-bin
+```
+
+The package is not on the AUR yet. The `PKGBUILD` is in [packaging/aur](../packaging/aur).
+
+## macOS
+
+You need macOS 14 or later. The app has no Apple signature, so macOS blocks the first start.
+
+1. Download `OpenRobin-<version>-arm64.dmg` (Apple Silicon) or `OpenRobin-<version>-x64.dmg` (Intel).
+2. Open the `.dmg` and drag **OpenRobin** to **Applications**.
+3. Right-click **OpenRobin** in Applications and choose **Open**. Then choose **Open** again.
+   Or run `xattr -dr com.apple.quarantine /Applications/OpenRobin.app` in Terminal.
+4. Allow the microphone, Screen Recording and Accessibility in System Settings when the tour asks.
+
+## Browser extension
+
+Each release has two zip files: `OpenRobin-extension-chromium-<tag>.zip` and
+`OpenRobin-extension-firefox-<tag>.zip`. Unzip one into a folder and load it as an unpacked
+extension. The steps are in [browser-extension.md](browser-extension.md).
+
+## Make a release (for the owner)
+
+1. Set `version` in `package.json` and in `extension/manifest.json`. Merge the change.
+2. Push a tag: `git tag v0.1.0 && git push origin v0.1.0`.
+3. The **Release** workflow builds the files and makes a **draft** release.
+4. Read the draft, check the files and press **Publish release**.
+5. Update `pkgver` in `packaging/aur/PKGBUILD`, run `updpkgsums` and push to the AUR.
