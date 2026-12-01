@@ -26,6 +26,7 @@ import { initPanel } from './panel'
 import { applyTypedTrigger } from './key-trigger'
 import { getSettings, loadSettings } from './settings-store'
 import { initKeystore, keyStatus } from './keystore'
+import { loadServers } from './mcp/store'
 import { isOnboardingOpen, notifyPtt, openOnboarding, registerOnboardingIpc } from './onboarding'
 import {
   openSettings,
@@ -180,6 +181,7 @@ app.on('second-instance', () => openSettings())
 app.whenReady().then(async () => {
   await loadSettings()
   await initKeystore()
+  await loadServers()
   registerSettingsIpc()
   registerOnboardingIpc()
   setOnboardingOpener(openOnboarding)

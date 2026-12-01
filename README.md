@@ -43,6 +43,10 @@ voice reaches them. Press the hotkey again while it talks: it stops at once and 
   pointer and runs it only after you press **Allow once** or **Allow for this job**. Esc or a move
   of the mouse stops it at once. There are caps for steps, tokens and cost. See
   [docs/agent.md](docs/agent.md).
+- **Apps (MCP).** In Settings › Apps you add an MCP server (a command, or an address with OAuth or a
+  token). The agent can call its tools. A tool that the server marks read-only runs with no
+  question. Any other call shows the tool and all arguments, and needs your yes. See
+  [docs/mcp.md](docs/mcp.md).
 - **First-run tour.** On the first start a short tour checks the key, the microphone, screen
   capture and the shortcuts, and asks a demo question. Skip it any time. Tray › Welcome tour…
   opens it again.

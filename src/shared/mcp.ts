@@ -1,0 +1,182 @@
+/**
+ * MCP app connections: the saved servers, the tools that they offer and the rules about them.
+ * This file has no Electron imports, so the unit tests can run it. Design: docs/mcp.md.
+ */
+
+export const MCP_AUTH = ['none', 'token', 'oauth'] as const
+export type McpAuth = (typeof MCP_AUTH)[number]
+
+/** A saved server. It holds no secret: the token and the OAuth data live in the secret store. */
+export type McpServerConfig = { id: string; name: string } & (
+  | { transport: 'stdio'; command: string; args: string[] }
+  | { transport: 'http'; url: string; auth: McpAuth }
+)
+
+/** The tool of a server, as the app keeps it. The model never sets `readOnly`. */
+export interface McpToolInfo {
+  server: string
+  name: string
+  description: string
+  /** JSON text of the input schema, clipped. */
+  schema: string
+  /** The server marks the tool as read-only (`readOnlyHint`). A missing mark means false. */
+  readOnly: boolean
+}
+
+export const MAX_SERVERS = 12
+const MAX_NAME = 40
+const MAX_ARG = 400
+const MAX_ARGS = 40
+export const MAX_TOOL_DESCRIPTION = 240
+export const MAX_TOOL_SCHEMA = 600
+export const MAX_TOOL_RESULT = 4000
+export const MAX_TOOL_ARGS = 1500
+
+/** Control (Cc), format (Cf, such as zero-width and bidi), line and paragraph separators. */
+export const HIDDEN_CHARS = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u
+
+/** One line of plain text with a limit. Tool names, descriptions and results go through this. */
+export function oneLine(s: unknown, n: number): string {
+  if (typeof s !== 'string') return ''
+  return s
+    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\s]+/gu, ' ')
+    .trim()
+    .slice(0, n)
+}
+
+/** A result text: it keeps line breaks, drops hidden characters and has a limit. */
+export function resultText(s: string, n: number = MAX_TOOL_RESULT): string {
+  // `<` becomes a look-alike, so a result cannot close the data block of the prompt.
+  const clean = s
+    .replace(/[\p{Cf}\p{Zl}\p{Zp}]/gu, '')
+    .replace(/[^\P{Cc}\n\t]/gu, ' ')
+    .replace(/</g, '‹')
+  return clean.length > n ? `${clean.slice(0, n)}… (cut)` : clean
+}
+
+/** True when the server marks the tool as read-only. Only this skips the approval prompt. */
+export const isReadOnlyTool = (annotations: unknown): boolean =>
+  !!annotations &&
+  typeof annotations === 'object' &&
+  (annotations as Record<string, unknown>)['readOnlyHint'] === true
+
+/** The id of a server in the model's actions: a short word. */
+export const SERVER_ID = /^[a-z0-9][a-z0-9_-]{0,23}$/
+
+/** Read the saved servers from untrusted JSON. A bad entry is dropped. */
+export function normalizeServers(raw: unknown): McpServerConfig[] {
+  if (!Array.isArray(raw)) return []
+  const out: McpServerConfig[] = []
+  for (const item of raw) {
+    const s = normalizeServer(item)
+    if (s && !out.some((o) => o.id === s.id)) out.push(s)
+    if (out.length >= MAX_SERVERS) break
+  }
+  return out
+}
+
+export function normalizeServer(raw: unknown): McpServerConfig | null {
+  if (!raw || typeof raw !== 'object') return null
+  const o = raw as Record<string, unknown>
+  const id = typeof o['id'] === 'string' && SERVER_ID.test(o['id']) ? o['id'] : ''
+  const name = oneLine(o['name'], MAX_NAME)
+  if (!id || !name) return null
+  if (o['transport'] === 'stdio') {
+    const command = typeof o['command'] === 'string' ? o['command'].trim() : ''
+    if (!command || HIDDEN_CHARS.test(command)) return null
+    const args = Array.isArray(o['args'])
+      ? o['args']
+          .filter((a): a is string => typeof a === 'string' && !HIDDEN_CHARS.test(a))
+          .map((a) => a.slice(0, MAX_ARG))
+          .slice(0, MAX_ARGS)
+      : []
+    return { id, name, transport: 'stdio', command, args }
+  }
+  if (o['transport'] === 'http') {
+    const url = parseServerUrl(o['url'])
+    if (!url) return null
+    const auth = MCP_AUTH.find((a) => a === o['auth']) ?? 'none'
+    return { id, name, transport: 'http', url, auth }
+  }
+  return null
+}
+
+/**
+ * The URL of an HTTP server, or null. A token must not cross the network in clear text, so only
+ * `https:` is allowed, and `http:` only for the own machine.
+ */
+export function parseServerUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  let u: URL
+  try {
+    u = new URL(raw.trim())
+  } catch {
+    return null
+  }
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname)
+  if (u.protocol === 'https:' || (u.protocol === 'http:' && local)) {
+    u.username = ''
+    u.password = ''
+    return u.toString()
+  }
+  return null
+}
+
+/** Split a command line the way the settings field shows it: spaces, with "double quotes". */
+export function splitCommand(line: string): { command: string; args: string[] } | null {
+  const parts = [...line.matchAll(/"([^"]*)"|(\S+)/g)].map((m) => m[1] ?? m[2] ?? '')
+  const command = parts.shift()
+  return command ? { command, args: parts } : null
+}
+
+/** The prompt text of a tool call: the name, the server and all of the arguments. */
+export function describeToolCall(server: string, tool: string, argsText: string): string {
+  return `Use the tool "${tool}" of "${server}" with ${argsText}`
+}
+
+/** The tool list for the prompt of the model. Descriptions are data from a server. */
+export function describeTools(tools: McpToolInfo[]): string {
+  return tools
+    .map(
+      (t) =>
+        `- ${t.server}/${t.name}${t.readOnly ? ' (read-only)' : ''}: ${t.description || 'no description'}\n  input: ${t.schema}`
+    )
+    .join('\n')
+}
+
+const MAX_TOOLS_PER_SERVER = 40
+const TOOL_NAME = /^[\w.-]{1,64}$/
+
+/** Convert the tool list of a server. The names are checked, the texts are clipped to one line. */
+export function toToolInfos(
+  server: string,
+  tools: {
+    name: string
+    description?: string
+    inputSchema: unknown
+    annotations?: unknown
+  }[]
+): McpToolInfo[] {
+  return tools
+    .filter((t) => TOOL_NAME.test(t.name))
+    .slice(0, MAX_TOOLS_PER_SERVER)
+    .map((t) => ({
+      server,
+      name: t.name,
+      description: oneLine(t.description, MAX_TOOL_DESCRIPTION),
+      schema: oneLine(JSON.stringify(t.inputSchema), MAX_TOOL_SCHEMA),
+      readOnly: isReadOnlyTool(t.annotations)
+    }))
+}
+
+/** The text of a tool result. Images and other parts become a short note. */
+export function resultToText(r: {
+  content?: { type: string; text?: string }[]
+  isError?: unknown
+}): string {
+  const text = (r.content ?? [])
+    .map((c) => (c.type === 'text' && typeof c.text === 'string' ? c.text : `[${c.type} omitted]`))
+    .join('\n')
+  if (r.isError === true) throw new Error(oneLine(text, 200) || 'The tool reported an error.')
+  return text
+}

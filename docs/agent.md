@@ -24,7 +24,7 @@ screenshot ─► model (one JSON action) ─► approval prompt ─► action �
 - The model gets the task, a text log of the last 10 steps and one new screenshot for each screen.
   It never gets old screenshots.
 - The model answers with `{"thought": "...", "action": {...}}`. The actions are `click`, `move`,
-  `scroll`, `type`, `key`, `done` and `fail`. `shared/agent-action.ts` checks every reply. A reply
+  `scroll`, `type`, `key`, `tool` (an MCP tool, see [mcp.md](mcp.md)), `done` and `fail`. `shared/agent-action.ts` checks every reply. A reply
   that is not valid gets two more tries, then the job fails.
 - The pixels of the model map to the desktop with the same map as the reply tags
   (`shared/agent-resolve.ts`, `shared/pointing.ts`).
@@ -122,4 +122,5 @@ each action needs your yes.
 
 ## Not in this phase
 
-The browser extension, routines, morning suggestions and MCP app connections are phase 5b.
+MCP app connections are in [mcp.md](mcp.md). Routines, morning suggestions and the browser extension
+are the rest of phase 5b.

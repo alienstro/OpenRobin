@@ -25,6 +25,7 @@ import {
   type StepOutcome,
   type StopReason
 } from '../../shared/agent-job'
+import { oneLine, resultText, type McpToolInfo } from '../../shared/mcp'
 import type { InputBackend } from './input'
 import { buildAgentMessages } from './prompt'
 
@@ -34,7 +35,7 @@ const MAX_BAD_REPLIES = 2
 const MAX_DENIALS_IN_A_ROW = 3
 /** The count for one screenshot, and the cap of the reply, when OpenRouter sends no usage. */
 const TOKENS_PER_IMAGE = 1600
-const REPLY_TOKEN_CAP = 600
+const REPLY_TOKEN_CAP = 900
 
 /**
  * A safe count for a step when the provider sends no usage: the text, the images and the full
@@ -71,6 +72,21 @@ const STOP_TEXT: Record<StopReason, string> = {
   hotkey: 'You used the OpenRobin hotkey.'
 }
 
+/** The connected MCP servers (docs/mcp.md). The tool list comes from the servers, not the model. */
+export interface ToolBackend {
+  list(): McpToolInfo[]
+  /** Call one tool. The text is the result. It rejects on an error, a timeout or an abort. */
+  call(
+    server: string,
+    tool: string,
+    args: Record<string, unknown>,
+    signal: AbortSignal
+  ): Promise<string>
+}
+
+/** The job keeps this many tool results for the prompt. They are never saved. */
+const KEEP_RESULTS = 3
+
 export interface JobDeps {
   capture(signal: AbortSignal): Promise<{ screens: ScreenShot[] }>
   ask(
@@ -81,6 +97,7 @@ export interface JobDeps {
   resolve(a: AgentAction, screens: ScreenInfo[]): ResolvedAction | null
   gate: ApprovalGate
   input: InputBackend
+  tools: ToolBackend
   /**
    * The input session is open: the user has answered the dialogs of the system. The mouse watch
    * starts here, so a click on "Allow" is not taken for a take back.
@@ -103,6 +120,8 @@ export class JobRunner {
   private readonly ctl = new AbortController()
   private stopReason: StopReason | null = null
   private readonly rec: JobRecord
+  private results: { n: number; text: string }[] = []
+  private step = 0
 
   constructor(
     task: string,
@@ -175,7 +194,9 @@ export class JobRunner {
         screens: shots.screens,
         note,
         step: n,
-        maxSteps: this.limits.maxSteps
+        maxSteps: this.limits.maxSteps,
+        tools: this.deps.tools.list(),
+        results: this.results
       })
       note = undefined
       const answer = await this.deps.ask(messages, signal)
@@ -202,6 +223,7 @@ export class JobRunner {
         this.addStep(n, reply.thought, `${done ? 'Done' : 'Give up'}: ${text}`, 'ok')
         return this.end(done ? 'done' : 'failed', text)
       }
+      this.step = n
       const { outcome, detail } = await this.act(reply.step, shots.screens, signal)
       this.addStep(n, reply.thought, describeAction(reply.step), outcome, detail)
       if (outcome === 'stopped') return this.end('stopped', this.stopText())
@@ -224,6 +246,14 @@ export class JobRunner {
     if (blocked) return { outcome: 'blocked', detail: `${blocked} The agent never types there.` }
     const resolved = this.deps.resolve(action, screens)
     if (!resolved) return { outcome: 'error', detail: 'That screen does not exist.' }
+    if (resolved.kind === 'tool') {
+      // The app, not the model, says if the tool is read-only. An unknown tool never runs.
+      const info = this.deps.tools
+        .list()
+        .find((t) => t.server === resolved.server && t.name === resolved.tool)
+      if (!info) return { outcome: 'error', detail: 'That tool does not exist.' }
+      if (info.readOnly) return this.callTool(resolved, signal)
+    }
 
     // A granted action shows no prompt, so the mouse watch stays on (review S1).
     const prompt = !this.deps.gate.covers(resolved)
@@ -237,6 +267,7 @@ export class JobRunner {
     if (signal.aborted) return { outcome: 'stopped' }
     if (!allowed) return { outcome: 'denied', detail: 'The user denied it' }
 
+    if (resolved.kind === 'tool') return this.callTool(resolved, signal)
     try {
       await this.perform(resolved, signal)
       return { outcome: 'ok' }
@@ -244,6 +275,23 @@ export class JobRunner {
       await this.deps.input.releaseAll()
       if (signal.aborted) return { outcome: 'stopped' }
       return { outcome: 'error', detail: (e as Error).message }
+    }
+  }
+
+  /** Call a tool after the check of the read-only mark or the approval gate. */
+  private async callTool(
+    a: ResolvedAction & { kind: 'tool' },
+    signal: AbortSignal
+  ): Promise<{ outcome: StepOutcome; detail?: string }> {
+    try {
+      const raw = await this.deps.tools.call(a.server, a.tool, a.args, signal)
+      const text = resultText(raw)
+      this.results = [...this.results, { n: this.step, text }].slice(-KEEP_RESULTS)
+      // The history gets the size only: a result can hold private data.
+      return { outcome: 'ok', detail: `The tool returned ${raw.length} characters.` }
+    } catch (e) {
+      if (signal.aborted) return { outcome: 'stopped' }
+      return { outcome: 'error', detail: oneLine((e as Error).message, 200) }
     }
   }
 
@@ -269,6 +317,8 @@ export class JobRunner {
         return input.typeText(a.text, signal)
       case 'key':
         return input.pressKey(a.combo)
+      case 'tool':
+        throw new Error('A tool call does not go through the input backend.')
     }
   }
 

@@ -2,7 +2,14 @@ import { BrowserWindow, app, ipcMain, shell } from 'electron'
 import { join } from 'node:path'
 import { AppError, toAppError, userMessage } from '../shared/errors'
 import { DEFAULT_SETTINGS } from '../shared/settings'
-import { IPC, type KeyTestResult, type MemoryView, type SettingsSnapshot } from '../shared/ipc'
+import {
+  IPC,
+  type KeyTestResult,
+  type McpServerDraft,
+  type MemoryView,
+  type SettingsSnapshot
+} from '../shared/ipc'
+import { listServers, removeServer, saveServer, signIn, testServer } from './mcp/ipc'
 import { clearApiKey, getApiKey, keyStatus, saveApiKey } from './keystore'
 import { applyTypedTrigger, typedStatus } from './key-trigger'
 import { client, getMemory } from './loop'
@@ -119,6 +126,11 @@ export function registerSettingsIpc(): void {
   )
   handle(IPC.memoryDelete, (id: unknown) => getMemory().deleteEntry(String(id)))
   handle(IPC.memoryClear, () => getMemory().clear())
+  handle(IPC.mcpList, () => listServers())
+  handle(IPC.mcpSave, (d: McpServerDraft) => saveServer(d))
+  handle(IPC.mcpRemove, (id: unknown) => removeServer(String(id)))
+  handle(IPC.mcpTest, (id: unknown) => testServer(id))
+  handle(IPC.mcpSignIn, (id: unknown) => signIn(id))
   handle(IPC.modelsList, () => listModels())
   handle(IPC.voicesList, (m: unknown) => listVoices(String(m)))
   ipcMain.on(IPC.openExternal, (e, url: unknown) => {

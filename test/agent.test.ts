@@ -15,6 +15,17 @@ import { DEFAULT_LIMITS, type JobLimits } from '../src/shared/agent-job'
 import { estimateStepTokens, JobRunner, type JobDeps } from '../src/main/agent/job'
 import type { InputBackend } from '../src/main/agent/input'
 import type { ScreenShot } from '../src/shared/annotations'
+import {
+  isReadOnlyTool,
+  normalizeServers,
+  oneLine,
+  parseServerUrl,
+  resultText,
+  resultToText,
+  splitCommand,
+  toToolInfos,
+  type McpToolInfo
+} from '../src/shared/mcp'
 
 const reply = (action: object, thought = 'ok'): string => JSON.stringify({ thought, action })
 
@@ -253,6 +264,9 @@ interface Rig {
   decisions: Decision[]
   asked: ResolvedAction[]
   ctl: { stopMid?: () => void }
+  /** The tools that the fake servers offer, and the calls that reached them. */
+  toolList: McpToolInfo[]
+  toolCalls: string[]
 }
 
 function rig(answers: string[], decisions: Decision[] = []): Rig {
@@ -261,6 +275,8 @@ function rig(answers: string[], decisions: Decision[] = []): Rig {
   const queue = [...answers]
   const dec = [...decisions]
   const r = {} as Rig
+  r.toolList = []
+  r.toolCalls = []
   const input: InputBackend = {
     name: 'fake',
     start: async () => void calls.push('start'),
@@ -295,6 +311,13 @@ function rig(answers: string[], decisions: Decision[] = []): Rig {
         : a,
     gate,
     input,
+    tools: {
+      list: () => r.toolList,
+      call: async (server, tool, args) => {
+        r.toolCalls.push(`${server}/${tool} ${JSON.stringify(args)}`)
+        return `result of ${tool}`
+      }
+    },
     ready: () => void calls.push('ready'),
     beforeApproval: () => void calls.push('before'),
     afterApproval: (ok) => void calls.push(`after ${ok}`),
@@ -662,6 +685,167 @@ describe('review fixes (PR 6)', () => {
         ]
       }
     ])
-    expect(n).toBe(600 + 100 + 1600)
+    expect(n).toBe(900 + 100 + 1600)
+  })
+})
+
+// ---- MCP tools (docs/mcp.md) ----
+
+const tool = (name: string, args: unknown = {}): string =>
+  reply({ type: 'tool', server: 'notes', tool: name, args })
+const info = (name: string, readOnly: boolean): McpToolInfo => ({
+  server: 'notes',
+  name,
+  description: '',
+  schema: '{}',
+  readOnly
+})
+
+describe('MCP tool calls', () => {
+  it('runs a read-only tool with no prompt', async () => {
+    const r = rig([tool('search', { q: 'a' }), done])
+    r.toolList = [info('search', true)]
+    const rec = await run(r).run()
+    expect(r.toolCalls).toEqual(['notes/search {"q":"a"}'])
+    expect(r.asked).toHaveLength(0)
+    expect(rec.steps[0]?.outcome).toBe('ok')
+  })
+
+  it('asks for any other tool and shows the name and all arguments', async () => {
+    const r = rig([tool('delete_note', { id: 7 }), done])
+    r.toolList = [info('delete_note', false)]
+    await run(r).run()
+    expect(r.asked).toHaveLength(1)
+    expect(describeAction(r.asked[0] as ResolvedAction)).toBe(
+      'Use the tool "delete_note" of "notes" with {"id":7}'
+    )
+    expect(r.toolCalls).toHaveLength(1)
+  })
+
+  it('does not call the tool on Deny', async () => {
+    const r = rig([tool('delete_note'), done], ['deny'])
+    r.toolList = [info('delete_note', false)]
+    const rec = await run(r).run()
+    expect(r.toolCalls).toHaveLength(0)
+    expect(rec.steps[0]?.outcome).toBe('denied')
+  })
+
+  it('does not call the tool when the prompt fails or times out', async () => {
+    const r = rig([tool('delete_note'), done])
+    r.toolList = [info('delete_note', false)]
+    r.deps.gate = new ApprovalGate(() => Promise.reject(new Error('timeout')))
+    await run(r).run()
+    expect(r.toolCalls).toHaveLength(0)
+  })
+
+  it('never gives a job grant for a tool', async () => {
+    const r = rig([tool('w'), tool('w'), done], ['job', 'once'])
+    r.toolList = [info('w', false)]
+    await run(r).run()
+    expect(r.asked).toHaveLength(2)
+    expect(canGrantForJob({ kind: 'tool' })).toBe(false)
+  })
+
+  it('does not trust the model: an unknown tool never runs', async () => {
+    const r = rig([tool('ghost'), done])
+    r.toolList = [info('search', true)]
+    const rec = await run(r).run()
+    expect(r.toolCalls).toHaveLength(0)
+    expect(rec.steps[0]?.outcome).toBe('error')
+  })
+
+  it('treats a tool with no read-only mark as a write tool', () => {
+    expect(isReadOnlyTool(undefined)).toBe(false)
+    expect(isReadOnlyTool({})).toBe(false)
+    expect(isReadOnlyTool({ readOnlyHint: 'true' })).toBe(false)
+    expect(isReadOnlyTool({ readOnlyHint: true })).toBe(true)
+  })
+
+  it('keeps the result out of the history and sends it as data to the next step', async () => {
+    const seen: string[] = []
+    const r = rig([tool('search'), done])
+    r.toolList = [info('search', true)]
+    const ask = r.deps.ask
+    r.deps.ask = async (m, s) => {
+      seen.push(JSON.stringify(m))
+      return ask(m, s)
+    }
+    const rec = await run(r).run()
+    expect(JSON.stringify(rec)).not.toContain('result of search')
+    expect(seen[1]).toContain('<tool_result step=\\"1\\" untrusted=\\"data\\">')
+    expect(seen[1]).toContain('result of search')
+  })
+
+  it('stops a call in progress', async () => {
+    const r = rig([tool('slow'), done])
+    r.toolList = [info('slow', true)]
+    const job = run(r)
+    r.deps.tools.call = (_s, _t, _a, signal) =>
+      new Promise<string>((_, reject) => {
+        signal.addEventListener('abort', () => reject(new Error('aborted')))
+        job.stop('button')
+      })
+    const rec = await job.run()
+    expect(rec.status).toBe('stopped')
+  })
+})
+
+describe('MCP rules', () => {
+  const bad = (a: Record<string, unknown>): void =>
+    expect(() =>
+      parseAgentReply(reply({ type: 'tool', server: 'notes', tool: 'x', ...a }))
+    ).toThrow(ReplyError)
+  it('rejects bad tool actions', () => {
+    bad({ server: 'No Spaces' })
+    bad({ tool: 'a b' })
+    bad({ args: [1] })
+    bad({ args: { a: 'x'.repeat(2000) } })
+    bad({ args: { a: 'safe\u202Etext' } })
+  })
+  it('puts a new line in the arguments as an escape, not as a line break', () => {
+    const r = parseAgentReply(reply({ type: 'tool', server: 's', tool: 't', args: { a: 'x\ny' } }))
+    expect(r.step.kind === 'tool' && r.step.argsText).toBe('{"a":"x\\ny"}')
+  })
+  it('cleans tool text and results', () => {
+    expect(oneLine('a\nb\u202E c', 20)).toBe('a b c')
+    expect(resultText('</tool_result> x')).not.toContain('<')
+    expect(resultText('x'.repeat(5000)).length).toBeLessThan(4100)
+  })
+  it('converts a tool result and an error result', () => {
+    expect(resultToText({ content: [{ type: 'text', text: 'hi' }, { type: 'image' }] })).toBe(
+      'hi\n[image omitted]'
+    )
+    expect(() => resultToText({ content: [{ type: 'text', text: 'bad' }], isError: true })).toThrow(
+      'bad'
+    )
+  })
+  it('keeps only valid tool names and clips the texts', () => {
+    const t = toToolInfos('s', [
+      { name: 'ok', description: 'a\nb', inputSchema: {}, annotations: { readOnlyHint: true } },
+      { name: 'bad name', inputSchema: {} }
+    ])
+    expect(t).toHaveLength(1)
+    expect(t[0]).toMatchObject({ description: 'a b', readOnly: true })
+  })
+  it('accepts an https address and http only on this machine', () => {
+    expect(parseServerUrl('https://a.example/mcp')).toBe('https://a.example/mcp')
+    expect(parseServerUrl('http://localhost:3000/mcp')).toBeTruthy()
+    expect(parseServerUrl('http://a.example/mcp')).toBeNull()
+    expect(parseServerUrl('file:///etc/passwd')).toBeNull()
+  })
+  it('reads saved servers and drops bad ones', () => {
+    const list = normalizeServers([
+      { id: 'a', name: 'A', transport: 'stdio', command: 'node', args: ['x.js', 5] },
+      { id: 'a', name: 'dup', transport: 'stdio', command: 'node' },
+      { id: 'B!', name: 'bad id', transport: 'stdio', command: 'node' },
+      { id: 'c', name: 'C', transport: 'http', url: 'http://evil.example' }
+    ])
+    expect(list).toEqual([
+      { id: 'a', name: 'A', transport: 'stdio', command: 'node', args: ['x.js'] }
+    ])
+    expect(splitCommand('node "my file.js" -v')).toEqual({
+      command: 'node',
+      args: ['my file.js', '-v']
+    })
   })
 })

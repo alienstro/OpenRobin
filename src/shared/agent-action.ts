@@ -3,6 +3,7 @@
  * each step. This file has no Electron imports, so the unit tests can run it.
  * The design is in docs/agent.md.
  */
+import { HIDDEN_CHARS, MAX_TOOL_ARGS, SERVER_ID, describeToolCall } from './mcp'
 import type { Point } from './pointing'
 
 export const MOUSE_BUTTONS = ['left', 'right', 'middle'] as const
@@ -50,6 +51,8 @@ export type AgentAction =
   | ({ kind: 'scroll'; dir: ScrollDir; amount: number; target: string } & Spot)
   | { kind: 'type'; text: string; field: FieldKind; target: string }
   | { kind: 'key'; combo: KeyCombo; field: FieldKind; target: string }
+  /** A tool of an MCP server (docs/mcp.md). `argsText` is the JSON of `args`: the prompt shows it. */
+  | { kind: 'tool'; server: string; tool: string; args: Record<string, unknown>; argsText: string }
 
 /** An action that moves, clicks, scrolls or types. These need the approval of the user. */
 export type ActionKind = AgentAction['kind']
@@ -68,9 +71,6 @@ export const MAX_TYPE_CHARS = 400
 export const MAX_SCROLL = 15
 const MAX_LABEL = 80
 const MAX_THOUGHT = 240
-
-/** Control (Cc), format (Cf, such as zero-width and bidi), line and paragraph separators. */
-const HIDDEN_CHARS = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u
 
 const clip = (s: unknown, n: number): string =>
   typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, n) : ''
@@ -185,6 +185,29 @@ export function parseAgentReply(text: string): AgentReply {
       if (!combo) throw new ReplyError(`"key" is not an allowed key: ${clip(act['key'], 30)}`)
       return { thought, step: { kind: 'key', combo, field: field(act), target } }
     }
+    case 'tool': {
+      const server = typeof act['server'] === 'string' ? act['server'] : ''
+      const tool = typeof act['tool'] === 'string' ? act['tool'] : ''
+      if (!SERVER_ID.test(server)) throw new ReplyError('"server" must be the id of a server.')
+      if (!/^[\w.-]{1,64}$/.test(tool)) throw new ReplyError('"tool" must be the name of a tool.')
+      const args = act['args'] ?? {}
+      if (!args || typeof args !== 'object' || Array.isArray(args)) {
+        throw new ReplyError('"args" must be an object.')
+      }
+      const argsText = JSON.stringify(args)
+      // JSON escapes new lines and control characters. Bidi and invisible characters stay, so
+      // the prompt could show other text than the tool gets.
+      if (HIDDEN_CHARS.test(argsText)) {
+        throw new ReplyError('"args" must not hold an invisible character.')
+      }
+      if (argsText.length > MAX_TOOL_ARGS) {
+        throw new ReplyError(`"args" is longer than ${MAX_TOOL_ARGS} characters.`)
+      }
+      return {
+        thought,
+        step: { kind: 'tool', server, tool, args: args as Record<string, unknown>, argsText }
+      }
+    }
     default:
       throw new ReplyError(`Unknown action type: ${clip(act['type'], 30)}`)
   }
@@ -209,6 +232,7 @@ export function sensitiveReason(a: AgentAction): string | null {
 
 /** The text of the approval prompt and the job log. */
 export function describeAction(a: AgentAction): string {
+  if (a.kind === 'tool') return describeToolCall(a.server, a.tool, a.argsText)
   const at = a.kind === 'type' || a.kind === 'key' ? '' : ` at "${a.target || `${a.x},${a.y}`}"`
   switch (a.kind) {
     case 'move':
