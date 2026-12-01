@@ -1,4 +1,5 @@
 import { DEFAULT_LIMITS } from './agent-job'
+import { isTime } from './routines'
 
 /** User-editable settings (everything except the API key, which lives in the OS keychain). */
 export interface Settings {
@@ -26,6 +27,10 @@ export interface Settings {
   agentMaxSteps: number
   agentMaxTokens: number
   agentMaxCostUsd: number
+  /** Once a day, look at the screen and show up to 3 suggestions (docs/routines.md). */
+  morningEnabled: boolean
+  /** Local time of the morning suggestions, "HH:MM". */
+  morningTime: string
 }
 
 export const TYPED_TRIGGERS = ['double-ctrl', 'double-alt', 'double-shift', 'off'] as const
@@ -45,7 +50,9 @@ export const DEFAULT_SETTINGS: Settings = {
   onboardingDone: false,
   agentMaxSteps: DEFAULT_LIMITS.maxSteps,
   agentMaxTokens: DEFAULT_LIMITS.maxTokens,
-  agentMaxCostUsd: DEFAULT_LIMITS.maxCostUsd
+  agentMaxCostUsd: DEFAULT_LIMITS.maxCostUsd,
+  morningEnabled: true,
+  morningTime: '09:00'
 }
 
 /** Merge untrusted stored JSON over the defaults, keeping only known keys of the right type. */
@@ -63,7 +70,8 @@ export function normalizeSettings(raw: unknown): Settings {
     'showSuggestions',
     'memoryEnabled',
     'pinAnnotations',
-    'onboardingDone'
+    'onboardingDone',
+    'morningEnabled'
   ] as const) {
     if (typeof o[k] === 'boolean') out[k] = o[k]
   }
@@ -73,6 +81,7 @@ export function normalizeSettings(raw: unknown): Settings {
   out.agentMaxSteps = Math.round(cap(o['agentMaxSteps'], 1, 100, out.agentMaxSteps))
   out.agentMaxTokens = Math.round(cap(o['agentMaxTokens'], 10_000, 2_000_000, out.agentMaxTokens))
   out.agentMaxCostUsd = cap(o['agentMaxCostUsd'], 0.05, 20, out.agentMaxCostUsd)
+  if (isTime(o['morningTime'])) out.morningTime = o['morningTime']
   const trigger = TYPED_TRIGGERS.find((t) => t === o['typedTrigger'])
   if (trigger) out.typedTrigger = trigger
   return out

@@ -27,6 +27,8 @@ import { applyTypedTrigger } from './key-trigger'
 import { getSettings, loadSettings } from './settings-store'
 import { initKeystore, keyStatus } from './keystore'
 import { loadServers } from './mcp/store'
+import { loadRoutines } from './routines/store'
+import { startScheduler } from './routines/scheduler'
 import { isOnboardingOpen, notifyPtt, openOnboarding, registerOnboardingIpc } from './onboarding'
 import {
   openSettings,
@@ -182,6 +184,7 @@ app.whenReady().then(async () => {
   await loadSettings()
   await initKeystore()
   await loadServers()
+  await loadRoutines()
   registerSettingsIpc()
   registerOnboardingIpc()
   setOnboardingOpener(openOnboarding)
@@ -223,6 +226,7 @@ app.whenReady().then(async () => {
       openSettings()
     }
     if (process.env['OPENROBIN_OPEN_JOBS'] === '1') openJobsWindow()
+    startScheduler()
   })
   setStatus('session', `${process.env['XDG_SESSION_TYPE']} / ${process.env['XDG_CURRENT_DESKTOP']}`)
   void win

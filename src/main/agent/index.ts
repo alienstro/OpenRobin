@@ -160,7 +160,7 @@ const sleep = (ms: number, signal: AbortSignal): Promise<void> =>
   })
 
 /** Start a job. Resolves to an error text for the user, or null when the job runs. */
-export async function startJob(task: string): Promise<string | null> {
+export async function startJob(task: string, routine?: string): Promise<string | null> {
   const blocked = blockedReason()
   if (blocked) return blocked
   const settings = getSettings()
@@ -178,6 +178,7 @@ export async function startJob(task: string): Promise<string | null> {
   }
   const job: JobRunner = new JobRunner(
     task,
+    routine,
     {
       maxSteps: settings.agentMaxSteps,
       maxTokens: settings.agentMaxTokens,

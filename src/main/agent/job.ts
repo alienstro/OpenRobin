@@ -130,12 +130,14 @@ export class JobRunner {
 
   constructor(
     task: string,
+    routine: string | undefined,
     private readonly limits: JobLimits,
     private readonly deps: JobDeps
   ) {
     this.rec = {
       id: this.id,
       task,
+      ...(routine ? { routine } : {}),
       startedAt: deps.now(),
       status: 'starting',
       steps: [],

@@ -94,6 +94,25 @@ createServer(async (req, res) => {
       console.log('  summary request', last.length, 'chars')
       return reply_('The user asked how to export a PDF and was guided step by step.')
     }
+    // Morning suggestions: a JSON array of short texts, and an injected line in the notes is ignored.
+    if (system.includes('You suggest what the user could do next')) {
+      console.log('  morning suggestions request')
+      const answer = {
+        choices: [
+          {
+            message: {
+              content: JSON.stringify([
+                'Summarize what is on my screen',
+                'What does this terminal show?',
+                'Help me tidy this window'
+              ])
+            }
+          }
+        ],
+        usage: { prompt_tokens: 1500, completion_tokens: 40, total_tokens: 1540, cost: 0.004 }
+      }
+      return json(200, answer)
+    }
     // An agent job: the reply is one JSON action, not a stream. The usage field is real-looking.
     if (system.includes('control the mouse and the keyboard')) {
       const all = last

@@ -91,6 +91,13 @@ if (page.endsWith('panel.html')) {
     saveProfile: (t) => ipcRenderer.invoke(IPC.memorySaveProfile, t),
     deleteMemoryEntry: (id) => ipcRenderer.invoke(IPC.memoryDelete, id),
     clearMemory: () => ipcRenderer.invoke(IPC.memoryClear),
+    routines: {
+      list: () => ipcRenderer.invoke(IPC.routinesList),
+      save: (d) => ipcRenderer.invoke(IPC.routinesSave, d),
+      remove: (id) => ipcRenderer.invoke(IPC.routinesRemove, id),
+      run: (id) => ipcRenderer.invoke(IPC.routinesRun, id),
+      morningNow: () => ipcRenderer.invoke(IPC.morningNow)
+    },
     mcp: {
       list: () => ipcRenderer.invoke(IPC.mcpList),
       save: (d) => ipcRenderer.invoke(IPC.mcpSave, d),

@@ -17,6 +17,8 @@ export interface StepRecord {
 export interface JobRecord {
   id: string
   task: string
+  /** The name of the routine that started the job. Absent for a job that the user started. */
+  routine?: string
   startedAt: number
   endedAt?: number
   status: JobStatus

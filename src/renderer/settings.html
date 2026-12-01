@@ -127,6 +127,50 @@
         </div>
       </section>
 
+      <section class="card" aria-labelledby="h-routines">
+        <h2 id="h-routines">Routines</h2>
+        <label class="check"
+          ><input id="morning-on" type="checkbox" /> Morning suggestions: once a day, look at my
+          screen and show up to 3 ideas</label
+        >
+        <label for="morning-time">Time of the morning suggestions</label>
+        <input id="morning-time" type="time" />
+        <p class="muted small">
+          This sends one screenshot and a few recent notes to your model each day. It runs only when
+          OpenRobin is open and no job runs. A click on an idea asks it, like a typed question.
+        </p>
+        <div class="row">
+          <button id="morning-now" type="button" class="secondary">Show ideas now</button>
+          <span id="morning-status" class="status" role="status"></span>
+        </div>
+        <h3>My routines</h3>
+        <p class="muted small">
+          A routine runs your prompt as an agent job. Each action still needs your yes. If nobody
+          answers, the action counts as No.
+        </p>
+        <ul id="routines" class="history" aria-label="Routines"></ul>
+        <p id="routines-empty" class="muted small">No routines yet.</p>
+        <label for="routine-name">Name</label>
+        <input id="routine-name" type="text" maxlength="40" placeholder="Tidy my downloads" />
+        <label for="routine-prompt">Prompt</label>
+        <input
+          id="routine-prompt"
+          type="text"
+          maxlength="500"
+          placeholder="Move old files from Downloads to a folder"
+        />
+        <label for="routine-kind">Schedule</label>
+        <select id="routine-kind">
+          <option value="daily">Every day at a time</option>
+          <option value="startup">When OpenRobin starts</option>
+        </select>
+        <input id="routine-time" type="time" value="09:00" />
+        <div class="row">
+          <button id="routine-add" type="button" class="secondary">Add routine</button>
+          <span id="routine-status" class="status" role="status"></span>
+        </div>
+      </section>
+
       <section class="card" aria-labelledby="h-apps">
         <h2 id="h-apps">Apps (MCP)</h2>
         <p class="muted small">
