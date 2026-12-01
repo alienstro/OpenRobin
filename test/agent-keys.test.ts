@@ -82,6 +82,17 @@ describe('job history file', () => {
     expect(JSON.stringify(jobs)).not.toContain('screenshot')
     expect(JSON.stringify(jobs)).not.toContain('extra')
   })
+  it('keeps the routine name, and adds none to a job that the user started', () => {
+    const base = { task: 't', startedAt: 1, endedAt: 2, status: 'done', steps: [], tokens: 0 }
+    const jobs = normalizeJobs([
+      { ...base, id: 'r', routine: 'QA daily' },
+      { ...base, id: 'm' },
+      { ...base, id: 'bad', routine: 5 }
+    ])
+    expect(jobs[0]?.routine).toBe('QA daily')
+    expect(jobs[1]).not.toHaveProperty('routine')
+    expect(jobs[2]).not.toHaveProperty('routine')
+  })
   it('returns nothing for a wrong file', () => {
     expect(normalizeJobs({})).toEqual([])
   })
