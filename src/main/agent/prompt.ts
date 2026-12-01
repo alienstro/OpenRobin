@@ -20,8 +20,8 @@ Actions:
 - {"type":"click","x":0,"y":0,"screen":1,"button":"left","count":1,"target":"name of the thing"}  (button: left, right or middle. count: 1 or 2)
 - {"type":"move","x":0,"y":0,"screen":1,"target":"name"}
 - {"type":"scroll","x":0,"y":0,"screen":1,"dir":"down","amount":3,"target":"name of the area"}  (dir: up, down, left, right. amount: 1 to 15 steps)
-- {"type":"type","text":"text","field":"text","target":"name of the field"}  (click the field first. "field" is "text" or "password")
-- {"type":"key","key":"Enter","field":"text","target":"name of the field"}  (one key such as Enter, Tab, Escape, or a combo such as ctrl+a)
+- {"type":"type","text":"text","field":"text","target":"name of the field"}  (click the field first. No new lines: press Enter with a "key" action. "field" is "text" or "password")
+- {"type":"key","key":"Enter","field":"text","target":"name of the field"}  (one key such as Enter or Tab, or a combo such as ctrl+a)
 - {"type":"done","summary":"what you did"}  when the task is finished
 - {"type":"fail","reason":"why"}  when you cannot do the task
 

@@ -22,9 +22,18 @@ if [ "${2:-}" != "--inner" ]; then
   exit 0
 fi
 rm -f "$W/cmd"; mkfifo "$W/cmd"
-kwin_wayland --virtual --socket wl-nest --width "${WIDTH:-1280}" --height "${HEIGHT:-800}" --scale "${SCALE:-1}" --no-lockscreen > "$W/kwin.log" 2>&1 &
+# The nested session shares your HOME. Portal shortcuts would write to your real kglobalshortcutsrc,
+# so it gets its own config and data folders (the portal needs the desktop entry in them).
+mkdir -p "$W/xdg/config" "$W/xdg/data/applications"
+cp "$HOME/.local/share/applications/dev.openrobin.OpenRobin.desktop" "$W/xdg/data/applications/" 2>/dev/null
+export XDG_CONFIG_HOME="$W/xdg/config" XDG_DATA_HOME="$W/xdg/data"
+# KWIN_WAYLAND_NO_PERMISSION_CHECKS lets a test tool send fake input to this KWin only.
+KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 kwin_wayland --virtual --socket wl-nest --width "${WIDTH:-1280}" --height "${HEIGHT:-800}" --scale "${SCALE:-1}" --no-lockscreen > "$W/kwin.log" 2>&1 &
 sleep 3
 export WAYLAND_DISPLAY=wl-nest XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=KDE QT_QPA_PLATFORM=wayland
+# The portal starts on demand with the environment of the outer session. Without this line, its
+# dialogs (shortcuts, remote control) open on your REAL desktop.
+dbus-update-activation-environment WAYLAND_DISPLAY QT_QPA_PLATFORM XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_CONFIG_HOME XDG_DATA_HOME
 konsole --separate -e bash -c "for i in \$(seq 1 ${FILL:-2000}); do echo \"\$i \$(head -c 60 /dev/urandom | base64 -w0 | cut -c1-72)\"; [ \$i -gt 22 ] && sleep 0.7; done; sleep 99999" > "$W/konsole.log" 2>&1 &
 sleep 5
 MOCKENV="OPENROBIN_OPENROUTER_URL=http://127.0.0.1:8787/api/v1 OPENROUTER_API_KEY=mock"

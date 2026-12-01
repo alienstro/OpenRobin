@@ -71,9 +71,9 @@ export function pushJobs(s: JobsSnapshot): void {
   if (win && !win.isDestroyed()) win.webContents.send(IPC.jobsUpdate, s)
 }
 
-/** Hide the window while a job runs, so its focus cannot catch the typing of the agent. */
+/** Hide the window when it holds the focus, so that it cannot catch the typing of the agent. */
 export function hideJobsWindow(): void {
-  if (win && !win.isDestroyed()) win.hide()
+  if (win && !win.isDestroyed() && win.isFocused()) win.hide()
 }
 
 /** The window, for the screenshot tool. */

@@ -35,6 +35,8 @@ const APPROVAL_TIMEOUT_MS = 90_000
 const CARD_GONE_MS = 160
 /** Ids of the drawings of the agent. The ids of the answers are lower. */
 const DRAW_ID = 2_000_000
+/** The pointer feed is late. After a click of the user, wait before the mouse watch starts. */
+const ARM_DELAY_MS = 500
 
 let history = new JobHistory('')
 let runner: JobRunner | null = null
@@ -43,6 +45,7 @@ let current: JobRecord | null = null
 /** The state line of the card. */
 let line = ''
 let hint = ''
+let armTimer: NodeJS.Timeout | undefined
 let pendingDecision: ((d: AgentCardAction) => void) | null = null
 let onActivity: (label: string) => void = () => undefined
 let interrupt: () => void = () => undefined
@@ -111,7 +114,8 @@ function snapshot(): JobsSnapshot {
   const blocked = blockedReason()
   return {
     current,
-    history: history.list(),
+    // The running job shows in "Now", not in the history.
+    history: history.list().filter((j) => j.id !== current?.id),
     ready: blocked === '',
     blocked: runner ? '' : blocked,
     backend: isWayland ? 'xdg-desktop-portal RemoteDesktop' : 'libnut'
@@ -156,6 +160,14 @@ export async function startJob(task: string): Promise<string | null> {
   interrupt()
   const input = makeInput()
   let watchRef: TakeBack | null = null
+  const armLater = (): void => {
+    watchRef?.watch.pause()
+    clearTimeout(armTimer)
+    armTimer = setTimeout(() => {
+      watchRef?.watch.arm(getLastPointer(), Date.now())
+      log('agent', 'mouse watch armed at', getLastPointer())
+    }, ARM_DELAY_MS)
+  }
   const job: JobRunner = new JobRunner(
     task,
     {
@@ -194,7 +206,7 @@ export async function startJob(task: string): Promise<string | null> {
         )
         return resolveAction(a, screens, origins)
       },
-      ready: () => watchRef?.watch.arm(getLastPointer()),
+      ready: () => armLater(),
       beforeApproval: (a) => {
         watchRef?.watch.pause()
         if (a.displayId !== undefined && a.local) {
@@ -211,8 +223,8 @@ export async function startJob(task: string): Promise<string | null> {
       afterApproval: (allowed) => {
         sendAnnotations(null)
         pendingDecision = null
-        // The pointer may be on a button of the prompt now. Watch from there.
-        watchRef?.watch.arm(getLastPointer())
+        // The pointer may be on a button of the prompt now. Watch from where it rests.
+        armLater()
         card(allowed ? 'Working…' : 'Waiting for the next step…')
       },
       expectPointer: (p) => watchRef?.watch.expect(p, Date.now()),
@@ -246,6 +258,7 @@ export async function startJob(task: string): Promise<string | null> {
 }
 
 function finishEarly(message: string): string {
+  clearTimeout(armTimer)
   runner = null
   current = null
   void takeBack?.end()
@@ -275,6 +288,7 @@ function askUser(a: ResolvedAction, signal: AbortSignal): Promise<Decision> {
 }
 
 function finish(rec: JobRecord): void {
+  clearTimeout(armTimer)
   current = null
   runner = null
   history.put(rec)

@@ -46,7 +46,10 @@ export async function startTakeBack(
   // The watch stays off until the controller calls `arm`: the user may have to click a dialog.
   const timer = setInterval(() => {
     const p: Point | null = getLastPointer()
-    if (watch.sample(p, Date.now())) onStop('mouse')
+    if (watch.sample(p, Date.now())) {
+      log('agent', 'mouse take-back at', p, 'baseline', watch.baseline)
+      onStop('mouse')
+    }
   }, POLL_MS)
   const ends: (() => void | Promise<void>)[] = [() => clearInterval(timer)]
 

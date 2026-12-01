@@ -9,7 +9,7 @@ you the action, and runs it only after you say yes.
 - Or open the typed box and write `/do rename the files on my desktop` (`/task` and `/agent`
   also work).
 
-The jobs window hides while the job runs, so that its focus cannot catch the typing of the agent.
+The jobs window hides when it holds the focus as the job starts, so that it cannot catch the typing of the agent.
 It shows the live steps, a **Stop** button and the history of past jobs. The history holds text
 only (the task, the steps, the result, the tokens). OpenRobin never keeps a screenshot.
 

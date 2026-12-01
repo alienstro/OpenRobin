@@ -99,10 +99,20 @@ describe('password fields', () => {
     }
     expect(sensitiveReason(click)).toBeNull()
   })
-  it('does not put long typed text in the prompt', () => {
+  it('shows all of the typed text in the prompt', () => {
     expect(describeAction(type('text', 'Box'))).toBe('Type "x" into "Box"')
-    const long: AgentAction = { ...type('text', 'Box'), text: 'y'.repeat(100) } as AgentAction
-    expect(describeAction(long).length).toBeLessThan(80)
+    const long: AgentAction = {
+      ...type('text', 'Box'),
+      text: 'y'.repeat(100) + 'END'
+    } as AgentAction
+    expect(describeAction(long)).toContain('yEND')
+  })
+  it('rejects a new line or a tab in typed text, and the Escape key', () => {
+    for (const text of ['a\nb', 'a\r', 'a\tb']) {
+      expect(() => parseAgentReply(reply({ type: 'type', text }))).toThrow(ReplyError)
+    }
+    expect(() => parseAgentReply(reply({ type: 'key', key: 'Escape' }))).toThrow(ReplyError)
+    expect(() => parseAgentReply(reply({ type: 'key', key: 'ctrl+Escape' }))).toThrow(ReplyError)
   })
 })
 
@@ -173,44 +183,54 @@ describe('ApprovalGate', () => {
 })
 
 describe('PointerWatch', () => {
-  it('does not report the baseline or small jitter', () => {
+  /** A watch that is armed at `at` and has seen a quiet feed. */
+  const armed = (at: { x: number; y: number }): PointerWatch => {
     const w = new PointerWatch()
-    w.arm({ x: 100, y: 100 })
-    expect(w.sample({ x: 100, y: 100 }, 0)).toBe(false)
-    expect(w.sample({ x: 103, y: 98 }, 1)).toBe(false)
+    w.arm(at, 0)
+    expect(w.sample(at, 900)).toBe(false) // quiet for 900 ms: the watch now judges
+    return w
+  }
+  it('does not report the baseline or small jitter', () => {
+    const w = armed({ x: 100, y: 100 })
+    expect(w.sample({ x: 100, y: 100 }, 1000)).toBe(false)
+    expect(w.sample({ x: 103, y: 98 }, 1001)).toBe(false)
   })
   it('reports a real move', () => {
-    const w = new PointerWatch()
-    w.arm({ x: 100, y: 100 })
-    expect(w.sample({ x: 160, y: 100 }, 5)).toBe(true)
+    expect(armed({ x: 100, y: 100 }).sample({ x: 160, y: 100 }, 1005)).toBe(true)
   })
   it('accepts the aimed spot, and the old spot while the feed settles', () => {
-    const w = new PointerWatch(6, 600)
-    w.arm({ x: 100, y: 100 })
-    w.expect({ x: 500, y: 400 }, 1000)
-    expect(w.sample({ x: 100, y: 100 }, 1100)).toBe(false) // late feed
-    expect(w.sample({ x: 500, y: 400 }, 1200)).toBe(false)
-    expect(w.sample({ x: 100, y: 100 }, 2000)).toBe(true) // the old spot after the settle time
+    const w = armed({ x: 100, y: 100 })
+    w.expect({ x: 500, y: 400 }, 2000)
+    expect(w.sample({ x: 100, y: 100 }, 2100)).toBe(false) // late feed
+    expect(w.sample({ x: 500, y: 400 }, 2200)).toBe(false)
+    expect(w.sample({ x: 100, y: 100 }, 3000)).toBe(true) // the old spot after the settle time
   })
   it('does not report while paused, and starts again from the new position', () => {
-    const w = new PointerWatch()
-    w.arm({ x: 0, y: 0 })
+    const w = armed({ x: 0, y: 0 })
     w.pause()
-    expect(w.sample({ x: 900, y: 900 }, 1)).toBe(false)
-    w.arm({ x: 900, y: 900 })
-    expect(w.sample({ x: 900, y: 900 }, 2)).toBe(false)
-    expect(w.sample({ x: 10, y: 10 }, 3)).toBe(true)
+    expect(w.sample({ x: 900, y: 900 }, 1000)).toBe(false)
+    w.arm({ x: 900, y: 900 }, 1000)
+    expect(w.sample({ x: 900, y: 900 }, 2000)).toBe(false)
+    expect(w.sample({ x: 10, y: 10 }, 2001)).toBe(true)
+  })
+  it('adopts a late report of an earlier move while the feed is not quiet yet', () => {
+    // The user clicked a dialog button. The feed shows that move after the watch started.
+    const w = new PointerWatch()
+    w.arm({ x: 640, y: 400 }, 0)
+    expect(w.sample({ x: 717, y: 494 }, 300)).toBe(false) // late report: the new baseline
+    expect(w.sample({ x: 717, y: 494 }, 1200)).toBe(false) // quiet for 900 ms
+    expect(w.sample({ x: 300, y: 300 }, 1300)).toBe(true) // a real move now
   })
   it('takes the first position as the baseline when the feed was silent at the start', () => {
     const w = new PointerWatch()
-    w.arm(null)
+    w.arm(null, 0)
     expect(w.sample({ x: 50, y: 50 }, 1)).toBe(false)
-    expect(w.sample({ x: 50, y: 52 }, 2)).toBe(false)
-    expect(w.sample({ x: 300, y: 50 }, 3)).toBe(true)
+    expect(w.sample({ x: 50, y: 52 }, 1000)).toBe(false)
+    expect(w.sample({ x: 300, y: 50 }, 1001)).toBe(true)
   })
   it('ignores a missing sample', () => {
     const w = new PointerWatch()
-    w.arm({ x: 1, y: 1 })
+    w.arm({ x: 1, y: 1 }, 0)
     expect(w.sample(null, 1)).toBe(false)
   })
 })

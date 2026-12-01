@@ -18,7 +18,6 @@ export const NAMED_KEYS = [
   'Tab',
   'Backspace',
   'Delete',
-  'Escape',
   'Up',
   'Down',
   'Left',
@@ -166,6 +165,10 @@ export function parseAgentReply(text: string): AgentReply {
       if (typeof act['text'] !== 'string' || act['text'] === '') {
         throw new ReplyError('"text" must be a text.')
       }
+      // Enter and Tab are keys. They need their own prompt, so they cannot hide in typed text.
+      if ([...act['text']].some((c) => c.charCodeAt(0) < 0x20)) {
+        throw new ReplyError('"text" must not hold a new line or other control characters.')
+      }
       if (act['text'].length > MAX_TYPE_CHARS) {
         throw new ReplyError(`"text" is longer than ${MAX_TYPE_CHARS} characters.`)
       }
@@ -198,7 +201,7 @@ export function sensitiveReason(a: AgentAction): string | null {
   return null
 }
 
-/** A short text for the approval prompt and the job log. It never shows typed text in full. */
+/** The text of the approval prompt and the job log. */
 export function describeAction(a: AgentAction): string {
   const at = a.kind === 'type' || a.kind === 'key' ? '' : ` at "${a.target || `${a.x},${a.y}`}"`
   switch (a.kind) {
@@ -212,8 +215,8 @@ export function describeAction(a: AgentAction): string {
     case 'scroll':
       return `Scroll ${a.dir} by ${a.amount}${at}`
     case 'type': {
-      const t = a.text.length > 40 ? `${a.text.slice(0, 40)}…` : a.text
-      return `Type "${t}"${a.target ? ` into "${a.target}"` : ''}`
+      // The prompt shows all of the text: the user must see what will be typed.
+      return `Type "${a.text}"${a.target ? ` into "${a.target}"` : ''}`
     }
     case 'key':
       return `Press ${[...a.combo.modifiers, a.combo.key].join('+')}`
