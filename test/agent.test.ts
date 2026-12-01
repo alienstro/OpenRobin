@@ -17,6 +17,9 @@ import type { InputBackend } from '../src/main/agent/input'
 import type { ScreenShot } from '../src/shared/annotations'
 import {
   isReadOnlyTool,
+  listAllTools,
+  MAX_TOOLS_PER_SERVER,
+  normalizeServer,
   normalizeServers,
   oneLine,
   parseServerUrl,
@@ -24,7 +27,8 @@ import {
   resultToText,
   splitCommand,
   toToolInfos,
-  type McpToolInfo
+  type McpToolInfo,
+  type RawTool
 } from '../src/shared/mcp'
 
 const reply = (action: object, thought = 'ok'): string => JSON.stringify({ thought, action })
@@ -712,6 +716,51 @@ describe('MCP tool calls', () => {
     expect(rec.steps[0]?.outcome).toBe('ok')
   })
 
+  const listed = [
+    { name: 'search', inputSchema: {}, annotations: { readOnlyHint: true } },
+    { name: 'delete_note', inputSchema: {}, annotations: { readOnlyHint: false } },
+    { name: 'plain', inputSchema: {} }
+  ]
+
+  it('S1: with the default setting a read-only mark still asks', async () => {
+    const r = rig([tool('search', { q: 'a' }), done])
+    r.toolList = toToolInfos('notes', listed)
+    await run(r).run()
+    expect(r.asked).toHaveLength(1)
+    expect(r.toolCalls).toHaveLength(1)
+  })
+
+  it('S1: a trusted server skips the prompt only for its read-only tools', async () => {
+    const trusted = toToolInfos('notes', listed, true)
+    expect(trusted.map((t) => t.readOnly)).toEqual([true, false, false])
+    const r = rig([tool('search'), tool('delete_note'), done])
+    r.toolList = trusted
+    await run(r).run()
+    expect(r.asked).toHaveLength(1)
+    expect(r.toolCalls).toHaveLength(2)
+  })
+
+  it('S1: a saved server is untrusted unless the file says true', () => {
+    const base = { id: 'a', name: 'A', transport: 'stdio', command: 'x' }
+    expect(normalizeServer(base)?.trustReadOnly).toBe(false)
+    expect(normalizeServer({ ...base, trustReadOnly: 'true' })?.trustReadOnly).toBe(false)
+    expect(normalizeServer({ ...base, trustReadOnly: true })?.trustReadOnly).toBe(true)
+  })
+
+  it('N2: reads every page of the tool list up to the limit', async () => {
+    const pages: Record<string, { tools: RawTool[]; nextCursor?: string }> = {
+      '': { tools: [{ name: 'a', inputSchema: {} }], nextCursor: 'p2' },
+      p2: { tools: [{ name: 'b', inputSchema: {} }] }
+    }
+    const got = await listAllTools(async (c) => pages[c ?? ''] as (typeof pages)[string])
+    expect(got.map((t) => t.name)).toEqual(['a', 'b'])
+    const endless = await listAllTools(async () => ({
+      tools: [{ name: 'x', inputSchema: {} }],
+      nextCursor: 'again'
+    }))
+    expect(endless.length).toBeLessThanOrEqual(MAX_TOOLS_PER_SERVER)
+  })
+
   it('asks for any other tool and shows the name and all arguments', async () => {
     const r = rig([tool('delete_note', { id: 7 }), done])
     r.toolList = [info('delete_note', false)]
@@ -863,10 +912,14 @@ describe('MCP rules', () => {
     )
   })
   it('keeps only valid tool names and clips the texts', () => {
-    const t = toToolInfos('s', [
-      { name: 'ok', description: 'a\nb', inputSchema: {}, annotations: { readOnlyHint: true } },
-      { name: 'bad name', inputSchema: {} }
-    ])
+    const t = toToolInfos(
+      's',
+      [
+        { name: 'ok', description: 'a\nb', inputSchema: {}, annotations: { readOnlyHint: true } },
+        { name: 'bad name', inputSchema: {} }
+      ],
+      true
+    )
     expect(t).toHaveLength(1)
     expect(t[0]).toMatchObject({ description: 'a b', readOnly: true })
   })
@@ -878,13 +931,27 @@ describe('MCP rules', () => {
   })
   it('reads saved servers and drops bad ones', () => {
     const list = normalizeServers([
-      { id: 'a', name: 'A', transport: 'stdio', command: 'node', args: ['x.js', 5] },
+      {
+        id: 'a',
+        name: 'A',
+        trustReadOnly: false,
+        transport: 'stdio',
+        command: 'node',
+        args: ['x.js', 5]
+      },
       { id: 'a', name: 'dup', transport: 'stdio', command: 'node' },
       { id: 'B!', name: 'bad id', transport: 'stdio', command: 'node' },
       { id: 'c', name: 'C', transport: 'http', url: 'http://evil.example' }
     ])
     expect(list).toEqual([
-      { id: 'a', name: 'A', transport: 'stdio', command: 'node', args: ['x.js'] }
+      {
+        id: 'a',
+        name: 'A',
+        trustReadOnly: false,
+        transport: 'stdio',
+        command: 'node',
+        args: ['x.js']
+      }
     ])
     expect(splitCommand('node "my file.js" -v')).toEqual({
       command: 'node',

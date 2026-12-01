@@ -30,12 +30,18 @@ OpenRouter key, which can be in your environment, never reaches it.
 model: {"type":"tool","server":"notes","tool":"write_note","args":{...}}
         │
         ├─ tool unknown in the list of the server ─► error, no call
-        ├─ the server marks the tool read-only ────► call, no prompt
+        ├─ read-only mark AND the user trusts the marks of this server ► call, no prompt
         └─ any other tool ─────────────────────────► approval prompt ─► call
 ```
 
 - The app, not the model, decides if a tool is read-only. It uses the `readOnlyHint` annotation
   from the tool list of the server. No mark means "not read-only".
+- A `readOnlyHint` is only a hint from the server, not a promise. Page text or tool text can choose
+  the arguments of a read-only tool, so a "read-only" `fetch` can send data to a third party.
+  Therefore the setting **Trust read-only marks from this server** is **off by default** for each
+  server. While it is off, every tool call of that server shows the prompt. When you turn it on,
+  the read-only tools of that server run with no prompt. Other tools of that server still ask.
+  Settings shows a warning next to the setting.
 - The prompt shows the tool, the server and **all** the arguments, as JSON. It offers **Allow once**
   and **Deny** only. There is no grant for the whole job, because the next call could have other
   arguments.
@@ -45,8 +51,8 @@ model: {"type":"tool","server":"notes","tool":"write_note","args":{...}}
   show other text than the tool gets. Arguments have a limit of 600 characters, so the prompt can show all of them.
 - **Stop** ends a call in progress. A call has a limit of 60 seconds.
 
-You trust a server when you add it: its "read-only" mark skips the prompt. Add only apps that you
-trust.
+Adding a server does not trust its read-only marks. You must turn on the setting for each server.
+Turn it on only for a server that you trust, because the server sets the marks.
 
 ## Untrusted data
 

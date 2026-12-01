@@ -6,8 +6,11 @@
 export const MCP_AUTH = ['none', 'token', 'oauth'] as const
 export type McpAuth = (typeof MCP_AUTH)[number]
 
-/** A saved server. It holds no secret: the token and the OAuth data live in the secret store. */
-export type McpServerConfig = { id: string; name: string } & (
+/**
+ * A saved server. It holds no secret: the token and the OAuth data live in the secret store.
+ * `trustReadOnly` is off by default: a read-only mark is a hint from the server, not a promise.
+ */
+export type McpServerConfig = { id: string; name: string; trustReadOnly: boolean } & (
   | { transport: 'stdio'; command: string; args: string[] }
   | { transport: 'http'; url: string; auth: McpAuth }
 )
@@ -19,7 +22,10 @@ export interface McpToolInfo {
   description: string
   /** JSON text of the input schema, clipped. */
   schema: string
-  /** The server marks the tool as read-only (`readOnlyHint`). A missing mark means false. */
+  /**
+   * The tool skips the prompt. It is true only when the tool has `readOnlyHint` AND the user
+   * trusts the read-only marks of this server. A missing mark means false.
+   */
   readOnly: boolean
 }
 
@@ -59,7 +65,7 @@ export function resultText(s: string, n: number = MAX_TOOL_RESULT): string {
   return clean.length > n ? `${clean.slice(0, n)}… (cut)` : clean
 }
 
-/** True when the server marks the tool as read-only. Only this skips the approval prompt. */
+/** True when the server marks the tool as read-only. The mark is a hint, so it is not enough alone. */
 export const isReadOnlyTool = (annotations: unknown): boolean =>
   !!annotations &&
   typeof annotations === 'object' &&
@@ -86,6 +92,7 @@ export function normalizeServer(raw: unknown): McpServerConfig | null {
   const id = typeof o['id'] === 'string' && SERVER_ID.test(o['id']) ? o['id'] : ''
   const name = oneLine(o['name'], MAX_NAME)
   if (!id || !name) return null
+  const trustReadOnly = o['trustReadOnly'] === true
   if (o['transport'] === 'stdio') {
     const command = typeof o['command'] === 'string' ? o['command'].trim() : ''
     if (!command || HIDDEN_CHARS.test(command)) return null
@@ -95,13 +102,13 @@ export function normalizeServer(raw: unknown): McpServerConfig | null {
           .map((a) => a.slice(0, MAX_ARG))
           .slice(0, MAX_ARGS)
       : []
-    return { id, name, transport: 'stdio', command, args }
+    return { id, name, trustReadOnly, transport: 'stdio', command, args }
   }
   if (o['transport'] === 'http') {
     const url = parseServerUrl(o['url'])
     if (!url) return null
     const auth = MCP_AUTH.find((a) => a === o['auth']) ?? 'none'
-    return { id, name, transport: 'http', url, auth }
+    return { id, name, trustReadOnly, transport: 'http', url, auth }
   }
   return null
 }
@@ -150,18 +157,22 @@ export function describeTools(tools: McpToolInfo[]): string {
   return text.length > MAX_TOOL_LIST ? `${text.slice(0, MAX_TOOL_LIST)}… (cut)` : text
 }
 
-const MAX_TOOLS_PER_SERVER = 40
+export const MAX_TOOLS_PER_SERVER = 40
 const TOOL_NAME = /^[\w.-]{1,64}$/
+
+/** A tool as the server lists it. */
+export interface RawTool {
+  name: string
+  description?: string
+  inputSchema: unknown
+  annotations?: unknown
+}
 
 /** Convert the tool list of a server. The names are checked, the texts are clipped to one line. */
 export function toToolInfos(
   server: string,
-  tools: {
-    name: string
-    description?: string
-    inputSchema: unknown
-    annotations?: unknown
-  }[]
+  tools: RawTool[],
+  trustReadOnly = false
 ): McpToolInfo[] {
   return tools
     .filter((t) => TOOL_NAME.test(t.name))
@@ -171,7 +182,7 @@ export function toToolInfos(
       name: t.name,
       description: oneLine(t.description, MAX_TOOL_DESCRIPTION),
       schema: oneLine(JSON.stringify(t.inputSchema), MAX_TOOL_SCHEMA),
-      readOnly: isReadOnlyTool(t.annotations)
+      readOnly: trustReadOnly && isReadOnlyTool(t.annotations)
     }))
 }
 
@@ -187,4 +198,20 @@ export function resultToText(r: {
     .map((c) => (c.type === 'text' && typeof c.text === 'string' ? c.text : `[${c.type} omitted]`))
     .join('\n')
   return { text, isError: r.isError === true }
+}
+
+/** Read every page of the tool list, up to the limit of one server. A server may page its tools. */
+export async function listAllTools(
+  page: (cursor?: string) => Promise<{ tools: RawTool[]; nextCursor?: string }>
+): Promise<RawTool[]> {
+  const all: RawTool[] = []
+  let cursor: string | undefined
+  // The page count has a limit too, so a server cannot loop for ever.
+  for (let i = 0; i < MAX_TOOLS_PER_SERVER && all.length < MAX_TOOLS_PER_SERVER; i++) {
+    const r = await page(cursor)
+    all.push(...r.tools)
+    cursor = r.nextCursor
+    if (!cursor) break
+  }
+  return all
 }

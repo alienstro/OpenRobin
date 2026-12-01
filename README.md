@@ -44,8 +44,9 @@ voice reaches them. Press the hotkey again while it talks: it stops at once and 
   of the mouse stops it at once. There are caps for steps, tokens and cost. See
   [docs/agent.md](docs/agent.md).
 - **Apps (MCP).** In Settings › Apps you add an MCP server (a command, or an address with OAuth or a
-  token). The agent can call its tools. A tool that the server marks read-only runs with no
-  question. Any other call shows the tool and all arguments, and needs your yes. See
+  token). The agent can call its tools. Each call shows the tool and all arguments,
+  and needs your yes. You can trust the read-only marks of one server, and then its read-only tools
+  run with no question. See
   [docs/mcp.md](docs/mcp.md).
 - **Routines and morning suggestions.** Save a routine (a name, a prompt, a daily time or "on app
   start"). It runs as an agent job, so each action still needs your yes, and no answer counts as No.

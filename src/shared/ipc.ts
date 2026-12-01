@@ -82,6 +82,7 @@ export const IPC = {
   mcpRemove: 'mcp:remove',
   mcpTest: 'mcp:test',
   mcpSignIn: 'mcp:sign-in',
+  mcpTrust: 'mcp:trust',
   openOnboarding: 'onboarding:open',
   onboardGet: 'onboard:get',
   onboardMic: 'onboard:mic',
@@ -330,6 +331,8 @@ export interface McpApi {
   test(id: string): Promise<KeyTestResult>
   /** Open the browser sign-in of an OAuth server. */
   signIn(id: string): Promise<KeyTestResult>
+  /** Trust the read-only marks of one server, so its read-only tools run with no prompt. */
+  setTrust(id: string, trust: boolean): Promise<void>
 }
 
 /** The form of the settings window for one new routine. */
