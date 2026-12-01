@@ -43,6 +43,25 @@ export interface ChatResult {
   costUsd: number | null
 }
 
+/**
+ * The cost of one call in USD, or null when OpenRouter reports none. With a BYOK key (the
+ * user's own provider key) `cost` is only the OpenRouter fee, often 0. The provider charge is
+ * in `cost_details.upstream_inference_cost`, so the sum is the real cost (issue 12).
+ */
+export function usageCost(u: {
+  cost?: unknown
+  is_byok?: unknown
+  cost_details?: { upstream_inference_cost?: unknown }
+}): number | null {
+  const num = (v: unknown): number | null =>
+    typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null
+  const fee = num(u.cost)
+  // Without BYOK, `cost` already holds the provider charge. Do not count it twice.
+  const upstream = u.is_byok === true ? num(u.cost_details?.upstream_inference_cost) : null
+  if (fee === null && upstream === null) return null
+  return (fee ?? 0) + (upstream ?? 0)
+}
+
 export class OpenRouterClient {
   private readonly baseUrl: string
   private readonly doFetch: typeof fetch
@@ -163,6 +182,8 @@ export class OpenRouterClient {
         prompt_tokens?: unknown
         completion_tokens?: unknown
         cost?: unknown
+        is_byok?: unknown
+        cost_details?: { upstream_inference_cost?: unknown }
       }
     }
     const content = body.choices?.[0]?.message?.content
@@ -174,7 +195,7 @@ export class OpenRouterClient {
     return {
       text: content,
       tokens: n(u.total_tokens) || n(u.prompt_tokens) + n(u.completion_tokens),
-      costUsd: typeof u.cost === 'number' && Number.isFinite(u.cost) ? u.cost : null
+      costUsd: usageCost(u)
     }
   }
 

@@ -43,7 +43,12 @@ function stepList(job: JobRecord): HTMLOListElement {
 }
 
 const meta = (j: JobRecord): string => {
-  const cost = j.costUsd === null ? '' : ` · $${j.costUsd.toFixed(3)}`
+  const cost =
+    j.costUsd !== null
+      ? ` · $${j.costUsd.toFixed(3)}`
+      : j.tokens > 0
+        ? ' · cost not reported (the token limit applies)'
+        : ''
   return `${j.steps.length} steps · ${j.tokens.toLocaleString()} tokens${cost}`
 }
 
