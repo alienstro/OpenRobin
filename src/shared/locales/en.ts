@@ -460,6 +460,8 @@ export const en = {
   'settings.languageHelp':
     'The language of the app and of the voice answer. A change reloads the windows.',
   'settings.languageSelect': 'Language of OpenRobin',
+  'settings.languageVoiceLimit':
+    'The default voice model has no voice for this language. It reads the text with an English accent. The text answer stays in this language.',
   'browser.limit':
     'OpenRobin pairs at most {max} browsers. Press Unpair all in Settings, then pair again.',
   'browser.notPaired': 'Not paired. Press Pair in OpenRobin Settings.',

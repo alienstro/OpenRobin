@@ -33,7 +33,7 @@ language, so the model, the speech-to-text model and the speech model all matter
   English, the app adds "Answer in `<language>`", sends `language` to the speech-to-text model when
   the user chose the language by hand, and uses the voice of the language unless the user chose a
   voice.
-- Ship English only. `docs/translating.md` tells translators how to add a language.
+- Ship English (the default) and Filipino (`fil`). `docs/translating.md` tells translators how to add a language. The speech-to-text code for Filipino is `tl`. The default speech model has no Filipino voice, so `voiceLimited` makes Settings show a note.
 
 ## Consequences
 

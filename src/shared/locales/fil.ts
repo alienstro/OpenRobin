@@ -475,6 +475,8 @@ export const fil: Record<MessageKey, string> = {
   'settings.languageHelp':
     'Ang wika ng app at ng sagot na boses. Magre-reload ang mga window kapag nagbago ito.',
   'settings.languageSelect': 'Wika ng OpenRobin',
+  'settings.languageVoiceLimit':
+    'Walang boses para sa wikang ito ang default na voice model. Binabasa nito ang text na may English na punto. Nananatili sa wikang ito ang sagot na text.',
   'browser.limit':
     'Hanggang {max} browser lang ang pini-pair ng OpenRobin. Pindutin ang I-unpair lahat sa Settings, tapos mag-pair ulit.',
   'browser.notPaired': 'Hindi naka-pair. Pindutin ang Pair sa Settings ng OpenRobin.',

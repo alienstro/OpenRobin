@@ -272,6 +272,11 @@ languageSelect.replaceChildren(
   new Option(t('settings.languageAuto'), 'auto'),
   ...Object.values(LOCALES).map((l) => new Option(l.nativeName, l.code))
 )
+const voiceNote = $('language-voice-note')
+const showVoiceNote = (): void => {
+  voiceNote.hidden = !LOCALES[languageSelect.value]?.voiceLimited
+}
+languageSelect.addEventListener('change', showVoiceNote)
 $('cancel').addEventListener('click', () => api.close())
 
 $('save').addEventListener('click', async () => {
@@ -342,6 +347,7 @@ async function init(): Promise<void> {
   $<HTMLInputElement>('morning-on').checked = s.morningEnabled
   $<HTMLInputElement>('update-on').checked = s.updateChecks
   languageSelect.value = s.language
+  showVoiceNote()
   showUpdate(await api.update.get())
   $<HTMLInputElement>('morning-time').value = s.morningTime
   $<HTMLSelectElement>('typed').value = s.typedTrigger

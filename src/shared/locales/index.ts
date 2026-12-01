@@ -13,6 +13,8 @@ export interface LocaleInfo {
   sttLanguage: string
   /** A voice for the default speech model, when the default voice does not speak this language. */
   ttsVoice?: string
+  /** True when the default speech model has no voice for this language. Settings shows a note. */
+  voiceLimited?: boolean
   /** The texts. A missing key uses the English text. */
   catalog: Partial<Record<MessageKey, string>>
 }
@@ -34,6 +36,8 @@ export const LOCALES: Record<string, LocaleInfo> = {
     modelName: 'Filipino',
     // ISO 639-1 has no code for Filipino. "tl" (Tagalog) is the code that speech models accept.
     sttLanguage: 'tl',
+    // Kokoro has no Filipino voice: it reads the text with an English accent.
+    voiceLimited: true,
     catalog: fil
   }
 }
