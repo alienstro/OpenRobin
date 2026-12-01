@@ -72,6 +72,10 @@ export const IPC = {
   memorySaveProfile: 'memory:save-profile',
   memoryDelete: 'memory:delete',
   memoryClear: 'memory:clear',
+  browserGet: 'browser:get',
+  browserPair: 'browser:pair',
+  browserUnpair: 'browser:unpair',
+  browserInstall: 'browser:install',
   routinesList: 'routines:list',
   routinesSave: 'routines:save',
   routinesRemove: 'routines:remove',
@@ -351,7 +355,23 @@ export interface RoutinesApi {
   morningNow(): Promise<number>
 }
 
+export interface BrowserView {
+  paired: { browser: string; at: number }[]
+  /** Paired browsers that are connected now. */
+  connected: number
+}
+
+export interface BrowserApi {
+  get(): Promise<BrowserView>
+  /** Show a 6-digit code for 2 minutes. Type it in the popup of the extension. */
+  pair(): Promise<{ code: string; expires: number }>
+  unpair(): Promise<void>
+  /** Write the host program and the manifests. Resolves to the names of the browsers, or an error. */
+  install(): Promise<{ browsers: string[]; error?: string }>
+}
+
 export interface SettingsApi {
+  browser: BrowserApi
   routines: RoutinesApi
   mcp: McpApi
   get(): Promise<SettingsSnapshot>

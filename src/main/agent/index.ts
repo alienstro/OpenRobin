@@ -25,8 +25,9 @@ import type { InputBackend } from './input'
 import { NutInput } from './input-nut'
 import { PortalInput } from './input-portal'
 import { hideJobsWindow, openJobsWindow, pushJobs, registerJobsIpc } from './jobs-window'
-import { JobRunner } from './job'
+import { JobRunner, type BrowserBackend } from './job'
 import { McpSession } from '../mcp/manager'
+import { getBrowserLink } from '../browser'
 import { getServers } from '../mcp/store'
 import { canWatchPointer, startTakeBack, type TakeBack } from './takeback'
 
@@ -54,6 +55,16 @@ let armTimer: NodeJS.Timeout | undefined
 let pendingDecision: ((d: AgentCardAction) => void) | null = null
 let onActivity: (label: string) => void = () => undefined
 let interrupt: () => void = () => undefined
+
+/** No browser link (the server did not start): every page action fails with a clear text. */
+const offlineBrowser: BrowserBackend = {
+  connected: () => false,
+  read: () => Promise.reject(new Error('No browser link.')),
+  element: () => null,
+  click: () => Promise.reject(new Error('No browser link.')),
+  type: () => Promise.reject(new Error('No browser link.')),
+  go: () => Promise.reject(new Error('No browser link.'))
+}
 
 export const isJobRunning = (): boolean => runner !== null
 
@@ -187,6 +198,7 @@ export async function startJob(task: string, routine?: string): Promise<string |
     {
       input,
       tools: session,
+      browser: getBrowserLink() ?? offlineBrowser,
       now: Date.now,
       sleep,
       gate: new ApprovalGate((a, signal) => askUser(a, signal)),

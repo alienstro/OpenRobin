@@ -171,6 +171,28 @@
         </div>
       </section>
 
+      <section class="card" aria-labelledby="h-browser">
+        <h2 id="h-browser">Browser</h2>
+        <p class="muted small">
+          Let the agent use your browser through the OpenRobin extension (Chrome, Brave, Edge and
+          Firefox). It reads the page with no question. A click, a typed text or a new address needs
+          your yes in the app, and it never reads or fills a password field. The link is a private
+          file on this computer, not a network port. See docs/browser-extension.md.
+        </p>
+        <div class="row">
+          <button id="browser-install" type="button" class="secondary">
+            Set up the browser link
+          </button>
+          <span id="browser-install-status" class="status" role="status"></span>
+        </div>
+        <p id="browser-state" class="muted small" role="status"></p>
+        <div class="row">
+          <button id="browser-pair" type="button" class="secondary">Pair a browser</button>
+          <b id="browser-code" aria-live="polite"></b>
+          <button id="browser-unpair" type="button" class="secondary danger">Unpair all</button>
+        </div>
+      </section>
+
       <section class="card" aria-labelledby="h-apps">
         <h2 id="h-apps">Apps (MCP)</h2>
         <p class="muted small">

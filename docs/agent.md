@@ -122,5 +122,5 @@ each action needs your yes.
 
 ## Not in this phase
 
-MCP app connections are in [mcp.md](mcp.md). Routines and morning suggestions are in [routines.md](routines.md). The browser extension is the
-rest of phase 5b.
+MCP app connections are in [mcp.md](mcp.md). Routines and morning suggestions are in [routines.md](routines.md). The browser extension is in
+[browser-extension.md](browser-extension.md).

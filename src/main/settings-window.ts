@@ -10,6 +10,7 @@ import {
   type MemoryView,
   type SettingsSnapshot
 } from '../shared/ipc'
+import { browserStatus, installBrowserHost, startPairing, unpairAll } from './browser'
 import { listRoutines, morningNow, removeRoutine, runNow, saveRoutine } from './routines/ipc'
 import { listServers, removeServer, saveServer, signIn, testServer } from './mcp/ipc'
 import { clearApiKey, getApiKey, keyStatus, saveApiKey } from './keystore'
@@ -128,6 +129,16 @@ export function registerSettingsIpc(): void {
   )
   handle(IPC.memoryDelete, (id: unknown) => getMemory().deleteEntry(String(id)))
   handle(IPC.memoryClear, () => getMemory().clear())
+  handle(IPC.browserGet, () => browserStatus())
+  handle(IPC.browserPair, () => startPairing())
+  handle(IPC.browserUnpair, () => unpairAll())
+  handle(IPC.browserInstall, async () => {
+    try {
+      return { browsers: (await installBrowserHost()).browsers }
+    } catch (e) {
+      return { browsers: [], error: (e as Error).message }
+    }
+  })
   handle(IPC.routinesList, () => listRoutines())
   handle(IPC.routinesSave, (d: RoutineDraft) => saveRoutine(d))
   handle(IPC.routinesRemove, (id: unknown) => removeRoutine(String(id)))

@@ -4,6 +4,7 @@
  * The design is in docs/agent.md.
  */
 import { HIDDEN_CHARS, MAX_TOOL_ARGS, SERVER_ID, describeToolCall } from './mcp'
+import { MAX_REF, hostOf, parseWebUrl } from './browser'
 import type { Point } from './pointing'
 
 export const MOUSE_BUTTONS = ['left', 'right', 'middle'] as const
@@ -53,6 +54,11 @@ export type AgentAction =
   | { kind: 'key'; combo: KeyCombo; field: FieldKind; target: string }
   /** A tool of an MCP server (docs/mcp.md). `argsText` is the JSON of `args`: the prompt shows it. */
   | { kind: 'tool'; server: string; tool: string; args: Record<string, unknown>; argsText: string }
+  /** The browser extension (docs/browser-extension.md). Only `page_read` skips the approval prompt. */
+  | { kind: 'page_read' }
+  | { kind: 'page_click'; ref: number; label?: string; pageUrl?: string }
+  | { kind: 'page_type'; ref: number; text: string; label?: string; pageUrl?: string }
+  | { kind: 'page_go'; url: string }
 
 /** An action that moves, clicks, scrolls or types. These need the approval of the user. */
 export type ActionKind = AgentAction['kind']
@@ -97,6 +103,13 @@ function extractJson(text: string): unknown {
     }
   }
   throw new ReplyError('The JSON of the reply is not complete.')
+}
+
+function pageRef(v: unknown): number {
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > MAX_REF) {
+    throw new ReplyError('"ref" must be the number of an element of the last page read.')
+  }
+  return v
 }
 
 const num = (v: unknown, name: string): number => {
@@ -208,6 +221,30 @@ export function parseAgentReply(text: string): AgentReply {
         step: { kind: 'tool', server, tool, args: args as Record<string, unknown>, argsText }
       }
     }
+    case 'page_read':
+      return { thought, step: { kind: 'page_read' } }
+    case 'page_click':
+      return { thought, step: { kind: 'page_click', ref: pageRef(act['ref']) } }
+    case 'page_type': {
+      const text = act['text']
+      if (typeof text !== 'string' || text === '') throw new ReplyError('"text" must be a text.')
+      if (HIDDEN_CHARS.test(text)) {
+        throw new ReplyError(
+          '"text" must not hold a new line, a control character or an invisible character.'
+        )
+      }
+      if ([...text].length > MAX_TYPE_CHARS) {
+        throw new ReplyError(`"text" is longer than ${MAX_TYPE_CHARS} characters.`)
+      }
+      return { thought, step: { kind: 'page_type', ref: pageRef(act['ref']), text } }
+    }
+    case 'page_go': {
+      const url = parseWebUrl(act['url'])
+      if (!url) throw new ReplyError('"url" must be an http: or https: address with no password.')
+      if (HIDDEN_CHARS.test(url))
+        throw new ReplyError('"url" must not hold an invisible character.')
+      return { thought, step: { kind: 'page_go', url } }
+    }
     default:
       throw new ReplyError(`Unknown action type: ${clip(act['type'], 30)}`)
   }
@@ -233,6 +270,16 @@ export function sensitiveReason(a: AgentAction): string | null {
 /** The text of the approval prompt and the job log. */
 export function describeAction(a: AgentAction): string {
   if (a.kind === 'tool') return describeToolCall(a.server, a.tool, a.argsText)
+  switch (a.kind) {
+    case 'page_read':
+      return 'Read the page in the browser'
+    case 'page_click':
+      return `Click "${a.label ?? `element ${a.ref}`}" in the browser${a.pageUrl ? ` (${hostOf(a.pageUrl)})` : ''}`
+    case 'page_type':
+      return `Type "${a.text}" into "${a.label ?? `element ${a.ref}`}" in the browser${a.pageUrl ? ` (${hostOf(a.pageUrl)})` : ''}`
+    case 'page_go':
+      return `Open ${a.url} in the browser`
+  }
   const at = a.kind === 'type' || a.kind === 'key' ? '' : ` at "${a.target || `${a.x},${a.y}`}"`
   switch (a.kind) {
     case 'move':
