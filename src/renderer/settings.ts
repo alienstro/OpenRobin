@@ -400,7 +400,7 @@ async function loadApps(): Promise<void> {
       const li = document.createElement('li')
       const what = document.createElement('span')
       what.className = 'what'
-      const where = s.transport === 'stdio' ? s.command : s.url
+      const where = s.transport === 'stdio' ? [s.command, ...s.args].join(' ') : s.url
       what.textContent = `${s.name} (${s.transport === 'stdio' ? 'command' : 'address'}: ${where})`
       const buttons: HTMLButtonElement[] = [
         appButton('Test', `Test ${s.name}`, async () => {

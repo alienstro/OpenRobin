@@ -5,6 +5,7 @@ import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js'
 import type { KeyTestResult, McpServerDraft, McpServerView } from '../../shared/ipc'
 import {
   normalizeServer,
+  MAX_SERVERS,
   oneLine,
   parseServerUrl,
   splitCommand,
@@ -12,7 +13,8 @@ import {
 } from '../../shared/mcp'
 import { deleteSecrets, getSecret, setSecret } from '../secret-store'
 import { McpSession, newClient, tokenKey } from './manager'
-import { LoopbackCatcher, McpOAuthProvider, oauthKey } from './oauth'
+import { LoopbackCatcher } from './loopback'
+import { McpOAuthProvider, oauthKey } from './oauth'
 import { getServers, saveServers } from './store'
 
 const slug = (name: string): string =>
@@ -44,6 +46,7 @@ export async function listServers(): Promise<McpServerView[]> {
 }
 
 export async function saveServer(d: McpServerDraft): Promise<string | null> {
+  if (getServers().length >= MAX_SERVERS) return `You can add up to ${MAX_SERVERS} apps.`
   const id = newId(d.name)
   const target = String(d.target ?? '').trim()
   let draft: unknown
@@ -82,7 +85,7 @@ function find(id: unknown): McpServerConfig | undefined {
 export async function testServer(id: unknown): Promise<KeyTestResult> {
   const s = find(id)
   if (!s) return { ok: false, message: 'That server does not exist.' }
-  const session = new McpSession()
+  const session = new McpSession([s])
   try {
     await session.connectAll([s])
     const tools = session.list()
@@ -106,6 +109,8 @@ export async function signIn(id: unknown): Promise<KeyTestResult> {
   const clients: { close(): Promise<void> }[] = []
   try {
     const redirect = await catcher.listen()
+    // The saved client holds the old random port. A new sign-in registers again.
+    await deleteSecrets(oauthKey(s.id))
     const provider = new McpOAuthProvider(s.id, redirect, catcher.state, (u) => {
       void shell.openExternal(u.toString())
     })

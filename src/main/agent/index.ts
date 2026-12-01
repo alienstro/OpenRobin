@@ -166,7 +166,7 @@ export async function startJob(task: string): Promise<string | null> {
   const settings = getSettings()
   interrupt()
   const input = makeInput()
-  const session = new McpSession()
+  const session = new McpSession(getServers())
   let watchRef: TakeBack | null = null
   const armLater = (): void => {
     watchRef?.watch.pause()
@@ -263,12 +263,6 @@ export async function startJob(task: string): Promise<string | null> {
   sendControl({ on: true, hint })
   card('Waiting for permission…')
   pushState()
-  // A stdio server starts here, at the start of a job the user began. Never at app start.
-  if (getServers().length) {
-    card('Connecting to your apps…')
-    await session.connectAll(getServers())
-    for (const p of session.problems) log('agent', 'app not connected:', p)
-  }
   void job
     .run()
     .then(finish, (e: Error) =>

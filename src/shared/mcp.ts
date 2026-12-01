@@ -30,7 +30,8 @@ const MAX_ARGS = 40
 export const MAX_TOOL_DESCRIPTION = 240
 export const MAX_TOOL_SCHEMA = 600
 export const MAX_TOOL_RESULT = 4000
-export const MAX_TOOL_ARGS = 1500
+export const MAX_TOOL_ARGS = 600
+export const MAX_TOOL_LIST = 12_000
 
 /** Control (Cc), format (Cf, such as zero-width and bidi), line and paragraph separators. */
 export const HIDDEN_CHARS = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u
@@ -38,10 +39,14 @@ export const HIDDEN_CHARS = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u
 /** One line of plain text with a limit. Tool names, descriptions and results go through this. */
 export function oneLine(s: unknown, n: number): string {
   if (typeof s !== 'string') return ''
-  return s
-    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\s]+/gu, ' ')
-    .trim()
-    .slice(0, n)
+  return (
+    s
+      .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\s]+/gu, ' ')
+      .trim()
+      // `<` becomes a look-alike, so a text cannot close the data block of the prompt.
+      .replace(/</g, '‹')
+      .slice(0, n)
+  )
 }
 
 /** A result text: it keeps line breaks, drops hidden characters and has a limit. */
@@ -136,12 +141,13 @@ export function describeToolCall(server: string, tool: string, argsText: string)
 
 /** The tool list for the prompt of the model. Descriptions are data from a server. */
 export function describeTools(tools: McpToolInfo[]): string {
-  return tools
+  const text = tools
     .map(
       (t) =>
         `- ${t.server}/${t.name}${t.readOnly ? ' (read-only)' : ''}: ${t.description || 'no description'}\n  input: ${t.schema}`
     )
     .join('\n')
+  return text.length > MAX_TOOL_LIST ? `${text.slice(0, MAX_TOOL_LIST)}… (cut)` : text
 }
 
 const MAX_TOOLS_PER_SERVER = 40
@@ -169,14 +175,16 @@ export function toToolInfos(
     }))
 }
 
-/** The text of a tool result. Images and other parts become a short note. */
+/** The text of a tool result and the error mark. Images and other parts become a short note. */
 export function resultToText(r: {
   content?: { type: string; text?: string }[]
   isError?: unknown
-}): string {
+}): {
+  text: string
+  isError: boolean
+} {
   const text = (r.content ?? [])
     .map((c) => (c.type === 'text' && typeof c.text === 'string' ? c.text : `[${c.type} omitted]`))
     .join('\n')
-  if (r.isError === true) throw new Error(oneLine(text, 200) || 'The tool reported an error.')
-  return text
+  return { text, isError: r.isError === true }
 }

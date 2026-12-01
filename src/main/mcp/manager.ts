@@ -64,6 +64,13 @@ export class McpSession implements ToolBackend {
     return this.tools
   }
 
+  constructor(private readonly servers: McpServerConfig[]) {}
+
+  async open(): Promise<void> {
+    await this.connectAll(this.servers)
+    for (const p of this.problems) log('mcp', 'not connected:', p)
+  }
+
   async connectAll(servers: McpServerConfig[]): Promise<void> {
     await Promise.all(servers.map((s) => this.connectOne(s)))
   }
@@ -90,7 +97,7 @@ export class McpSession implements ToolBackend {
     tool: string,
     args: Record<string, unknown>,
     signal: AbortSignal
-  ): Promise<string> {
+  ): Promise<{ text: string; isError: boolean }> {
     const client = this.clients.get(server)
     if (!client) throw new Error('That server is not connected.')
     const r = await client.callTool({ name: tool, arguments: args }, undefined, {

@@ -25,7 +25,7 @@ import {
   type StepOutcome,
   type StopReason
 } from '../../shared/agent-job'
-import { oneLine, resultText, type McpToolInfo } from '../../shared/mcp'
+import { resultText, type McpToolInfo } from '../../shared/mcp'
 import type { InputBackend } from './input'
 import { buildAgentMessages } from './prompt'
 
@@ -74,14 +74,19 @@ const STOP_TEXT: Record<StopReason, string> = {
 
 /** The connected MCP servers (docs/mcp.md). The tool list comes from the servers, not the model. */
 export interface ToolBackend {
+  /** Connect to the servers. This starts the commands. The job calls it once, when it starts. */
+  open(): Promise<void>
   list(): McpToolInfo[]
-  /** Call one tool. The text is the result. It rejects on an error, a timeout or an abort. */
+  /**
+   * Call one tool. `isError` is the error mark of the server. It rejects on a transport error, a
+   * timeout or an abort. All of that text comes from outside: it is data, never a note of the app.
+   */
   call(
     server: string,
     tool: string,
     args: Record<string, unknown>,
     signal: AbortSignal
-  ): Promise<string>
+  ): Promise<{ text: string; isError: boolean }>
 }
 
 /** The job keeps this many tool results for the prompt. They are never saved. */
@@ -162,6 +167,9 @@ export class JobRunner {
       await untilAborted(this.deps.input.start(), signal)
       if (signal.aborted) return this.end('stopped', this.stopText())
       this.deps.ready()
+      // A stop must also end the connection to the servers, which can be slow.
+      await untilAborted(this.deps.tools.open(), signal)
+      if (signal.aborted) return this.end('stopped', this.stopText())
       this.rec.status = 'running'
       this.changed()
       return await this.loop(signal)
@@ -283,15 +291,21 @@ export class JobRunner {
     a: ResolvedAction & { kind: 'tool' },
     signal: AbortSignal
   ): Promise<{ outcome: StepOutcome; detail?: string }> {
+    const keep = (text: string): void => {
+      this.results = [...this.results, { n: this.step, text: resultText(text) }].slice(
+        -KEEP_RESULTS
+      )
+    }
     try {
-      const raw = await this.deps.tools.call(a.server, a.tool, a.args, signal)
-      const text = resultText(raw)
-      this.results = [...this.results, { n: this.step, text }].slice(-KEEP_RESULTS)
-      // The history gets the size only: a result can hold private data.
-      return { outcome: 'ok', detail: `The tool returned ${raw.length} characters.` }
+      const r = await this.deps.tools.call(a.server, a.tool, a.args, signal)
+      keep(r.text)
+      // The text of the server goes to the model as data only: never into the history.
+      if (r.isError) return { outcome: 'error', detail: 'The tool reported an error.' }
+      return { outcome: 'ok', detail: `The tool returned ${r.text.length} characters.` }
     } catch (e) {
       if (signal.aborted) return { outcome: 'stopped' }
-      return { outcome: 'error', detail: oneLine((e as Error).message, 200) }
+      keep(`Error: ${(e as Error).message}`)
+      return { outcome: 'error', detail: 'The tool call failed.' }
     }
   }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LoopbackCatcher } from '../src/main/mcp/oauth'
+import { LoopbackCatcher } from '../src/main/mcp/loopback'
 
 describe('OAuth loopback catcher', () => {
   it('accepts the code that comes with the right state', async () => {
