@@ -1,4 +1,4 @@
-# macOS packaging. Linux runs from source today (see README).
+# Packaging: a Linux AppImage and a macOS dmg. docs/install.md tells users how to install each.
 # SIGNING IS OFF in this file's CI use: the CI job sets CSC_IDENTITY_AUTO_DISCOVERY=false, and
 # scripts/mac-adhoc-sign.cjs gives the app an ad-hoc signature. To sign and notarize later:
 #   1. Add the secrets CSC_LINK, CSC_KEY_PASSWORD, APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID.
@@ -14,10 +14,8 @@ files:
   - resources/**
   - kwin/**
   - package.json
-  # Keep only the macOS key-hook binaries.
-  - '!node_modules/uiohook-napi/prebuilds/{linux-*,win32-*}/**'
-  # The agent input module: the macOS binary only (universal: both Mac architectures).
-  - '!node_modules/@nut-tree-fork/libnut-linux/**'
+  # Never ship Windows binaries. Each platform block below drops the binaries of the other one.
+  - '!node_modules/uiohook-napi/prebuilds/win32-*/**'
 # The browser extension is loaded unpacked by the user (docs/browser-extension.md): keep it as plain files.
 extraResources:
   - from: extension
@@ -27,9 +25,39 @@ asarUnpack:
 # The native modules (uiohook-napi, libnut-darwin) ship prebuilt binaries for both Mac architectures.
 npmRebuild: false
 afterSign: scripts/mac-adhoc-sign.cjs
+linux:
+  category: Utility
+  icon: build/icon.png
+  target:
+    - target: AppImage
+      arch: [x64, arm64]
+  artifactName: ${productName}-${version}-${arch}.${ext}
+  # Keep only the Linux key-hook and input binaries.
+  # A platform list that starts with a "!" pattern adds every file. Start with the positive patterns.
+  files:
+    - out/**
+    - resources/**
+    - kwin/**
+    - package.json
+    - '!node_modules/uiohook-napi/prebuilds/darwin-*/**'
+    - '!node_modules/@nut-tree-fork/libnut-darwin/**'
+  desktop:
+    entry:
+      Name: OpenRobin
+      Comment: An AI buddy next to your cursor
+      Categories: Utility
+      StartupWMClass: OpenRobin
 mac:
   category: public.app-category.productivity
   icon: build/icon.png
+  # Keep only the macOS key-hook and input binaries.
+  files:
+    - out/**
+    - resources/**
+    - kwin/**
+    - package.json
+    - '!node_modules/uiohook-napi/prebuilds/linux-*/**'
+    - '!node_modules/@nut-tree-fork/libnut-linux/**'
   hardenedRuntime: true
   gatekeeperAssess: false
   entitlements: build/entitlements.mac.plist
