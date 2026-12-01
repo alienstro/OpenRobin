@@ -1,5 +1,6 @@
 import type { Settings } from '../shared/settings'
 import type { SettingsSnapshot } from '../shared/ipc'
+import type { UpdateState } from '../shared/update'
 import { filterModels, suggestions, type ModelInfo, type ModelKind } from '../shared/models'
 
 const api = window.openrobinSettings
@@ -288,6 +289,7 @@ $('save').addEventListener('click', async () => {
     pinAnnotations: $<HTMLInputElement>('pin').checked,
     memoryEnabled: $<HTMLInputElement>('memory-on').checked,
     morningEnabled: $<HTMLInputElement>('morning-on').checked,
+    updateChecks: $<HTMLInputElement>('update-on').checked,
     morningTime: $<HTMLInputElement>('morning-time').value || snap.settings.morningTime,
     typedTrigger: $<HTMLSelectElement>('typed').value as Settings['typedTrigger']
   }
@@ -295,6 +297,36 @@ $('save').addEventListener('click', async () => {
   say(saveStatus, 'Saved.', 'ok')
   keyHelp()
 })
+
+function showUpdate(u: UpdateState): void {
+  const status = $('update-status')
+  const restart = $<HTMLButtonElement>('update-restart')
+  const open = $<HTMLButtonElement>('update-open')
+  restart.hidden = u.phase !== 'ready'
+  open.hidden = u.phase !== 'available'
+  $<HTMLButtonElement>('update-now').disabled = u.kind === 'none' || u.phase === 'checking'
+  if (u.kind === 'none') {
+    $('update-note').textContent =
+      'This copy gets no updates from the app. A dev run or your package manager (for example the AUR) owns it.'
+  } else if (u.kind === 'notify') {
+    $('update-note').textContent =
+      'This Mac app has no Apple signature, so it cannot update itself. OpenRobin shows a link to the new version instead.'
+  }
+  const text: Record<string, string> = {
+    idle: '',
+    checking: 'Checking…',
+    current: 'You have the newest version.',
+    error: u.phase === 'error' ? `Could not check: ${u.message}` : '',
+    available: u.phase === 'available' ? `A new version is out: ${u.version}.` : '',
+    downloading: u.phase === 'downloading' ? `Loading ${u.version} in the background…` : '',
+    ready: u.phase === 'ready' ? `Version ${u.version} is ready.` : ''
+  }
+  say(status, text[u.phase] ?? '', u.phase === 'error' ? 'bad' : u.phase === 'current' ? 'ok' : '')
+}
+api.update.onState(showUpdate)
+$('update-now').addEventListener('click', async () => showUpdate(await api.update.check()))
+$('update-restart').addEventListener('click', () => api.update.restart())
+$('update-open').addEventListener('click', () => api.update.openRelease())
 
 async function init(): Promise<void> {
   snap = await api.get()
@@ -307,6 +339,8 @@ async function init(): Promise<void> {
   $<HTMLInputElement>('pin').checked = s.pinAnnotations
   $<HTMLInputElement>('memory-on').checked = s.memoryEnabled
   $<HTMLInputElement>('morning-on').checked = s.morningEnabled
+  $<HTMLInputElement>('update-on').checked = s.updateChecks
+  showUpdate(await api.update.get())
   $<HTMLInputElement>('morning-time').value = s.morningTime
   $<HTMLSelectElement>('typed').value = s.typedTrigger
   $('typed-status').textContent = snap.typedStatus

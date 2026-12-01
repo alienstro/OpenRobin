@@ -5,6 +5,7 @@ import type { McpAuth, McpServerConfig } from './mcp'
 import type { ModelInfo } from './models'
 import type { Routine } from './routines'
 import type { Settings } from './settings'
+import type { UpdateState } from './update'
 
 export const IPC = {
   /** main -> overlay: move the buddy (screen/overlay-local CSS px). */
@@ -87,6 +88,12 @@ export const IPC = {
   mcpTest: 'mcp:test',
   mcpSignIn: 'mcp:sign-in',
   mcpTrust: 'mcp:trust',
+  updateGet: 'update:get',
+  updateCheck: 'update:check',
+  updateRestart: 'update:restart',
+  updateOpenRelease: 'update:open-release',
+  /** main -> settings window: the update state changed. */
+  updateState: 'update:state',
   openOnboarding: 'onboarding:open',
   onboardGet: 'onboard:get',
   onboardMic: 'onboard:mic',
@@ -374,7 +381,18 @@ export interface BrowserApi {
   install(): Promise<{ browsers: string[]; error?: string }>
 }
 
+export interface UpdateApi {
+  get(): Promise<UpdateState>
+  /** "Check now": works when the switch is off, too. */
+  check(): Promise<UpdateState>
+  /** Linux: restart into the new version. The user pressed the button. */
+  restart(): void
+  openRelease(): void
+  onState(cb: (s: UpdateState) => void): void
+}
+
 export interface SettingsApi {
+  update: UpdateApi
   browser: BrowserApi
   routines: RoutinesApi
   mcp: McpApi

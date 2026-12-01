@@ -41,13 +41,15 @@ import { loadRoutines } from './routines/store'
 import { startScheduler } from './routines/scheduler'
 import { isOnboardingOpen, notifyPtt, openOnboarding, registerOnboardingIpc } from './onboarding'
 import {
+  getSettingsWindow,
   openSettings,
   pushOverlayConfig,
   registerSettingsIpc,
   setHotkeyInfo,
   setOnboardingOpener
 } from './settings-window'
-import { createTray, setTrayStatus } from './tray'
+import { createTray, refreshTrayMenu, setTrayStatus } from './tray'
+import { initUpdater } from './updater'
 import { fixedCorner, setPointerSource, startKwinCursor, toBuddyMove } from './cursor'
 import { startGlobalShortcutHotkey, startPortalHotkey, type PttSource } from './hotkey'
 import { startMacHotkey } from './mac-hotkey'
@@ -244,6 +246,14 @@ app.whenReady().then(async () => {
     }
     if (process.env['OPENROBIN_OPEN_JOBS'] === '1') openJobsWindow()
     startScheduler()
+    initUpdater({
+      onChange: refreshTrayMenu,
+      getDialogParent: getSettingsWindow,
+      beforeRestart: async () => {
+        await shutdownAgent()
+        app.releaseSingleInstanceLock()
+      }
+    })
   })
   setStatus('session', `${process.env['XDG_SESSION_TYPE']} / ${process.env['XDG_CURRENT_DESKTOP']}`)
   void win

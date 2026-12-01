@@ -127,6 +127,23 @@
         </div>
       </section>
 
+      <section class="card" aria-labelledby="h-updates">
+        <h2 id="h-updates">Updates</h2>
+        <label class="check"
+          ><input id="update-on" type="checkbox" /> Check for a new version at start and once a
+          day</label
+        >
+        <p class="muted small" id="update-note">
+          OpenRobin never installs an update without your yes.
+        </p>
+        <div class="row">
+          <button id="update-now" type="button" class="secondary">Check now</button>
+          <button id="update-restart" type="button" hidden>Restart to update</button>
+          <button id="update-open" type="button" class="secondary" hidden>Open release page</button>
+          <span id="update-status" class="status" role="status"></span>
+        </div>
+      </section>
+
       <section class="card" aria-labelledby="h-routines">
         <h2 id="h-routines">Routines</h2>
         <label class="check"

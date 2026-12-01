@@ -5,6 +5,7 @@ import { newConversation, openTyped, stopAll } from './loop'
 import { openOnboarding } from './onboarding'
 import { openSettings } from './settings-window'
 import { openJobsWindow } from './agent'
+import { updateMenuItems } from './updater'
 
 let tray: Tray | null = null
 let activity = 'Ready'
@@ -23,9 +24,15 @@ function buildMenu(): Menu {
     { type: 'separator' },
     { label: 'Settings…', click: () => openSettings() },
     { label: 'Welcome tour…', click: () => openOnboarding() },
+    ...updateMenuItems(),
     { type: 'separator' },
     { label: 'Quit OpenRobin', click: () => app.quit() }
   ])
+}
+
+/** Build the menu again, for example when an update is ready. */
+export function refreshTrayMenu(): void {
+  tray?.setContextMenu(buildMenu())
 }
 
 export function setTrayStatus(label: string): void {
