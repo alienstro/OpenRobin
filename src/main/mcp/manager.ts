@@ -50,10 +50,10 @@ export function newClient(): Client {
   return new Client({ name: 'openrobin', version: '0.1.0' }, { capabilities: {} })
 }
 
-const withTimeout = <T>(p: Promise<T>, ms: number, what: string): Promise<T> =>
+const withTimeout = <T>(p: Promise<T>, ms: number, message: string): Promise<T> =>
   new Promise<T>((ok, fail) => {
-    const t = setTimeout(() => fail(new Error(`${what} took too long.`)), ms)
-    p.then(ok, fail).finally(() => clearTimeout(t))
+    const timer = setTimeout(() => fail(new Error(message)), ms)
+    p.then(ok, fail).finally(() => clearTimeout(timer))
   })
 
 export class McpSession implements ToolBackend {
@@ -84,14 +84,14 @@ export class McpSession implements ToolBackend {
     try {
       client = newClient()
       const transport: Transport = await makeTransport(s)
-      await withTimeout(client.connect(transport), CONNECT_TIMEOUT_MS, 'The connection')
+      await withTimeout(client.connect(transport), CONNECT_TIMEOUT_MS, t('mcp.timeoutConnect'))
       const c = client
       const tools = await withTimeout(
         listAllTools((cursor) => c.listTools(cursor ? { cursor } : undefined)),
         CONNECT_TIMEOUT_MS,
-        'The tool list'
+        t('mcp.timeoutTools')
       )
-      if (this.closed) throw new Error('The job ended before the app connected.')
+      if (this.closed) throw new Error(t('mcp.jobEnded'))
       this.clients.set(s.id, client)
       this.tools.push(...toToolInfos(s.id, tools, s.trustReadOnly))
     } catch (e) {

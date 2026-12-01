@@ -2,6 +2,7 @@
  * Server-sent events reader for the streamed chat reply.
  * It yields the `data:` payload of each event. It stops at `[DONE]`.
  */
+import { t } from './i18n'
 
 /** Read events from a byte stream. A line can be split across two chunks. */
 export async function* readSse(body: AsyncIterable<Uint8Array>): AsyncGenerator<string> {
@@ -70,7 +71,7 @@ export function parseChatChunk(payload: string): StreamDelta | null {
     return {
       error: {
         code: typeof err.code === 'number' ? err.code : 500,
-        message: err.message ?? 'The model stream failed.'
+        message: err.message ?? t('stream.failed')
       }
     }
   }

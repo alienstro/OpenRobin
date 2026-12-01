@@ -459,7 +459,16 @@ export const en = {
   'settings.languageSelect': 'Language of OpenRobin',
   'browser.limit':
     'OpenRobin pairs at most {max} browsers. Press Unpair all in Settings, then pair again.',
-  'browser.notPaired': 'Not paired. Press Pair in OpenRobin Settings.'
+  'browser.notPaired': 'Not paired. Press Pair in OpenRobin Settings.',
+  'mcp.timeoutConnect': 'The connection took too long.',
+  'mcp.timeoutTools': 'The tool list took too long.',
+  'mcp.jobEnded': 'The job ended before the app connected.',
+  'mcp.signInTimeout': 'The sign-in took too long.',
+  'browser.disconnected': 'The browser disconnected.',
+  'browser.refused': 'The browser refused.',
+  'browser.noneConnected': 'No paired browser is connected.',
+  'browser.noAnswer': 'The browser did not answer in time.',
+  'stream.failed': 'The model stream failed.'
 } as const
 
 export type MessageKey = keyof typeof en

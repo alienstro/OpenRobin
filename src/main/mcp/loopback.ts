@@ -32,7 +32,7 @@ export class LoopbackCatcher {
       this.server?.listen(0, '127.0.0.1', ok)
     })
     this.timer = setTimeout(
-      () => this.settle?.fail(new Error('The sign-in took too long.')),
+      () => this.settle?.fail(new Error(t('mcp.signInTimeout'))),
       SIGN_IN_WAIT_MS
     )
     const addr = this.server.address()
