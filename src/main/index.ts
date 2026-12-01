@@ -41,6 +41,7 @@ import { loadRoutines } from './routines/store'
 import { startScheduler } from './routines/scheduler'
 import { isOnboardingOpen, notifyPtt, openOnboarding, registerOnboardingIpc } from './onboarding'
 import {
+  getSettingsWindow,
   openSettings,
   pushOverlayConfig,
   registerSettingsIpc,
@@ -257,7 +258,14 @@ app.whenReady().then(async () => {
     }
     if (process.env['OPENROBIN_OPEN_JOBS'] === '1') openJobsWindow()
     startScheduler()
-    initUpdater(refreshTrayMenu)
+    initUpdater({
+      onChange: refreshTrayMenu,
+      getDialogParent: getSettingsWindow,
+      beforeRestart: async () => {
+        await shutdownAgent()
+        app.releaseSingleInstanceLock()
+      }
+    })
   })
   setStatus('session', `${process.env['XDG_SESSION_TYPE']} / ${process.env['XDG_CURRENT_DESKTOP']}`)
   void win

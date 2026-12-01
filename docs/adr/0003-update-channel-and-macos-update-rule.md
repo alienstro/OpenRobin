@@ -26,6 +26,13 @@ Squirrel.Mac refuses to apply an update to an app with no valid Apple signature.
 - A setting `updateChecks` (default on) turns the automatic checks off. **Check now** in Settings
   works when the switch is off, because the user asks for it.
 - The app never installs, and never restarts, without a click of the user.
+- A finished download stays until the restart. A later check, or a failed check, does not remove
+  the "Restart to update" item.
+- `quitAndInstall` starts the new AppImage before the old process quits. So the old process first
+  stops the agent and releases the single-instance lock. Then the new process can take the lock.
+- A pre-release version is never newer than a stable install, even when its number is higher.
+- The update dialog has the Settings window as its parent, or no parent. The overlays are
+  click-through and take no focus, so they cannot own a dialog.
 
 ## Consequences
 

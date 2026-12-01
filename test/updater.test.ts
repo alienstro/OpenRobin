@@ -33,6 +33,11 @@ describe('isNewer', () => {
     expect(isNewer('0.2.0', '0.2.0-rc.1')).toBe(true)
     expect(isNewer('junk', '0.1.0')).toBe(false)
   })
+
+  it('never offers a pre-release to a stable install, even a higher one', () => {
+    expect(isNewer('0.3.0-rc.1', '0.2.0')).toBe(false)
+    expect(isNewer('1.0.0-beta.2', '0.9.0')).toBe(false)
+  })
 })
 
 describe('parseLatestRelease', () => {
@@ -109,6 +114,38 @@ describe('update service', () => {
     await t.svc.checkNow()
     t.svc.restart()
     expect(t.install).not.toHaveBeenCalled()
+  })
+
+  it('keeps a finished download when a later check fails or runs', async () => {
+    const t = setup({
+      kind: 'download',
+      found: { version: '0.2.0', url: 'https://x', download: Promise.resolve() }
+    })
+    await t.svc.checkNow()
+    t.check.mockRejectedValueOnce(new Error('offline'))
+    const s = await t.svc.checkNow()
+    expect(s.phase).toBe('ready')
+    expect(t.check).toHaveBeenCalledOnce()
+    t.tick()
+    expect(t.svc.state().phase).toBe('ready')
+    t.svc.restart()
+    expect(t.install).toHaveBeenCalledOnce()
+  })
+
+  it('starts the restart one time and lets the user try again after a failure', async () => {
+    const t = setup({
+      kind: 'download',
+      found: { version: '0.2.0', url: 'https://x', download: Promise.resolve() }
+    })
+    await t.svc.checkNow()
+    t.install.mockRejectedValueOnce(new Error('spawn failed'))
+    t.svc.restart()
+    t.svc.restart()
+    expect(t.install).toHaveBeenCalledOnce()
+    await Promise.resolve()
+    await Promise.resolve()
+    t.svc.restart()
+    expect(t.install).toHaveBeenCalledTimes(2)
   })
 
   it('says current for an old or equal version', async () => {
