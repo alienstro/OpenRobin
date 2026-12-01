@@ -1,9 +1,19 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { LOCALES, getLocale, isLocale, resolveLocale, setLocale, t, tn } from '../src/shared/i18n'
+import {
+  DEFAULT_LOCALE,
+  LOCALES,
+  getLocale,
+  isLocale,
+  resolveLocale,
+  setLocale,
+  t,
+  tn
+} from '../src/shared/i18n'
 import { catalogProblems, type LocaleInfo } from '../src/shared/locales'
 import { en } from '../src/shared/locales/en'
+import { fil } from '../src/shared/locales/fil'
 import { voiceLanguage } from '../src/shared/voice-language'
 import { buildStepMessages, buildSystemPrompt } from '../src/main/prompt'
 import { buildAgentMessages } from '../src/main/agent/prompt'
@@ -138,6 +148,37 @@ describe('catalogs', () => {
       'job.limit.steps: placeholders differ from English',
       'tray.quit: empty'
     ])
+  })
+})
+
+describe('the Filipino catalog', () => {
+  const markers = (text: string): string[] =>
+    [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!).sort()
+  const tags = (text: string): string[] => [...text.matchAll(/<\/?(\w+)>/g)].map((m) => m[1]!)
+
+  it('is registered, with English as the default language', () => {
+    expect(LOCALES['fil']?.catalog).toBe(fil)
+    expect(DEFAULT_LOCALE).toBe('en')
+  })
+  it('has exactly the keys of English', () => {
+    expect(Object.keys(fil).sort()).toEqual(Object.keys(en).sort())
+  })
+  it('keeps the markers and the tags of every English text', () => {
+    for (const [key, source] of Object.entries(en)) {
+      const text = (fil as Record<string, string>)[key]!
+      expect(markers(text), `${key}: markers`).toEqual(markers(source))
+      expect(tags(text), `${key}: tags`).toEqual(tags(source))
+    }
+  })
+  it('has the extension messages of English', () => {
+    const read = (code: string): Record<string, { message: string }> =>
+      JSON.parse(readFileSync(`extension/_locales/${code}/messages.json`, 'utf8'))
+    const english = read('en')
+    const filipino = read('fil')
+    expect(Object.keys(filipino).sort()).toEqual(Object.keys(english).sort())
+    for (const [key, { message }] of Object.entries(english)) {
+      expect(tags(filipino[key]!.message), key).toEqual(tags(message))
+    }
   })
 })
 

@@ -1,4 +1,5 @@
 import { en, type MessageKey } from './en'
+import { fil } from './fil'
 
 /** One language of the app. See docs/translating.md for how to add one. */
 export interface LocaleInfo {
@@ -26,6 +27,14 @@ export const LOCALES: Record<string, LocaleInfo> = {
     modelName: 'English',
     sttLanguage: 'en',
     catalog: en
+  },
+  fil: {
+    code: 'fil',
+    nativeName: 'Filipino',
+    modelName: 'Filipino',
+    // ISO 639-1 has no code for Filipino. "tl" (Tagalog) is the code that speech models accept.
+    sttLanguage: 'tl',
+    catalog: fil
   }
 }
 
