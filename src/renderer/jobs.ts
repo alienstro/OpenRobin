@@ -1,6 +1,6 @@
 import { jobTitle, type JobRecord } from '../shared/agent-job'
 import type { JobsSnapshot } from '../shared/ipc'
-import type { MessageKey } from '../shared/i18n'
+import { outcomeLabel, statusLabel } from '../shared/job-labels'
 import { applyI18n, t, tn, getLocale } from './i18n'
 
 applyI18n()
@@ -22,30 +22,13 @@ const el = <K extends keyof HTMLElementTagNameMap>(
   return e
 }
 
-const LABEL = {
-  starting: 'jobs.status.starting',
-  running: 'jobs.status.running',
-  done: 'jobs.status.done',
-  failed: 'jobs.status.failed',
-  stopped: 'jobs.status.stopped',
-  limit: 'jobs.status.limit'
-} as const satisfies Record<JobRecord['status'], MessageKey>
-
-const OUTCOME = {
-  ok: 'jobs.outcome.ok',
-  denied: 'jobs.outcome.denied',
-  blocked: 'jobs.outcome.blocked',
-  stopped: 'jobs.outcome.stopped',
-  error: 'jobs.outcome.error'
-} as const satisfies Record<JobRecord['steps'][number]['outcome'], MessageKey>
-
 function stepList(job: JobRecord): HTMLOListElement {
   const ol = el('ol', 'steps')
   for (const s of job.steps) {
     const li = el('li')
     li.append(
       el('span', 'step-action', `${s.n}. ${s.action} `),
-      el('span', `out-${s.outcome}`, `(${t(OUTCOME[s.outcome])})`)
+      el('span', `out-${s.outcome}`, `(${outcomeLabel(s.outcome)})`)
     )
     if (s.thought) li.append(el('div', 'step-note', s.thought))
     if (s.note) li.append(el('div', 'step-note', s.note))
@@ -78,7 +61,7 @@ function render(s: JobsSnapshot): void {
   live.hidden = !s.current
   if (s.current) {
     const j = s.current
-    byId('live-status').textContent = t(LABEL[j.status])
+    byId('live-status').textContent = statusLabel(j.status)
     byId('live-task').textContent = jobTitle(j)
     byId('live-steps').replaceChildren(...Array.from(stepList(j).children))
     byId('live-meta').textContent = meta(j)
@@ -92,7 +75,7 @@ function render(s: JobsSnapshot): void {
       const sum = el('summary')
       sum.append(
         el('span', 'sum-task', jobTitle(j)),
-        el('span', `badge ${j.status}`, LABEL[j.status]),
+        el('span', `badge ${j.status}`, statusLabel(j.status)),
         el('span', 'muted small', new Date(j.startedAt).toLocaleString(getLocale().code))
       )
       d.append(sum)
