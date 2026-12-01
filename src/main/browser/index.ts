@@ -52,6 +52,7 @@ export function startPairing(): { code: string; expires: number } {
 
 export function unpairAll(): void {
   book?.clear()
+  server?.disconnectAll()
 }
 
 export function installBrowserHost(): Promise<InstallResult> {

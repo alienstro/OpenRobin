@@ -412,6 +412,7 @@ $('browser-pair').addEventListener('click', async () => {
     if ((await loadBrowser()) > before) break
   }
   $('browser-code').textContent = ''
+  say($('browser-install-status'), '', '')
 })
 
 $('browser-unpair').addEventListener('click', async () => {

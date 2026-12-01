@@ -147,8 +147,6 @@ export class JobRunner {
   private readonly rec: JobRecord
   private results: { n: number; text: string }[] = []
   private step = 0
-  /** The text of the page action with the label that the user saw. For the log of the job. */
-  private shown: string | null = null
 
   constructor(
     task: string,
@@ -257,9 +255,8 @@ export class JobRunner {
         return this.end(done ? 'done' : 'failed', text)
       }
       this.step = n
-      this.shown = null
       const { outcome, detail } = await this.act(reply.step, shots.screens, signal)
-      this.addStep(n, reply.thought, this.shown ?? describeAction(reply.step), outcome, detail)
+      this.addStep(n, reply.thought, describeAction(reply.step), outcome, detail)
       if (outcome === 'stopped') return this.end('stopped', this.stopText())
       denials = outcome === 'denied' ? denials + 1 : 0
       if (denials >= MAX_DENIALS_IN_A_ROW) {
@@ -292,7 +289,6 @@ export class JobRunner {
     if (isPage(resolved)) {
       const page = this.checkPage(resolved)
       if ('outcome' in page) return page
-      this.shown = describeAction(page)
       if (page.kind === 'page_read') return this.runPage(page, signal)
       return this.askAndRun(page, signal)
     }

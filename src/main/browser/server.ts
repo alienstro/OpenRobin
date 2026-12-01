@@ -77,6 +77,11 @@ export class BrowserServer {
     if (existsSync(this.path)) unlinkSync(this.path)
   }
 
+  /** Close every connection. Used when the user unpairs: a token that is gone must not stay in use. */
+  disconnectAll(): void {
+    for (const c of this.conns) c.sock.destroy()
+  }
+
   /** The number of paired browsers that are connected now. */
   connectedCount(): number {
     return [...this.conns].filter((c) => c.authed).length

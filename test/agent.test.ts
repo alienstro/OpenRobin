@@ -950,8 +950,8 @@ describe('browser actions', () => {
     expect(describeAction(r.asked[0] as ResolvedAction)).toBe(
       'Click "Sign in" in the browser (shop.example)'
     )
-    // The history shows the label that the user saw, not "element 3".
-    expect(rec.steps[1]?.action).toBe('Click "Sign in" in the browser (shop.example)')
+    // The label comes from the page: it is in the prompt for the user, not in the history.
+    expect(rec.steps[1]?.action).toBe('Click "element 3" in the browser')
     expect(r.pageCalls).toEqual(['read', 'click 3'])
   })
 

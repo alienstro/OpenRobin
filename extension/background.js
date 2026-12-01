@@ -22,8 +22,15 @@ function readPage() {
     /pass(word|code|phrase)?\b|\bpin\b|\bcvv\b|\bcvc\b|secret|one[- ]time|\botp\b|cc-(number|csc|exp)|card.?number|\bssn\b/i
   const MAX_ELEMENTS = 80
 
+  // The same cleaning as oneLine() in src/shared/mcp.ts. The app compares labels, so both sides must
+  // give the same text for "< Back" or a label with an invisible character.
   const labelOf = (el) => {
-    const text = (s) => (s || '').replace(/\s+/g, ' ').trim().slice(0, 80)
+    const text = (s) =>
+      (s || '')
+        .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\s]+/gu, ' ')
+        .trim()
+        .replace(/</g, '‹')
+        .slice(0, 80)
     const aria = el.getAttribute('aria-label')
     if (aria) return text(aria)
     if (el.labels && el.labels.length) return text(el.labels[0].innerText)
@@ -254,6 +261,9 @@ async function onMessage(msg) {
 async function connect(pair) {
   const { token } = await api.storage.local.get('token')
   if (!token && !pair) return
+  // The host drops its socket on each hello. So send hello for a new port or a pairing only, never
+  // on a timer: a command in progress would fail.
+  let fresh = false
   if (!port) {
     try {
       port = api.runtime.connectNative(HOST)
@@ -261,6 +271,7 @@ async function connect(pair) {
       lastError = String(e?.message || e)
       return
     }
+    fresh = true
     port.onMessage.addListener(onMessage)
     port.onDisconnect.addListener(() => {
       lastError = port && api.runtime.lastError ? api.runtime.lastError.message : lastError
@@ -272,7 +283,9 @@ async function connect(pair) {
     })
     status = 'connecting'
   }
-  port.postMessage({ t: 'hello', browser: BROWSER, ...(pair ? { pair } : { token }) })
+  if (fresh || pair) {
+    port.postMessage({ t: 'hello', browser: BROWSER, ...(pair ? { pair } : { token }) })
+  }
 }
 
 api.runtime.onMessage.addListener((msg, _sender, reply) => {
