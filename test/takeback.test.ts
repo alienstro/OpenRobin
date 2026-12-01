@@ -14,7 +14,7 @@ vi.mock('../src/main/dbus-types', () => ({
   portalRequest: async (_bus: unknown, tag: string) =>
     tag.endsWith('_c') ? created : { code: 0, results: {} },
   getBus: () => ({
-    getProxyObject: async (_name: string, path: string) => ({
+    getProxyObject: async (_name: string, _path: string) => ({
       getInterface: (name: string) => (name.endsWith('Session') ? { Close: close } : gs)
     }),
     path: 'x'

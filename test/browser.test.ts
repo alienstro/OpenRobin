@@ -13,7 +13,7 @@ import {
   parseFromExtension,
   parseWebUrl
 } from '../src/shared/browser'
-import { PairingBook, MAX_CODE_TRIES, CODE_TTL_MS } from '../src/main/browser/pairing'
+import { PairingBook, MAX_CODE_TRIES, CODE_TTL_MS, MAX_PAIRED } from '../src/main/browser/pairing'
 import {
   CHROME_EXTENSION_ID,
   FIREFOX_EXTENSION_ID,
@@ -271,5 +271,31 @@ describe('native messaging host', () => {
       t: 'welcome'
     })
     expect(lines.map((l) => JSON.parse(l).t)).toEqual(['hello', 'focus'])
+  })
+})
+
+describe('pairing limit (issue 16, N5)', () => {
+  const fill = (book: PairingBook, n: number): void => {
+    for (let i = 0; i < n; i++) book.pair(book.startPairing(0).code, `b${i}`, i)
+  }
+  it('refuses a 6th browser, keeps the code, and keeps the old browsers', () => {
+    const book = new PairingBook([], () => undefined)
+    fill(book, MAX_PAIRED)
+    const { code } = book.startPairing(10)
+    expect(book.isFull('new')).toBe(true)
+    expect(book.pair(code, 'new', 11)).toBeNull()
+    expect(book.list()).toHaveLength(MAX_PAIRED)
+    expect(book.list().some((p) => p.browser === 'new')).toBe(false)
+    // The code still works after the user makes room.
+    book.clear()
+    expect(book.pair(code, 'new', 12)).not.toBeNull()
+  })
+  it('replaces a browser of the same name, so the list has no duplicate', () => {
+    const book = new PairingBook([], () => undefined)
+    fill(book, MAX_PAIRED)
+    const old = book.pair(book.startPairing(20).code, 'b0', 21)
+    expect(old).not.toBeNull()
+    expect(book.list()).toHaveLength(MAX_PAIRED)
+    expect(book.list().filter((p) => p.browser === 'b0')).toHaveLength(1)
   })
 })

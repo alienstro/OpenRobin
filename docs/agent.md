@@ -104,7 +104,9 @@ OpenRobin keeps it in `agent-portal.json`, so the next job needs no dialog.
 | Cost (USD) | 1       | `agentMaxCostUsd` (0.05 to 20)                |
 
 OpenRouter reports the usage of each reply. The job checks the caps before each model call, so one
-reply can go over a cap. A model that does not report the cost still has the token cap.
+reply can go over a cap. A model that does not report the cost still has the token cap, and the jobs window then says
+"cost not reported". With a BYOK key (your own provider key), OpenRobin adds the provider charge
+(`cost_details.upstream_inference_cost`) to the small OpenRouter fee, so the cap works.
 
 **Password fields.** The model must say what the focused field is (`"field": "password"`). The
 agent never types into a field that the model calls a password, or whose name looks like a secret

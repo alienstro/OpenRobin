@@ -165,3 +165,17 @@ describe('native host (S11)', () => {
     }
   }, 10_000)
 })
+
+describe('Firefox extension build (issue 16)', () => {
+  it('drops the Chromium key and the service worker, and keeps the rest', async () => {
+    // @ts-expect-error The script is plain JavaScript with no type file.
+    const { firefoxManifest } = await import('../scripts/firefox-extension.mjs')
+    const m = JSON.parse(readFileSync(join(__dirname, '../extension/manifest.json'), 'utf8'))
+    const f = firefoxManifest(m)
+    expect(f.key).toBeUndefined()
+    expect(f.background.service_worker).toBeUndefined()
+    expect(f.background.scripts).toEqual(['background.js'])
+    expect(f.browser_specific_settings.gecko.id).toBe('openrobin@openrobin.app')
+    expect(m.key).toBeTruthy() // the Chromium manifest keeps its key
+  })
+})

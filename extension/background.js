@@ -5,8 +5,20 @@
 const api = globalThis.browser ?? globalThis.chrome
 const HOST = 'app.openrobin.host'
 // Only Firefox has `browser.runtime.getBrowserInfo`. Newer Chromium also has a `browser` alias.
+// A Chromium browser names itself in the brands list of the user agent. Brave and Edge do. When the
+// list has no known name, the label is the neutral "Chromium browser" (not "chrome").
+const brandNames = (globalThis.navigator?.userAgentData?.brands ?? []).map((b) => b.brand)
+const pick = (name) => brandNames.some((b) => b === name)
 const BROWSER =
-  typeof globalThis.browser?.runtime?.getBrowserInfo === 'function' ? 'firefox' : 'chrome'
+  typeof globalThis.browser?.runtime?.getBrowserInfo === 'function'
+    ? 'Firefox'
+    : pick('Brave')
+      ? 'Brave'
+      : pick('Microsoft Edge')
+        ? 'Edge'
+        : pick('Google Chrome')
+          ? 'Chrome'
+          : 'Chromium browser'
 const SETTLE_MS = 700
 const LOAD_WAIT_MS = 15000
 

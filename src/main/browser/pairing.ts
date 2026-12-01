@@ -31,6 +31,14 @@ export class PairingBook {
     return this.paired.map((p) => ({ browser: p.browser, at: p.at }))
   }
 
+  /**
+   * True when a new pairing of this browser name would pass the limit. A browser with the same
+   * name replaces its old entry, so it never counts twice.
+   */
+  isFull(browser: string): boolean {
+    return this.paired.filter((p) => p.browser !== browser).length >= MAX_PAIRED
+  }
+
   /** Open a pairing window. A new code replaces the old one. */
   startPairing(now: number): { code: string; expires: number } {
     const value = String(randomInt(0, 1_000_000)).padStart(6, '0')
@@ -58,9 +66,14 @@ export class PairingBook {
       if (c.tries >= MAX_CODE_TRIES) this.code = null
       return null
     }
+    // At the limit, the code stays valid: the user can unpair, then try again.
+    if (this.isFull(browser)) return null
     this.code = null
     const token = randomBytes(32).toString('hex')
-    this.paired = [...this.paired, { hash: sha(token), browser, at: now }].slice(-MAX_PAIRED)
+    this.paired = [
+      ...this.paired.filter((p) => p.browser !== browser),
+      { hash: sha(token), browser, at: now }
+    ]
     this.save(this.paired)
     return token
   }
