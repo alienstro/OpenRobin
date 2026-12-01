@@ -102,7 +102,9 @@ async function bindPortalEscape(onEsc: () => void): Promise<(() => Promise<void>
   if (created.code !== 0) return null
   const session = created.results['session_handle']?.value as string
 
+  const onActivated = ((_s: string, id: string) => id === 'agent-stop' && onEsc()) as never
   const close = async (): Promise<void> => {
+    gs.off('Activated', onActivated)
     try {
       const o = await bus.getProxyObject('org.freedesktop.portal.Desktop', session)
       await (o.getInterface('org.freedesktop.portal.Session') as unknown as DBusIface).Close()
@@ -110,27 +112,33 @@ async function bindPortalEscape(onEsc: () => void): Promise<(() => Promise<void>
       log('agent', 'Esc session close failed:', (e as Error).message)
     }
   }
-  gs.on('Activated', ((_s: string, id: string) => id === 'agent-stop' && onEsc()) as never)
+  gs.on('Activated', onActivated)
 
-  resp = portalRequest(bus, `${tag}_b`)
-  await gs.BindShortcuts(
-    session,
-    [
+  // A throw here must not leave the session open or the listener attached (issue 7, N2).
+  try {
+    resp = portalRequest(bus, `${tag}_b`)
+    await gs.BindShortcuts(
+      session,
       [
-        'agent-stop',
-        { description: V('s', 'Stop the OpenRobin agent'), preferred_trigger: V('s', 'Escape') }
-      ]
-    ],
-    '',
-    { handle_token: V('s', `${tag}_b`) }
-  )
-  const bound = await Promise.race([
-    resp,
-    new Promise<null>((r) => setTimeout(() => r(null), BIND_TIMEOUT_MS))
-  ])
-  if (!bound || bound.code !== 0) {
+        [
+          'agent-stop',
+          { description: V('s', 'Stop the OpenRobin agent'), preferred_trigger: V('s', 'Escape') }
+        ]
+      ],
+      '',
+      { handle_token: V('s', `${tag}_b`) }
+    )
+    const bound = await Promise.race([
+      resp,
+      new Promise<null>((r) => setTimeout(() => r(null), BIND_TIMEOUT_MS))
+    ])
+    if (!bound || bound.code !== 0) {
+      await close()
+      return null
+    }
+  } catch (e) {
     await close()
-    return null
+    throw e
   }
   return close
 }
