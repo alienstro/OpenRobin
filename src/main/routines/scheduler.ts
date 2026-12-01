@@ -3,9 +3,10 @@
  * A routine runs as an agent job, so each action needs a yes, and no answer counts as Deny.
  * It never starts a job while another job runs. Design: docs/routines.md.
  */
-import { dayKey, pickDue, type Routine } from '../../shared/routines'
+import { dayKey, MORNING_ID, pickDue, type Routine } from '../../shared/routines'
 import { isJobRunning, startJob } from '../agent'
-import { panelInUse } from '../panel'
+import { answerActive } from '../loop'
+import { panelInUse, pillsShown } from '../panel'
 import { getApiKey } from '../keystore'
 import { log } from '../log'
 import { getSettings } from '../settings-store'
@@ -15,7 +16,6 @@ import { getLastRun, getRoutines, markRun } from './store'
 const TICK_MS = 60_000
 /** A routine "on app start" waits this long, so the app and the key are ready. */
 const STARTUP_DELAY_MS = 20_000
-export const MORNING_ID = 'morning'
 
 let timer: NodeJS.Timeout | undefined
 const startupDone = new Set<string>()
@@ -28,9 +28,15 @@ export function startScheduler(): void {
 
 export const stopScheduler = (): void => clearInterval(timer)
 
-/** The user may be busy with a job, an answer or the approval prompt: then the run waits. */
-/** A job or the panel (a question box, a walkthrough or an agent card) owns the screen. */
-export const screenBusy = (): boolean => isJobRunning() || panelInUse()
+/** A startup routine that the user saves now does not run before the next app start. */
+export const markStartupDone = (id: string): void => void startupDone.add(id)
+
+/**
+ * A job, an answer (a run or a recording) or the panel (a question box, a walkthrough, an agent
+ * card or the pills) owns the screen. Then the run waits: `startJob` would stop the answer (S5).
+ */
+export const screenBusy = (): boolean =>
+  isJobRunning() || answerActive() || panelInUse() || pillsShown()
 const blocked = (): boolean => !getApiKey() || screenBusy()
 
 /** A slow model call must not let the next check start a second run. */
@@ -58,20 +64,31 @@ async function runDue(now: Date): Promise<void> {
   })
   if (!due) return
   if (due.kind === 'morning') {
-    await markRun(MORNING_ID, dayKey(now))
+    await markRun(MORNING_ID, due.day)
     log('routines', 'morning suggestions start')
     await showMorning(undefined, screenBusy)
     return
   }
   startupDone.add(due.routine.id)
-  await runRoutine(due.routine, dayKey(now))
+  await runRoutine(due.routine, { day: due.day })
 }
 
-/** Start one routine. It is an agent job with the name of the routine. Returns an error text. */
-export async function runRoutine(r: Routine, day = dayKey(new Date())): Promise<string | null> {
-  await markRun(r.id, day)
+/**
+ * Start one routine. It is an agent job with the name of the routine. Returns an error text.
+ * A scheduled run marks the day before the start, so a crash cannot run it twice. A refused
+ * start clears the mark. A manual run ("Run now") never marks the day (review S7).
+ */
+export async function runRoutine(
+  r: Routine,
+  opts: { manual?: boolean; day?: string } = {}
+): Promise<string | null> {
+  const before = getLastRun(r.id)
+  if (!opts.manual) await markRun(r.id, opts.day ?? dayKey(new Date()))
   log('routines', 'run', r.id)
   const err = await startJob(r.prompt, r.name)
-  if (err) log('routines', 'not started:', err)
+  if (err) {
+    log('routines', 'not started:', err)
+    if (!opts.manual) await markRun(r.id, before)
+  }
   return err
 }

@@ -492,6 +492,23 @@ function appButton(label: string, aria: string, onClick: () => void): HTMLButton
   return b
 }
 
+/** The "Trust read-only marks" box of one server. It is off until the user turns it on. */
+function trustToggle(id: string, name: string, on: boolean): HTMLElement {
+  const wrap = document.createElement('label')
+  wrap.className = 'small'
+  const box = document.createElement('input')
+  box.type = 'checkbox'
+  box.checked = on
+  box.setAttribute('aria-label', `Trust read-only marks from ${name}`)
+  box.addEventListener('change', () => void api.mcp.setTrust(id, box.checked))
+  const warn = document.createElement('span')
+  warn.className = 'muted'
+  warn.textContent =
+    ' Trust read-only marks from this server. Warning: the server sets these marks. A wrong mark lets a tool run with no question.'
+  wrap.append(box, warn)
+  return wrap
+}
+
 async function loadApps(): Promise<void> {
   const list = await api.mcp.list()
   $('apps-empty').hidden = list.length > 0
@@ -525,7 +542,7 @@ async function loadApps(): Promise<void> {
           void loadApps()
         })
       )
-      li.append(what, ...buttons)
+      li.append(what, trustToggle(s.id, s.name, s.trustReadOnly), ...buttons)
       return li
     })
   )

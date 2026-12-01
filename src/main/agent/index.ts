@@ -15,6 +15,7 @@ import { captureForModel } from '../capture'
 import { getLastPointer } from '../cursor'
 import { getApiKey } from '../keystore'
 import { hasAccessibility } from '../mac-permissions'
+import { within } from '../quit'
 import { log } from '../log'
 import { sendAnnotations, sendBubble, sendControl } from '../overlay'
 import { closePanel, showAgentCard } from '../panel'
@@ -42,6 +43,8 @@ const DRAW_ID = 2_000_000
 const ARM_DELAY_MS = 500
 /** A tool call can hold long arguments, so the reply may need more than a screen action. */
 const REPLY_MAX_TOKENS = 900
+
+const QUIT_CLOSE_MS = 2000
 
 let history = new JobHistory('')
 let runner: JobRunner | null = null
@@ -96,6 +99,14 @@ export function onAgentCard(action: AgentCardAction): void {
 
 export function stopJob(reason: StopReason): void {
   runner?.stop(reason)
+}
+
+/** Quit path: stop the job and close the MCP servers. A slow server gets 2 seconds. */
+export async function shutdownAgent(): Promise<void> {
+  stopJob('quit')
+  const m = mcp
+  mcp = null
+  if (m) await within(m.close(), QUIT_CLOSE_MS)
 }
 
 export { openJobsWindow }

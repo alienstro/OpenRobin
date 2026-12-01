@@ -20,7 +20,16 @@ import {
   setJobStopper,
   stopAll
 } from './loop'
-import { initAgent, onAgentCard, openJobsWindow, refreshJobs, startJob, stopJob } from './agent'
+import {
+  initAgent,
+  onAgentCard,
+  openJobsWindow,
+  refreshJobs,
+  shutdownAgent,
+  startJob,
+  stopJob
+} from './agent'
+import { makeQuitHandler } from './quit'
 import { parseTaskCommand } from '../shared/agent-command'
 import { initPanel } from './panel'
 import { applyTypedTrigger } from './key-trigger'
@@ -193,6 +202,10 @@ app.whenReady().then(async () => {
   setOnboardingOpener(openOnboarding)
   initLoop({ openSettings, setStatus, onActivity: setTrayStatus })
   initAgent({ onActivity: setTrayStatus, stopAnswers: stopAll })
+  app.on(
+    'before-quit',
+    makeQuitHandler(shutdownAgent, () => app.quit())
+  )
   setJobStopper(stopJob)
   initPanel({
     onAsk: (text) => void askOrJob(text),

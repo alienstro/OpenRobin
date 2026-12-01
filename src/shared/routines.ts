@@ -21,6 +21,8 @@ export const MAX_SUGGESTIONS = 3
 const MAX_SUGGESTION_CHARS = 80
 /** A daily routine that the app missed starts late only within this time. */
 export const MAX_LATE_MINUTES = 180
+/** The `lastRun` key of the morning suggestions. No routine may use it (review S8). */
+export const MORNING_ID = 'morning'
 export const ID = /^[a-z0-9][a-z0-9-]{0,23}$/
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/
 
@@ -55,7 +57,7 @@ export function normalizeRoutine(raw: unknown): Routine | null {
   if (s?.['kind'] === 'startup') schedule = { kind: 'startup' }
   else if (s?.['kind'] === 'daily' && isTime(s['time']))
     schedule = { kind: 'daily', time: s['time'] }
-  if (!id || !name || !prompt || !schedule) return null
+  if (!id || id === MORNING_ID || !name || !prompt || !schedule) return null
   return { id, name, prompt, schedule, enabled: o['enabled'] !== false }
 }
 
@@ -66,13 +68,37 @@ export const dayKey = (d: Date): string =>
 const minutesOf = (time: string): number => Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
 
 /**
- * True when a daily run is due now: the time has passed today, the run is not late by more than
- * MAX_LATE_MINUTES, and it did not run today. A routine never runs twice in one day.
+ * The day of the daily slot that is due now, or null. The slot of today is due from its time. The
+ * slot of yesterday stays due after midnight, so a late-evening run is not lost (review S9). A
+ * slot is late by at most MAX_LATE_MINUTES, and a day that ran never runs again. A `lastRunDay`
+ * after the slot (a clock that went back) also counts as done.
  */
-export function dailyDue(time: string, now: Date, lastRunDay: string | undefined): boolean {
-  if (lastRunDay === dayKey(now)) return false
-  const late = now.getHours() * 60 + now.getMinutes() - minutesOf(time)
-  return late >= 0 && late <= MAX_LATE_MINUTES
+export function dueDay(time: string, now: Date, lastRunDay: string | undefined): string | null {
+  const nowMin = now.getHours() * 60 + now.getMinutes()
+  const slot = minutesOf(time)
+  const late = nowMin >= slot ? nowMin - slot : nowMin + 24 * 60 - slot
+  if (late > MAX_LATE_MINUTES) return null
+  const day = new Date(now)
+  if (nowMin < slot) day.setDate(day.getDate() - 1)
+  const key = dayKey(day)
+  return lastRunDay !== undefined && lastRunDay >= key ? null : key
+}
+
+export const dailyDue = (time: string, now: Date, lastRunDay: string | undefined): boolean =>
+  dueDay(time, now, lastRunDay) !== null
+
+/** The id of a routine from its name. It skips the taken ids and the reserved `morning`. */
+export function newRoutineId(name: string, taken: ReadonlySet<string>): string {
+  const base =
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 20) || 'routine'
+  for (let i = 1; ; i++) {
+    const id = i === 1 ? base : `${base}-${i}`
+    if (id !== MORNING_ID && !taken.has(id)) return id
+  }
 }
 
 /** The suggestions of the model: a JSON array of short texts. Anything else gives an empty list. */
@@ -96,7 +122,9 @@ export function parseSuggestions(text: string): string[] {
   return out
 }
 
-export type Due = { kind: 'morning' } | { kind: 'routine'; routine: Routine }
+/** What is due. `day` is the day to write in `lastRun`: it can be yesterday after midnight. */
+export type Due =
+  { kind: 'morning'; day: string } | { kind: 'routine'; routine: Routine; day: string }
 
 /**
  * What runs now, or null. One thing at a time: the morning suggestions come first. The morning
@@ -110,14 +138,17 @@ export function pickDue(input: {
   startupDone: ReadonlySet<string>
 }): Due | null {
   const { now, morning, routines, lastRun, startupDone } = input
-  if (morning.enabled && dailyDue(morning.time, now, lastRun('morning'))) return { kind: 'morning' }
+  const m = morning.enabled ? dueDay(morning.time, now, lastRun(MORNING_ID)) : null
+  if (m) return { kind: 'morning', day: m }
   for (const routine of routines) {
     if (!routine.enabled) continue
-    const due =
+    const day =
       routine.schedule.kind === 'daily'
-        ? dailyDue(routine.schedule.time, now, lastRun(routine.id))
-        : !startupDone.has(routine.id)
-    if (due) return { kind: 'routine', routine }
+        ? dueDay(routine.schedule.time, now, lastRun(routine.id))
+        : startupDone.has(routine.id)
+          ? null
+          : dayKey(now)
+    if (day) return { kind: 'routine', routine, day }
   }
   return null
 }

@@ -12,7 +12,7 @@ import {
 } from '../shared/ipc'
 import { browserStatus, installBrowserHost, startPairing, unpairAll } from './browser'
 import { listRoutines, morningNow, removeRoutine, runNow, saveRoutine } from './routines/ipc'
-import { listServers, removeServer, saveServer, signIn, testServer } from './mcp/ipc'
+import { listServers, removeServer, saveServer, setTrust, signIn, testServer } from './mcp/ipc'
 import { clearApiKey, getApiKey, keyStatus, saveApiKey } from './keystore'
 import { applyTypedTrigger, typedStatus } from './key-trigger'
 import { client, getMemory } from './loop'
@@ -149,6 +149,7 @@ export function registerSettingsIpc(): void {
   handle(IPC.mcpRemove, (id: unknown) => removeServer(String(id)))
   handle(IPC.mcpTest, (id: unknown) => testServer(id))
   handle(IPC.mcpSignIn, (id: unknown) => signIn(id))
+  handle(IPC.mcpTrust, (d: { id: unknown; trust: unknown }) => setTrust(d?.id, d?.trust))
   handle(IPC.modelsList, () => listModels())
   handle(IPC.voicesList, (m: unknown) => listVoices(String(m)))
   ipcMain.on(IPC.openExternal, (e, url: unknown) => {

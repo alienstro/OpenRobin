@@ -23,14 +23,18 @@ it to your model. Keep prompts short and add only routines that you want.
 **Rules of the scheduler** (`src/main/routines/scheduler.ts`):
 
 - It checks once a minute. It does nothing when there is no OpenRobin key, the welcome tour is not
-  done, a job runs, or the question box, the agent card or a walkthrough shows. The run waits for the
-  next check. The model call of the morning ideas is slow, so the app checks again before it shows the
+  done, a job runs, an answer or a recording is active, or the question box, the pills, the agent card
+  or a walkthrough shows. The run waits for the next check, so it never cuts off an answer. The model call of the morning ideas is slow, so the app checks again before it shows the
   pills, and drops them when something else owns the screen. Two runs never overlap.
 - One thing runs at a time. The morning suggestions come first.
 - A daily run that the app missed starts late only within 3 hours of its time. After that it waits
-  for the next day.
-- The app writes the day of a run to `routines-state.json` **before** the run starts, so a crash
-  cannot start the same routine twice in one day.
+  for the next day. The 3 hours can cross midnight: a 23:30 run that the app missed still starts
+  at 00:20, and the app writes the day before.
+- A routine that you save with "When OpenRobin starts" waits for the next app start.
+- The app writes the day of a scheduled run to `routines-state.json` **before** the run starts, so
+  a crash cannot start the same routine twice in one day. A start that the app refuses clears the
+  mark. "Run now" never writes the mark.
+- The name `morning` belongs to the morning suggestions. A routine cannot use it as an id.
 - At most 10 routines. A prompt has at most 500 characters.
 
 ## Morning suggestions

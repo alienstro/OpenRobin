@@ -37,8 +37,9 @@ export async function saveRoutines(next: Routine[]): Promise<void> {
 }
 
 /** Remember the run before it starts, so a crash cannot make it run twice in one day. */
-export async function markRun(id: string, day: string): Promise<void> {
-  lastRun[id] = day
+export async function markRun(id: string, day: string | undefined): Promise<void> {
+  if (day === undefined) delete lastRun[id]
+  else lastRun[id] = day
   await mkdir(dir(), { recursive: true })
   await writeFile(join(dir(), 'routines-state.json'), JSON.stringify(lastRun), { mode: 0o600 })
 }
