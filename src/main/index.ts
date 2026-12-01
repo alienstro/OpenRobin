@@ -1,8 +1,27 @@
 import { app, globalShortcut, screen } from 'electron'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { createOverlays, overlayBounds, sendBuddyMove, sendPtt, sendStatus } from './overlay'
-import { askText, initLoop, onWalkAction, openTyped, panelDismissed, pttDown, pttUp } from './loop'
+import {
+  createOverlays,
+  overlayBounds,
+  sendBubble,
+  sendBuddyMove,
+  sendPtt,
+  sendStatus
+} from './overlay'
+import {
+  askText,
+  initLoop,
+  onWalkAction,
+  openTyped,
+  panelDismissed,
+  pttDown,
+  pttUp,
+  setJobStopper,
+  stopAll
+} from './loop'
+import { initAgent, onAgentCard, openJobsWindow, refreshJobs, startJob, stopJob } from './agent'
+import { parseTaskCommand } from '../shared/agent-command'
 import { initPanel } from './panel'
 import { applyTypedTrigger } from './key-trigger'
 import { getSettings, loadSettings } from './settings-store'
@@ -16,7 +35,7 @@ import {
   setOnboardingOpener
 } from './settings-window'
 import { createTray, setTrayStatus } from './tray'
-import { fixedCorner, startKwinCursor, toBuddyMove } from './cursor'
+import { fixedCorner, setPointerSource, startKwinCursor, toBuddyMove } from './cursor'
 import { startGlobalShortcutHotkey, startPortalHotkey, type PttSource } from './hotkey'
 import { startMacHotkey } from './mac-hotkey'
 import { ensureMicAccess, onAccessibilityGranted } from './mac-permissions'
@@ -46,6 +65,15 @@ if (process.platform === 'darwin') app.dock?.hide()
 const isWayland = process.env['XDG_SESSION_TYPE'] === 'wayland'
 /** Debug switch used to document what works without the KWin helper script. */
 const noKwin = process.env['OPENROBIN_NO_KWIN'] === '1'
+
+/** A typed text is a question, or a job when it starts with "/do". */
+async function askOrJob(text: string): Promise<boolean> {
+  const task = parseTaskCommand(text)
+  if (task === null) return askText(text)
+  const error = await startJob(task)
+  if (error) sendBubble({ text: error, kind: 'error', ttlMs: 9000 })
+  return !error
+}
 
 function onPtt(down: boolean, source: PttSource): void {
   log('ptt', down ? 'DOWN' : 'UP', source)
@@ -111,7 +139,7 @@ function setupDebugSignals(): void {
   process.on('SIGWINCH', () => openTyped())
   process.on('SIGCONT', () => {
     const file = process.env['OPENROBIN_ASK_FILE']
-    if (file) void readFile(file, 'utf8').then((t) => askText(t))
+    if (file) void readFile(file, 'utf8').then((t) => askOrJob(t))
   })
 }
 
@@ -131,15 +159,18 @@ async function setupCursor(): Promise<void> {
           app.getPath('userData')
         )
     if (k) {
+      setPointerSource('kwin')
       setStatus('cursor', 'kwin script')
       app.on('before-quit', () => void k.stop())
     } else {
+      setPointerSource('fixed-corner')
       setStatus('cursor', 'fixed corner (no kwin script)')
       place(fixedCorner(), 'fixed-corner')
     }
     return
   }
   // X11 / macOS: Electron can read the pointer directly. Poll it.
+  setPointerSource('electron')
   setStatus('cursor', 'electron screen.getCursorScreenPoint')
   setInterval(() => place(screen.getCursorScreenPoint(), 'electron'), 16)
 }
@@ -153,10 +184,13 @@ app.whenReady().then(async () => {
   registerOnboardingIpc()
   setOnboardingOpener(openOnboarding)
   initLoop({ openSettings, setStatus, onActivity: setTrayStatus })
+  initAgent({ onActivity: setTrayStatus, stopAnswers: stopAll })
+  setJobStopper(stopJob)
   initPanel({
-    onAsk: (text) => void askText(text),
+    onAsk: (text) => void askOrJob(text),
     onWalk: onWalkAction,
-    onDismiss: panelDismissed
+    onDismiss: panelDismissed,
+    onAgent: onAgentCard
   })
   createTray()
   log('app', 'ready', {
@@ -175,7 +209,7 @@ app.whenReady().then(async () => {
       void runSelfShot(shot)
       return
     }
-    void setupCursor()
+    void setupCursor().then(refreshJobs)
     if (getSettings().onboardingDone) void ensureMicAccess()
     setupDebugSignals()
     void setupHotkey().then(pushOverlayConfig)
@@ -186,6 +220,7 @@ app.whenReady().then(async () => {
     } else if (keyStatus().source === 'none' || process.env['OPENROBIN_OPEN_SETTINGS'] === '1') {
       openSettings()
     }
+    if (process.env['OPENROBIN_OPEN_JOBS'] === '1') openJobsWindow()
   })
   setStatus('session', `${process.env['XDG_SESSION_TYPE']} / ${process.env['XDG_CURRENT_DESKTOP']}`)
   void win

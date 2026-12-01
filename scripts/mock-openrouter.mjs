@@ -9,6 +9,9 @@
 //                            (the reply streams as SSE and splits a tag across chunks on purpose)
 // MOCK_STEP_FRAC="0.5,0.5"  every walkthrough step points there (default: a new spot for each step)
 // MOCK_STATUS=402            make /chat/completions fail with that HTTP status
+// MOCK_AGENT_SCRIPT=<file>   JSON list of actions for agent jobs, one for each step. A click has
+//                            "fx" and "fy" (a fraction of the screenshot) in place of x and y.
+// MOCK_AGENT_DELAY_MS=5000   wait before each agent reply (to test a stop while the model thinks)
 // MOCK_SAVE_DIR=/some/dir    save every screenshot the app sends (to check what the model sees)
 import { createServer } from 'node:http'
 import { setTimeout } from 'node:timers'
@@ -90,6 +93,32 @@ createServer(async (req, res) => {
     if (typeof last === 'string' && system.includes('long-term memory')) {
       console.log('  summary request', last.length, 'chars')
       return reply_('The user asked how to export a PDF and was guided step by step.')
+    }
+    // An agent job: the reply is one JSON action, not a stream. The usage field is real-looking.
+    if (system.includes('control the mouse and the keyboard')) {
+      const all = last
+        .filter((p) => p.type === 'text')
+        .map((p) => p.text)
+        .join('\n')
+      const [, w, h] = /(\d+)x(\d+) pixels/.exec(all) ?? [0, 1280, 800]
+      const n = Number(/step (\d+) of at most/.exec(all)?.[1] ?? 1)
+      const script = process.env.MOCK_AGENT_SCRIPT
+        ? JSON.parse(readFileSync(process.env.MOCK_AGENT_SCRIPT, 'utf8'))
+        : []
+      const act = { ...(script[n - 1] ?? { type: 'done', summary: 'The mock job is finished.' }) }
+      if (act.fx !== undefined) {
+        act.x = Math.round(act.fx * Number(w))
+        act.y = Math.round(act.fy * Number(h))
+        delete act.fx
+        delete act.fy
+      }
+      console.log('  agent step', n, act.type)
+      const answer = {
+        choices: [{ message: { content: JSON.stringify({ thought: `Step ${n}.`, action: act }) } }],
+        usage: { prompt_tokens: 1500, completion_tokens: 40, total_tokens: 1540, cost: 0.004 }
+      }
+      const delay = Number(process.env.MOCK_AGENT_DELAY_MS ?? 0)
+      return delay ? void setTimeout(() => json(200, answer), delay) : json(200, answer)
     }
     const text = last.find((p) => p.type === 'text').text
     const [, w, h] = /(\d+)x(\d+) pixels/.exec(text)

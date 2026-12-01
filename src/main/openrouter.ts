@@ -34,6 +34,15 @@ export interface ChatMessage {
     | Array<{ type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } }>
 }
 
+/** The result of a chat call with no stream. */
+export interface ChatResult {
+  text: string
+  /** Tokens of the prompt and the reply. */
+  tokens: number
+  /** Cost in USD, when OpenRouter reports it. */
+  costUsd: number | null
+}
+
 export class OpenRouterClient {
   private readonly baseUrl: string
   private readonly doFetch: typeof fetch
@@ -128,6 +137,44 @@ export class OpenRouterClient {
       if (!any) throw new AppError('server', 'The model returned an empty answer.', 'chat')
     } finally {
       guard.stop()
+    }
+  }
+
+  /**
+   * POST /chat/completions with no stream. Returns the whole reply and the usage that OpenRouter
+   * reports. The agent uses it: it needs the usage for its token cap and cost cap.
+   */
+  async chat(
+    model: string,
+    messages: ChatMessage[],
+    opts: { maxTokens?: number; signal?: AbortSignal } = {}
+  ): Promise<ChatResult> {
+    const res = await this.send(
+      'chat',
+      'POST',
+      '/chat/completions',
+      { model, messages, max_tokens: opts.maxTokens ?? 600, usage: { include: true } },
+      opts.signal
+    )
+    const body = (await res.json().catch(() => ({}))) as {
+      choices?: { message?: { content?: unknown } }[]
+      usage?: {
+        total_tokens?: unknown
+        prompt_tokens?: unknown
+        completion_tokens?: unknown
+        cost?: unknown
+      }
+    }
+    const content = body.choices?.[0]?.message?.content
+    if (typeof content !== 'string' || !content.trim()) {
+      throw new AppError('server', 'The model returned an empty answer.', 'chat')
+    }
+    const u = body.usage ?? {}
+    const n = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
+    return {
+      text: content,
+      tokens: n(u.total_tokens) || n(u.prompt_tokens) + n(u.completion_tokens),
+      costUsd: typeof u.cost === 'number' && Number.isFinite(u.cost) ? u.cost : null
     }
   }
 

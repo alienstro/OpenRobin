@@ -50,8 +50,32 @@ walkNext.addEventListener('click', () => window.openrobinPanel.walk('next'))
   window.openrobinPanel.walk('stop')
 )
 
+const agent = document.getElementById('agent') as HTMLElement
+const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T
+
+function showAgent(c: NonNullable<PanelInit['agent']>): void {
+  agent.hidden = false
+  byId('agent-count').textContent = `Step ${c.step} of ${c.maxSteps}`
+  byId('agent-task').textContent = c.task
+  byId('agent-line').textContent = c.line
+  byId('agent-hint').textContent = c.hint
+  byId('agent-approve').hidden = !c.approve
+  byId('agent-bar').hidden = !!c.approve
+  if (c.approve) byId('agent-action').textContent = c.approve.action
+  byId('agent-job').hidden = !c.approve?.canJob
+}
+for (const [id, action] of [
+  ['agent-stop', 'stop'],
+  ['agent-once', 'once'],
+  ['agent-job', 'job'],
+  ['agent-deny', 'deny']
+] as const) {
+  byId(id).addEventListener('click', () => window.openrobinPanel.agent(action))
+}
+
 window.openrobinPanel.onInit((i: PanelInit) => {
   if (i.mode === 'ask') showAsk()
+  else if (i.mode === 'agent' && i.agent) showAgent(i.agent)
   else if (i.mode === 'walk' && i.walk) showWalk(i.walk)
   else showPills(i.suggestions)
 })

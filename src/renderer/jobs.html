@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+    />
+    <title>OpenRobin jobs</title>
+    <link rel="stylesheet" href="./jobs.css" />
+  </head>
+  <body>
+    <main>
+      <header class="head">
+        <img src="./assets/mascot/robin-idle.png" alt="" width="40" height="40" />
+        <div>
+          <h1>Agent jobs</h1>
+          <p class="muted">
+            Ask OpenRobin to do a task. It asks you before each click, scroll and key press.
+          </p>
+        </div>
+      </header>
+
+      <section class="card" aria-labelledby="h-new">
+        <h2 id="h-new">New job</h2>
+        <form id="new" class="new">
+          <input
+            id="task"
+            type="text"
+            maxlength="500"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="For example: rename the files on my desktop"
+            aria-label="Task for OpenRobin"
+          />
+          <button id="start" type="submit">Start</button>
+        </form>
+        <p id="blocked" class="notice" role="alert" hidden></p>
+      </section>
+
+      <section id="current" class="card live" aria-labelledby="h-live" hidden>
+        <div class="row">
+          <h2 id="h-live">Now</h2>
+          <span id="live-status" class="badge"></span>
+          <button id="stop" type="button" class="danger">Stop</button>
+        </div>
+        <p id="live-task" class="task"></p>
+        <ol id="live-steps" class="steps" aria-live="polite"></ol>
+        <p id="live-meta" class="muted small"></p>
+      </section>
+
+      <section class="card" aria-labelledby="h-hist">
+        <div class="row">
+          <h2 id="h-hist">History</h2>
+          <button id="clear" type="button" class="secondary">Clear history</button>
+        </div>
+        <p class="muted small">Text only. OpenRobin never keeps a screenshot.</p>
+        <ul id="history" class="history"></ul>
+        <p id="empty" class="muted" hidden>No jobs yet.</p>
+      </section>
+      <p id="foot" class="muted small"></p>
+    </main>
+    <script type="module" src="./jobs.ts"></script>
+  </body>
+</html>

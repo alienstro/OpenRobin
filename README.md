@@ -4,7 +4,7 @@ An AI buddy that lives next to your cursor, for Linux and macOS. Hold a hotkey a
 looks at your screen, answers out loud and points at things. Inspired by
 [farzaa/clicky](https://github.com/farzaa/clicky) (macOS-only), with its own name and look.
 
-> **Status: phase 4 (macOS build, not yet tested on a Mac).** Hold the hotkey (or type), and OpenRobin looks at all your screens,
+> **Status: phase 5a (agent jobs; the macOS build is not yet tested on a Mac).** Hold the hotkey (or type), and OpenRobin looks at all your screens,
 > answers out loud while the text still streams in, and marks places with rings, boxes, arrows
 > and lines. It can guide you step by step, keep its marks on their target while you scroll, and
 > remember your preferences. Everything goes through [OpenRouter](https://openrouter.ai) with **your own API
@@ -38,6 +38,11 @@ voice reaches them. Press the hotkey again while it talks: it stops at once and 
 - **Memory.** OpenRobin keeps short text notes: your preferences ("shorter answers", "simpler
   words", a language) and summaries of past chats. Never a screenshot. View, edit, clear or turn
   it off in Settings › Memory. See [docs/memory.md](docs/memory.md).
+- **Agent jobs.** Ask for a task ("rename these files") in Tray › Agent jobs… or with `/do …` in
+  the typed box. OpenRobin looks at the screen, picks one action at a time, shows it next to the
+  pointer and runs it only after you press **Allow once** or **Allow for this job**. Esc or a move
+  of the mouse stops it at once. There are caps for steps, tokens and cost. See
+  [docs/agent.md](docs/agent.md).
 - **First-run tour.** On the first start a short tour checks the key, the microphone, screen
   capture and the shortcuts, and asks a demo question. Skip it any time. Tray › Welcome tour…
   opens it again.
@@ -107,6 +112,7 @@ models later in Settings (tray icon). The tray also reopens the tour. Screenshot
 | `OPENROBIN_HUD=1`             | Show the debug HUD (top-right)                                     |
 | `OPENROBIN_OPEN_SETTINGS=1`   | Open Settings on start                                             |
 | `OPENROBIN_OPEN_ONBOARDING=1` | Open the welcome tour on start                                     |
+| `OPENROBIN_OPEN_JOBS=1`       | Open the agent jobs window on start                                |
 | `OPENROBIN_DATA_DIR=<dir>`    | Dev: keep settings, key file and memory in this folder             |
 | `OPENROBIN_DEBUG_TRACKER=1`   | Log the match score of each pinned shape                           |
 | `OPENROBIN_SUMMARY_IDLE_MS`   | Dev: wait this long (ms) before a memory note is written           |

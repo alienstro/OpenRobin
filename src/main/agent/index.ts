@@ -1,0 +1,324 @@
+/**
+ * The agent controller: starts a job, shows the approval prompt and the "in control" state,
+ * watches for a take back, and keeps the history. The loop itself is in job.ts.
+ * Design and limits: docs/agent.md.
+ */
+import { app, screen } from 'electron'
+import { join } from 'node:path'
+import { AppError } from '../../shared/errors'
+import { describeAction, type ResolvedAction } from '../../shared/agent-action'
+import { ApprovalGate, canGrantForJob, type Decision } from '../../shared/agent-gate'
+import { resolveAction } from '../../shared/agent-resolve'
+import type { JobRecord, StopReason } from '../../shared/agent-job'
+import type { AgentCardAction, AnnotationItem, JobsSnapshot } from '../../shared/ipc'
+import { captureForModel } from '../capture'
+import { getLastPointer } from '../cursor'
+import { getApiKey } from '../keystore'
+import { hasAccessibility } from '../mac-permissions'
+import { log } from '../log'
+import { sendAnnotations, sendBubble, sendControl } from '../overlay'
+import { closePanel, showAgentCard } from '../panel'
+import { getSettings } from '../settings-store'
+import { client } from '../loop'
+import { JobHistory } from './history'
+import type { InputBackend } from './input'
+import { NutInput } from './input-nut'
+import { PortalInput } from './input-portal'
+import { hideJobsWindow, openJobsWindow, pushJobs, registerJobsIpc } from './jobs-window'
+import { JobRunner } from './job'
+import { canWatchPointer, startTakeBack, type TakeBack } from './takeback'
+
+const isWayland = process.env['XDG_SESSION_TYPE'] === 'wayland'
+/** A prompt that nobody answers counts as "Deny". */
+const APPROVAL_TIMEOUT_MS = 90_000
+/** The card must be off the screen this long before the screenshot. */
+const CARD_GONE_MS = 160
+/** Ids of the drawings of the agent. The ids of the answers are lower. */
+const DRAW_ID = 2_000_000
+/** The pointer feed is late. After a click of the user, wait before the mouse watch starts. */
+const ARM_DELAY_MS = 500
+
+let history = new JobHistory('')
+let runner: JobRunner | null = null
+let takeBack: TakeBack | null = null
+let current: JobRecord | null = null
+/** The state line of the card. */
+let line = ''
+let hint = ''
+let armTimer: NodeJS.Timeout | undefined
+let pendingDecision: ((d: AgentCardAction) => void) | null = null
+let onActivity: (label: string) => void = () => undefined
+let interrupt: () => void = () => undefined
+
+export const isJobRunning = (): boolean => runner !== null
+
+export function initAgent(deps: {
+  onActivity: (label: string) => void
+  /** Stop the voice and the drawings of an answer before a job starts. */
+  stopAnswers: () => void
+}): void {
+  onActivity = deps.onActivity
+  interrupt = deps.stopAnswers
+  history = new JobHistory(join(app.getPath('userData'), 'agent-jobs.json'))
+  void history.load().then(pushState)
+  registerJobsIpc({
+    snapshot,
+    start: (task) => startJob(task),
+    stop: () => stopJob('button'),
+    clearHistory: () => {
+      history.clear()
+      pushState()
+    }
+  })
+}
+
+/** A click on a button of the agent card. */
+export function onAgentCard(action: AgentCardAction): void {
+  if (action === 'stop') return stopJob('button')
+  pendingDecision?.(action)
+}
+
+export function stopJob(reason: StopReason): void {
+  runner?.stop(reason)
+}
+
+export { openJobsWindow }
+
+function makeInput(): InputBackend {
+  if (isWayland) return new PortalInput(join(app.getPath('userData'), 'agent-portal.json'))
+  return new NutInput({
+    ensurePermission: async () => {
+      if (process.platform === 'darwin' && !hasAccessibility(true)) {
+        throw new Error(
+          'OpenRobin needs the Accessibility permission to control the mouse and keyboard. Allow it in System Settings › Privacy & Security › Accessibility, then try again.'
+        )
+      }
+    },
+    // X11 uses scaled pixels. macOS uses the same logical points as Electron.
+    toNative: (p) => (process.platform === 'linux' ? screen.dipToScreenPoint(p) : p),
+    meta: process.platform === 'darwin' ? 'command' : 'super'
+  })
+}
+
+/** The reason why a job cannot start now, or ''. */
+function blockedReason(): string {
+  if (!getApiKey()) return 'Add your OpenRouter key in Settings first.'
+  if (runner) return 'A job runs now. Stop it first.'
+  if (!canWatchPointer()) {
+    return 'OpenRobin cannot see the mouse pointer on this desktop, so you could not take back control by moving the mouse. The agent does not start without it.'
+  }
+  return ''
+}
+
+function snapshot(): JobsSnapshot {
+  const blocked = blockedReason()
+  return {
+    current,
+    // The running job shows in "Now", not in the history.
+    history: history.list().filter((j) => j.id !== current?.id),
+    ready: blocked === '',
+    blocked: runner ? '' : blocked,
+    backend: isWayland ? 'xdg-desktop-portal RemoteDesktop' : 'libnut'
+  }
+}
+
+/** Tell the jobs window that something changed, for example that the pointer feed is ready. */
+export const refreshJobs = (): void => pushState()
+
+function pushState(): void {
+  pushJobs(snapshot())
+}
+
+function card(text: string, approve?: ResolvedAction): void {
+  line = text
+  if (!runner || !current) return
+  const done = current.steps.length
+  showAgentCard({
+    task: current.task,
+    step: Math.min(done + 1, getSettings().agentMaxSteps),
+    maxSteps: getSettings().agentMaxSteps,
+    line: text,
+    hint,
+    ...(approve
+      ? { approve: { action: describeAction(approve), canJob: canGrantForJob(approve) } }
+      : {})
+  })
+}
+
+const sleep = (ms: number, signal: AbortSignal): Promise<void> =>
+  new Promise((resolve, reject) => {
+    if (signal.aborted) return reject(new Error('stopped'))
+    const t = setTimeout(resolve, ms)
+    signal.addEventListener('abort', () => (clearTimeout(t), reject(new Error('stopped'))), {
+      once: true
+    })
+  })
+
+/** Start a job. Resolves to an error text for the user, or null when the job runs. */
+export async function startJob(task: string): Promise<string | null> {
+  const blocked = blockedReason()
+  if (blocked) return blocked
+  const settings = getSettings()
+  interrupt()
+  const input = makeInput()
+  let watchRef: TakeBack | null = null
+  const armLater = (): void => {
+    watchRef?.watch.pause()
+    clearTimeout(armTimer)
+    armTimer = setTimeout(() => {
+      watchRef?.watch.arm(getLastPointer(), Date.now())
+      log('agent', 'mouse watch armed at', getLastPointer())
+    }, ARM_DELAY_MS)
+  }
+  const job: JobRunner = new JobRunner(
+    task,
+    {
+      maxSteps: settings.agentMaxSteps,
+      maxTokens: settings.agentMaxTokens,
+      maxCostUsd: settings.agentMaxCostUsd
+    },
+    {
+      input,
+      now: Date.now,
+      sleep,
+      gate: new ApprovalGate((a, signal) => askUser(a, signal)),
+      capture: async (signal) => {
+        line = 'Looking at the screen…'
+        card(line)
+        // The card and the red frame must not show in the screenshot.
+        closePanel()
+        sendControl({ on: false, hint: '' })
+        await sleep(CARD_GONE_MS, signal)
+        try {
+          return await captureForModel(join(app.getPath('userData'), 'captures'), getLastPointer())
+        } catch (e) {
+          throw new AppError('capture', (e as Error).message, 'capture')
+        } finally {
+          if (!signal.aborted) {
+            sendControl({ on: true, hint })
+            card('Thinking…')
+          }
+        }
+      },
+      ask: (messages, signal) =>
+        client.chat(getSettings().chatModel, messages, { signal, maxTokens: 600 }),
+      resolve: (a, screens) => {
+        const origins = new Map(
+          screen.getAllDisplays().map((d) => [d.id, { x: d.bounds.x, y: d.bounds.y }] as const)
+        )
+        return resolveAction(a, screens, origins)
+      },
+      ready: () => armLater(),
+      beforeApproval: (a) => {
+        watchRef?.watch.pause()
+        if (a.displayId !== undefined && a.local) {
+          const ring: AnnotationItem = {
+            id: DRAW_ID,
+            displayId: a.displayId,
+            shape: { kind: 'ring', x: a.local.x, y: a.local.y },
+            label: describeAction(a),
+            holdMs: null
+          }
+          sendAnnotations([ring])
+        }
+      },
+      afterApproval: (allowed) => {
+        sendAnnotations(null)
+        pendingDecision = null
+        // The pointer may be on a button of the prompt now. Watch from where it rests.
+        armLater()
+        card(allowed ? 'Working…' : 'Waiting for the next step…')
+      },
+      expectPointer: (p) => watchRef?.watch.expect(p, Date.now()),
+      onChange: (rec) => {
+        current = rec
+        if (rec.endedAt === undefined) pushState()
+      }
+    }
+  )
+  runner = job
+  current = job.record
+  history.put(current)
+  onActivity('Agent: working…')
+  hideJobsWindow()
+
+  // Esc and the mouse watch start before the first action. A new Wayland session may ask once.
+  try {
+    takeBack = await startTakeBack(isWayland, (why) => stopJob(why))
+    watchRef = takeBack
+  } catch (e) {
+    return finishEarly(`The take-back watch could not start: ${(e as Error).message}`)
+  }
+  hint = takeBack.channels.includes('Esc')
+    ? 'Press Esc or move the mouse to stop.'
+    : 'Move the mouse or press Stop to stop.'
+  sendControl({ on: true, hint })
+  card('Waiting for permission…')
+  pushState()
+  void job
+    .run()
+    .then(finish, (e: Error) =>
+      finish({ ...job.record, status: 'failed', reason: e.message, endedAt: Date.now() })
+    )
+  return null
+}
+
+function finishEarly(message: string): string {
+  clearTimeout(armTimer)
+  runner = null
+  current = null
+  void takeBack?.end()
+  takeBack = null
+  sendControl({ on: false, hint: '' })
+  closePanel()
+  onActivity('Ready')
+  pushState()
+  return message
+}
+
+/** Ask the user. Resolves to the choice. The gate also races it against a stop. */
+function askUser(a: ResolvedAction, signal: AbortSignal): Promise<Decision> {
+  return new Promise<Decision>((resolve) => {
+    const timer = setTimeout(() => done('deny'), APPROVAL_TIMEOUT_MS)
+    const done = (d: AgentCardAction): void => {
+      clearTimeout(timer)
+      signal.removeEventListener('abort', onAbort)
+      pendingDecision = null
+      resolve(d === 'stop' ? 'deny' : d)
+    }
+    const onAbort = (): void => done('deny')
+    signal.addEventListener('abort', onAbort, { once: true })
+    pendingDecision = done
+    card('Waiting for your answer', a)
+  })
+}
+
+function finish(rec: JobRecord): void {
+  clearTimeout(armTimer)
+  current = null
+  runner = null
+  history.put(rec)
+  void takeBack?.end()
+  takeBack = null
+  pendingDecision = null
+  sendControl({ on: false, hint: '' })
+  sendAnnotations(null)
+  closePanel()
+  onActivity('Ready')
+  log('agent', 'job ended', rec.status, `${rec.steps.length} steps`, `${rec.tokens} tokens`)
+  sendBubble({
+    text: `${LABEL[rec.status]}: ${rec.reason ?? ''}`.trim(),
+    kind: rec.status === 'done' ? 'info' : 'error',
+    ttlMs: 7000
+  })
+  pushState()
+}
+
+const LABEL: Record<JobRecord['status'], string> = {
+  starting: 'Starting',
+  running: 'Running',
+  done: 'Job done',
+  failed: 'Job failed',
+  stopped: 'Job stopped',
+  limit: 'Job stopped at a limit'
+}

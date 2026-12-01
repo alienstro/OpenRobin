@@ -288,3 +288,50 @@ Not verified (❓), or limits (⚠️):
 - ⚠️ **Cost.** About one screenshot per 1.5 s while a shape is pinned or a step shows. A walkthrough
   asks the model once for each step (one image each). Notes for the memory cost one short text
   request after a quiet conversation.
+
+## Phase 5a: agent input and take back
+
+Live checks ran in the private test desktop (`scripts/nested-kwin.sh`: nested KWin 6.8, native
+Wayland, 1280x800, scale 1, mock model). The test desktop ran with its own `XDG_CONFIG_HOME` and
+`XDG_DATA_HOME`, because the portal writes shortcuts to `kglobalshortcutsrc`. A tool that sends
+input to the nested KWin (`org_kde_kwin_fake_input`, with `KWIN_WAYLAND_NO_PERMISSION_CHECKS=1`)
+played the user: it clicked the buttons of the consent dialog and of the approval prompt, and moved
+the mouse. A target window logged every event that it received.
+
+- ✅ **RemoteDesktop portal.** Version 2. The consent dialog shows, and the job waits for it. After
+  "Allow" the portal gives one stream with its position and size. Absolute pointer motion uses the
+  stream node and **global logical** pixels (minus the stream position).
+- ✅ **A whole job on a real target.** Click on a field, type "Robin" (capital letter included, so
+  the shift state works), click a button (the page got `button clicked`), scroll (`wheel`). Each
+  action needed its prompt. "Allow for this job" on the click covered the second click. The job
+  ended `done`, with 7 700 tokens and $0.02 counted from the mock usage.
+- ✅ **Approval is real.** Three "Deny" clicks on the card: the target page got no click and no key,
+  and the job ended after the third answer. A real click on the card works although the card
+  window is `focusable: false`.
+- ✅ **Take back.** A mouse move while the model thinks: the job stopped at once with "You moved the
+  mouse." The Esc key (GlobalShortcuts session bound while the job runs): "You pressed Esc." A
+  second job bound Esc again after the first job closed its session.
+- ✅ **Own clicks do not stop the job.** The click on "Allow" in the consent dialog and the clicks on
+  the prompt did not count as a take back. This was a bug in the first version: the mouse watch
+  now starts after the input session is open.
+- ✅ **One app id per connection.** `registerAppId` runs once per D-Bus connection. A second call
+  failed with "Connection already associated with an application ID" (found by the live test).
+- ⚠️ **First use asks twice.** The desktop asks to confirm the Escape shortcut, and asks for remote
+  control. A "do it without asking next time" box in the second dialog skips it later. KDE then
+  opens its wallet wizard in a new profile, to keep the token.
+- ✅ **Esc after a job.** A script bound Esc in a GlobalShortcuts session and closed it. Then it sent
+  the keysyms `a`, Escape and `b` through a RemoteDesktop session to a window. All three reached the
+  window, so the closed session no longer holds Esc. (The agent itself cannot press Escape: the
+  parser refuses that key, because it would stop its own job.)
+- ✅ **Own clicks, again.** The pointer feed of the KWin script can be late by more than half a second
+  (it showed the click on the consent dialog after the watch had started, and the job stopped by
+  "mouse"). The watch now waits until the feed is quiet for 0.8 s and adopts late positions before
+  it judges. It was checked live with a click on "Allow" just before the job.
+- ❓ **Several monitors** (the stream list and the offset are unit-tested, not run live), **GNOME**
+  (the RemoteDesktop portal exists there, nothing ran), **X11** and **macOS** (`libnut`).
+  Nothing ran on X11 or on a Mac. CI builds the macOS app with the module.
+- ✅ **A real model** (`anthropic/claude-sonnet-5.5`, key from `.env`, one short job). The reply was
+  valid JSON. It aimed at the Name field and said that a KDE Wallet dialog covered the app. After a
+  Deny it gave up with a clear reason. OpenRouter reported 5 030 tokens for two calls. The cost was
+  `0` (a key of the user that is billed elsewhere reports 0), so the token cap is the cap that
+  always works. How well it aims on real tasks is not measured: this was one job.

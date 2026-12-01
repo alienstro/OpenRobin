@@ -1,4 +1,4 @@
-import type { OnboardingApi, OverlayApi, PanelApi, SettingsApi } from '../shared/ipc'
+import type { JobsApi, OnboardingApi, OverlayApi, PanelApi, SettingsApi } from '../shared/ipc'
 
 declare global {
   interface Window {
@@ -6,5 +6,6 @@ declare global {
     openrobinSettings: SettingsApi
     openrobinPanel: PanelApi
     openrobinOnboarding: OnboardingApi
+    openrobinJobs: JobsApi
   }
 }
