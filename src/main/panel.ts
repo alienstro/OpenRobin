@@ -201,3 +201,6 @@ export function showAgentCard(agent: AgentCard): void {
 
 /** True while the agent card or the approval prompt is on the screen. */
 export const agentCardShown = (): boolean => mode === 'agent'
+
+/** True while the panel holds something that the user works with: a question box or a card. */
+export const panelInUse = (): boolean => mode === 'ask' || mode === 'walk' || mode === 'agent'

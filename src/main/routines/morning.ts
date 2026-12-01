@@ -62,8 +62,12 @@ export async function suggestNow(signal?: AbortSignal): Promise<string[]> {
 }
 
 /** Show the suggestions as pills. A click on a pill asks that text, like a typed question. */
-export async function showMorning(signal?: AbortSignal): Promise<number> {
+export async function showMorning(
+  signal?: AbortSignal,
+  /** True when something else owns the screen now. The model call is slow, so ask again after it. */
+  busy: () => boolean = () => false
+): Promise<number> {
   const list = await suggestNow(signal)
-  if (list.length > 0) showPills(list)
+  if (list.length > 0 && !busy()) showPills(list)
   return list.length
 }

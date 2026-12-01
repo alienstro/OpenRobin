@@ -2,7 +2,7 @@
 import type { RoutineDraft } from '../../shared/ipc'
 import { MAX_ROUTINES, normalizeRoutine, type Routine } from '../../shared/routines'
 import { showMorning } from './morning'
-import { runRoutine } from './scheduler'
+import { runRoutine, screenBusy } from './scheduler'
 import { getRoutines, saveRoutines } from './store'
 
 export const listRoutines = (): Routine[] => getRoutines()
@@ -43,4 +43,4 @@ export async function runNow(id: unknown): Promise<string | null> {
   return r ? runRoutine(r) : 'That routine does not exist.'
 }
 
-export const morningNow = (): Promise<number> => showMorning()
+export const morningNow = (): Promise<number> => showMorning(undefined, screenBusy)

@@ -59,6 +59,8 @@ export class McpSession implements ToolBackend {
   private tools: McpToolInfo[] = []
   /** One text for each server that did not connect. For the log of the job. */
   readonly problems: string[] = []
+  /** After `close`, a late connection must close at once: it would leave a process alive. */
+  private closed = false
 
   list(): McpToolInfo[] {
     return this.tools
@@ -82,6 +84,7 @@ export class McpSession implements ToolBackend {
       const transport: Transport = await makeTransport(s)
       await withTimeout(client.connect(transport), CONNECT_TIMEOUT_MS, 'The connection')
       const { tools } = await withTimeout(client.listTools(), CONNECT_TIMEOUT_MS, 'The tool list')
+      if (this.closed) throw new Error('The job ended before the app connected.')
       this.clients.set(s.id, client)
       this.tools.push(...toToolInfos(s.id, tools))
     } catch (e) {
@@ -108,6 +111,7 @@ export class McpSession implements ToolBackend {
   }
 
   async close(): Promise<void> {
+    this.closed = true
     await Promise.all([...this.clients.values()].map((c) => c.close().catch(() => undefined)))
     this.clients.clear()
     this.tools = []

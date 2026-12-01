@@ -22,8 +22,10 @@ it to your model. Keep prompts short and add only routines that you want.
 
 **Rules of the scheduler** (`src/main/routines/scheduler.ts`):
 
-- It checks once a minute. It does nothing when there is no OpenRobin key, a job runs, or the agent
-  card or a walkthrough shows. The run waits for the next check.
+- It checks once a minute. It does nothing when there is no OpenRobin key, the welcome tour is not
+  done, a job runs, or the question box, the agent card or a walkthrough shows. The run waits for the
+  next check. The model call of the morning ideas is slow, so the app checks again before it shows the
+  pills, and drops them when something else owns the screen. Two runs never overlap.
 - One thing runs at a time. The morning suggestions come first.
 - A daily run that the app missed starts late only within 3 hours of its time. After that it waits
   for the next day.
