@@ -244,6 +244,24 @@ describe('PointerWatch', () => {
     expect(w.sample({ x: 50, y: 52 }, 1000)).toBe(false)
     expect(w.sample({ x: 300, y: 50 }, 1001)).toBe(true)
   })
+  it('adopts one stale-feed jump after a dialog, and only before the first agent move', () => {
+    const w = new PointerWatch()
+    w.arm({ x: 850, y: 114 }, 0, true)
+    expect(w.sample({ x: 850, y: 114 }, 900)).toBe(false) // quiet
+    expect(w.sample({ x: 751, y: 659 }, 1000)).toBe(false) // the late click: the new baseline
+    expect(w.sample({ x: 300, y: 300 }, 1030)).toBe(true) // a second move stops the job
+  })
+  it('stops at the first jump when the watch is strict or the agent has moved', () => {
+    const s = new PointerWatch()
+    s.arm({ x: 850, y: 114 }, 0)
+    expect(s.sample({ x: 850, y: 114 }, 900)).toBe(false)
+    expect(s.sample({ x: 751, y: 659 }, 1000)).toBe(true)
+    const l = new PointerWatch()
+    l.arm({ x: 10, y: 10 }, 0, true)
+    l.expect({ x: 500, y: 500 }, 100)
+    expect(l.sample({ x: 500, y: 500 }, 1000)).toBe(false)
+    expect(l.sample({ x: 20, y: 300 }, 5000)).toBe(true)
+  })
   it('ignores a missing sample', () => {
     const w = new PointerWatch()
     w.arm({ x: 1, y: 1 }, 0)
