@@ -5,7 +5,7 @@
  */
 import { dayKey, pickDue, type Routine } from '../../shared/routines'
 import { isJobRunning, startJob } from '../agent'
-import { agentCardShown, walkCardShown } from '../panel'
+import { panelInUse } from '../panel'
 import { getApiKey } from '../keystore'
 import { log } from '../log'
 import { getSettings } from '../settings-store'
@@ -29,10 +29,25 @@ export function startScheduler(): void {
 export const stopScheduler = (): void => clearInterval(timer)
 
 /** The user may be busy with a job, an answer or the approval prompt: then the run waits. */
-const blocked = (): boolean => !getApiKey() || isJobRunning() || agentCardShown() || walkCardShown()
+/** A job or the panel (a question box, a walkthrough or an agent card) owns the screen. */
+export const screenBusy = (): boolean => isJobRunning() || panelInUse()
+const blocked = (): boolean => !getApiKey() || screenBusy()
+
+/** A slow model call must not let the next check start a second run. */
+let ticking = false
 
 export async function tick(now: Date): Promise<void> {
-  if (blocked()) return
+  // The welcome tour comes first: no screenshot goes to a model before the user chose to start.
+  if (ticking || blocked() || !getSettings().onboardingDone) return
+  ticking = true
+  try {
+    await runDue(now)
+  } finally {
+    ticking = false
+  }
+}
+
+async function runDue(now: Date): Promise<void> {
   const s = getSettings()
   const due = pickDue({
     now,
@@ -45,7 +60,7 @@ export async function tick(now: Date): Promise<void> {
   if (due.kind === 'morning') {
     await markRun(MORNING_ID, dayKey(now))
     log('routines', 'morning suggestions start')
-    await showMorning()
+    await showMorning(undefined, screenBusy)
     return
   }
   startupDone.add(due.routine.id)
