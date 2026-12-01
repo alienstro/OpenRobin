@@ -23,7 +23,8 @@ const PILL_HEIGHT = 40
 const PILLS_PAD = 12
 const WALK_HEIGHT = 168
 const AGENT_HEIGHT = 150
-const APPROVE_HEIGHT = 214
+// The Stop button stays under the approval buttons.
+const APPROVE_HEIGHT = 254
 /** The step card sits in the bottom-right corner, above a task bar. */
 const WALK_MARGIN = { right: 24, bottom: 88 }
 /** A panel that nobody uses goes away after this time. */

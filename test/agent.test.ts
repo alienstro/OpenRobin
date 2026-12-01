@@ -410,6 +410,13 @@ describe('job loop', () => {
     expect(r.calls.at(-1)).toBe('close')
   })
 
+  it('ends as stopped, not failed, when the user denies and the model gives up (issue 16)', async () => {
+    const r = rig([click, reply({ type: 'fail', reason: 'The user said no' })], ['deny'])
+    const rec = await run(r).run()
+    expect(rec.status).toBe('stopped')
+    expect(rec.reason).toMatch(/^You denied /)
+  })
+
   it('never acts without approval (deny)', async () => {
     const r = rig([click, done], ['deny'])
     const rec = await run(r).run()

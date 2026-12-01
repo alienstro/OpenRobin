@@ -306,6 +306,17 @@ h3 {
   border-radius: 10px;
   background: var(--bg);
 }
+/* The trust warning has its own row, so it wraps at the full width (issue 16). */
+#apps li {
+  flex-wrap: wrap;
+}
+#apps .what {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#apps .trust {
+  flex: 1 1 100%;
+}
 .history .when {
   flex: none;
   color: var(--muted);

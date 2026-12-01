@@ -49,3 +49,7 @@ export const failedEarly = (rec: JobRecord, reason: string, now: number): JobRec
 
 /** The step number that the job card shows. It uses the limit of the running job (issue 7, N5). */
 export const cardStep = (done: number, maxSteps: number): number => Math.min(done + 1, maxSteps)
+
+/** The name of a job for the user. A routine job says which routine started it (issue 16, N3). */
+export const jobTitle = (j: Pick<JobRecord, 'task' | 'routine'>): string =>
+  j.routine ? `Routine ${j.routine}: ${j.task}` : j.task

@@ -495,7 +495,7 @@ function appButton(label: string, aria: string, onClick: () => void): HTMLButton
 /** The "Trust read-only marks" box of one server. It is off until the user turns it on. */
 function trustToggle(id: string, name: string, on: boolean): HTMLElement {
   const wrap = document.createElement('label')
-  wrap.className = 'small'
+  wrap.className = 'small trust'
   const box = document.createElement('input')
   box.type = 'checkbox'
   box.checked = on
@@ -542,7 +542,7 @@ async function loadApps(): Promise<void> {
           void loadApps()
         })
       )
-      li.append(what, trustToggle(s.id, s.name, s.trustReadOnly), ...buttons)
+      li.append(what, ...buttons, trustToggle(s.id, s.name, s.trustReadOnly))
       return li
     })
   )

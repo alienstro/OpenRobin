@@ -9,7 +9,13 @@ import { AppError } from '../../shared/errors'
 import { describeAction, type ResolvedAction } from '../../shared/agent-action'
 import { ApprovalGate, canGrantForJob, type Decision } from '../../shared/agent-gate'
 import { resolveAction } from '../../shared/agent-resolve'
-import { cardStep, failedEarly, type JobRecord, type StopReason } from '../../shared/agent-job'
+import {
+  cardStep,
+  failedEarly,
+  jobTitle,
+  type JobRecord,
+  type StopReason
+} from '../../shared/agent-job'
 import type { AgentCardAction, AnnotationItem, JobsSnapshot } from '../../shared/ipc'
 import { captureForModel } from '../capture'
 import { getLastPointer } from '../cursor'
@@ -172,7 +178,7 @@ function card(text: string, approve?: ResolvedAction): void {
   if (!runner || !current) return
   const done = current.steps.length
   showAgentCard({
-    task: current.task,
+    task: jobTitle(current),
     step: cardStep(done, limits.maxSteps),
     maxSteps: limits.maxSteps,
     line: text,
@@ -363,7 +369,8 @@ function finish(rec: JobRecord): void {
   log('agent', 'job ended', rec.status, `${rec.steps.length} steps`, `${rec.tokens} tokens`)
   sendBubble({
     text: `${LABEL[rec.status]}: ${rec.reason ?? ''}`.trim(),
-    kind: rec.status === 'done' ? 'info' : 'error',
+    // Only a failure is red. A stop, a limit or a denial is the user's choice.
+    kind: rec.status === 'failed' ? 'error' : 'info',
     ttlMs: 7000
   })
   pushState()

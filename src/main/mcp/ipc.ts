@@ -104,7 +104,7 @@ export async function testServer(id: unknown): Promise<KeyTestResult> {
       ok: true,
       message: s.trustReadOnly
         ? `Connected. ${tools.length} tools, ${ro} read-only. Those ${ro} run without a question.`
-        : `Connected. ${tools.length} tools. Each call asks you first.`
+        : `Connected. ${tools.length} tools, ${ro} read-only. Each call asks you first.`
     }
   } finally {
     await session.close()
