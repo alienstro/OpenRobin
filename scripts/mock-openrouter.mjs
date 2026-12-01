@@ -12,11 +12,12 @@
 // MOCK_AGENT_SCRIPT=<file>   JSON list of actions for agent jobs, one for each step. A click has
 //                            "fx" and "fy" (a fraction of the screenshot) in place of x and y.
 // MOCK_AGENT_DELAY_MS=5000   wait before each agent reply (to test a stop while the model thinks)
+// MOCK_SAVE_TEXT=<file>      append the text of every agent request (to check what the model never sees)
 // MOCK_SAVE_DIR=/some/dir    save every screenshot the app sends (to check what the model sees)
 import { createServer } from 'node:http'
 import { setTimeout } from 'node:timers'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -131,6 +132,8 @@ createServer(async (req, res) => {
         delete act.fx
         delete act.fy
       }
+      // MOCK_SAVE_TEXT=<file>: keep the text that the model got, to check what it never sees.
+      if (process.env.MOCK_SAVE_TEXT) appendFileSync(process.env.MOCK_SAVE_TEXT, `${all}\n=====\n`)
       console.log('  agent step', n, act.type)
       const answer = {
         choices: [{ message: { content: JSON.stringify({ thought: `Step ${n}.`, action: act }) } }],

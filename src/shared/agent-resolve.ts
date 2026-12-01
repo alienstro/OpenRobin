@@ -16,7 +16,7 @@ export function resolveAction(
   screens: ScreenInfo[],
   origins: ReadonlyMap<number, Point>
 ): ResolvedAction | null {
-  if (a.kind === 'type' || a.kind === 'key' || a.kind === 'tool') return a
+  if (!('x' in a)) return a
   const screen = screens.find((s) => s.index === a.screen)
   const origin = screen && origins.get(screen.displayId)
   if (!screen || !origin) return null

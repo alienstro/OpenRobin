@@ -12,6 +12,33 @@ export default tseslint.config(
     }
   },
   {
+    files: ['extension/**/*.js'],
+    languageOptions: {
+      globals: {
+        chrome: 'readonly',
+        browser: 'readonly',
+        globalThis: 'readonly',
+        document: 'readonly',
+        window: 'readonly',
+        location: 'readonly',
+        innerHeight: 'readonly',
+        getComputedStyle: 'readonly',
+        HTMLInputElement: 'readonly',
+        HTMLTextAreaElement: 'readonly',
+        Event: 'readonly',
+        URL: 'readonly',
+        setTimeout: 'readonly',
+        clearTimeout: 'readonly'
+      }
+    }
+  },
+  {
+    files: ['src/main/browser/host.mjs'],
+    languageOptions: {
+      globals: { process: 'readonly', Buffer: 'readonly', setTimeout: 'readonly' }
+    }
+  },
+  {
     files: ['scripts/**/*.cjs'],
     languageOptions: {
       sourceType: 'commonjs',

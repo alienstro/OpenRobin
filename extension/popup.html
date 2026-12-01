@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>OpenRobin</title>
+    <style>
+      body {
+        font:
+          14px system-ui,
+          sans-serif;
+        width: 260px;
+        margin: 12px;
+        color: #1b1d22;
+      }
+      h1 {
+        font-size: 15px;
+        margin: 0 0 8px;
+      }
+      p {
+        margin: 6px 0;
+      }
+      input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 6px;
+        font-size: 16px;
+        letter-spacing: 3px;
+      }
+      button {
+        margin-top: 8px;
+        padding: 6px 10px;
+      }
+      #msg {
+        color: #555;
+        font-size: 12px;
+      }
+      #msg.bad {
+        color: #b3261e;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>OpenRobin</h1>
+    <p id="state">…</p>
+    <div id="allow" hidden>
+      <p>Step 1: let OpenRobin use pages. The browser asks once.</p>
+      <button id="allow-btn" type="button">Allow access to pages</button>
+    </div>
+    <div id="pair">
+      <p>In OpenRobin, open Settings › Browser and press <b>Pair</b>. Type the 6 digits here.</p>
+      <input
+        id="code"
+        inputmode="numeric"
+        maxlength="6"
+        autocomplete="off"
+        aria-label="Pairing code"
+      />
+      <button id="go" type="button">Pair</button>
+    </div>
+    <button id="unpair" type="button" hidden>Unpair this browser</button>
+    <p id="msg" role="status"></p>
+    <script src="popup.js"></script>
+  </body>
+</html>

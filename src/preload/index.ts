@@ -92,6 +92,12 @@ if (page.endsWith('panel.html')) {
     saveProfile: (t) => ipcRenderer.invoke(IPC.memorySaveProfile, t),
     deleteMemoryEntry: (id) => ipcRenderer.invoke(IPC.memoryDelete, id),
     clearMemory: () => ipcRenderer.invoke(IPC.memoryClear),
+    browser: {
+      get: () => ipcRenderer.invoke(IPC.browserGet),
+      pair: () => ipcRenderer.invoke(IPC.browserPair),
+      unpair: () => ipcRenderer.invoke(IPC.browserUnpair),
+      install: () => ipcRenderer.invoke(IPC.browserInstall)
+    },
     routines: {
       list: () => ipcRenderer.invoke(IPC.routinesList),
       save: (d) => ipcRenderer.invoke(IPC.routinesSave, d),

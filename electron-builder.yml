@@ -18,6 +18,10 @@ files:
   - '!node_modules/uiohook-napi/prebuilds/{linux-*,win32-*}/**'
   # The agent input module: the macOS binary only (universal: both Mac architectures).
   - '!node_modules/@nut-tree-fork/libnut-linux/**'
+# The browser extension is loaded unpacked by the user (docs/browser-extension.md): keep it as plain files.
+extraResources:
+  - from: extension
+    to: extension
 asarUnpack:
   - '**/*.node'
 # The native modules (uiohook-napi, libnut-darwin) ship prebuilt binaries for both Mac architectures.

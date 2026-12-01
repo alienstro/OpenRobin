@@ -379,6 +379,48 @@ $('memory-clear').addEventListener('click', async () => {
   say($('memory-status'), 'Memory is empty.', 'ok')
 })
 
+// ---- Browser ----
+async function loadBrowser(): Promise<number> {
+  const b = await api.browser.get()
+  $('browser-state').textContent = b.paired.length
+    ? `Paired: ${b.paired.map((p) => p.browser).join(', ')}. ${b.connected ? 'Connected now.' : 'Not connected now.'}`
+    : 'No browser is paired.'
+  return b.paired.length
+}
+
+$('browser-install').addEventListener('click', async () => {
+  const r = await api.browser.install()
+  if (r.error) return say($('browser-install-status'), r.error, 'bad')
+  say(
+    $('browser-install-status'),
+    r.browsers.length
+      ? `Ready for: ${r.browsers.join(', ')}. Now add the extension.`
+      : 'No supported browser found.',
+    r.browsers.length ? 'ok' : 'bad'
+  )
+})
+
+$('browser-pair').addEventListener('click', async () => {
+  const before = await loadBrowser()
+  const { code } = await api.browser.pair()
+  $('browser-code').textContent = `${code.slice(0, 3)} ${code.slice(3)}`
+  say($('browser-install-status'), 'Type this code in the extension popup within 2 minutes.', 'ok')
+  // Check a few times, so the state shows after the pairing.
+  for (let i = 0; i < 24; i++) {
+    await new Promise((r) => setTimeout(r, 5000))
+    // A new paired browser ends the wait.
+    if ((await loadBrowser()) > before) break
+  }
+  $('browser-code').textContent = ''
+  say($('browser-install-status'), '', '')
+})
+
+$('browser-unpair').addEventListener('click', async () => {
+  await api.browser.unpair()
+  $('browser-code').textContent = ''
+  void loadBrowser()
+})
+
 // ---- Routines ----
 const routineList = $<HTMLUListElement>('routines')
 const routineKind = $<HTMLSelectElement>('routine-kind')
@@ -527,3 +569,4 @@ void init()
 void loadMemory()
 void loadApps()
 void loadRoutines()
+void loadBrowser()

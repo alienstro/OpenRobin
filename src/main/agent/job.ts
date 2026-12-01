@@ -25,6 +25,7 @@ import {
   type StepOutcome,
   type StopReason
 } from '../../shared/agent-job'
+import { describeSnapshot, type PageElement, type PageSnapshot } from '../../shared/browser'
 import { resultText, type McpToolInfo } from '../../shared/mcp'
 import type { InputBackend } from './input'
 import { buildAgentMessages } from './prompt'
@@ -64,6 +65,12 @@ function untilAborted<T>(p: Promise<T>, signal: AbortSignal): Promise<T> {
   })
 }
 
+type PageAction = Extract<
+  AgentAction,
+  { kind: 'page_read' | 'page_click' | 'page_type' | 'page_go' }
+>
+const isPage = (a: AgentAction): a is PageAction => a.kind.startsWith('page_')
+
 const STOP_TEXT: Record<StopReason, string> = {
   button: 'You pressed Stop.',
   esc: 'You pressed Esc.',
@@ -90,6 +97,18 @@ export interface ToolBackend {
   ): Promise<{ text: string; isError: boolean }>
 }
 
+/** The browser extension (docs/browser-extension.md). All text that it returns is untrusted data. */
+export interface BrowserBackend {
+  connected(): boolean
+  /** Read the page of the active tab. The backend keeps the snapshot for `element`. */
+  read(signal: AbortSignal): Promise<PageSnapshot>
+  /** The element of the last read, with the address of its page. Null: read the page again. */
+  element(ref: number): { element: PageElement; url: string } | null
+  click(ref: number, signal: AbortSignal): Promise<string>
+  type(ref: number, text: string, signal: AbortSignal): Promise<string>
+  go(url: string, signal: AbortSignal): Promise<string>
+}
+
 /** The job keeps this many tool results for the prompt. They are never saved. */
 const KEEP_RESULTS = 3
 
@@ -104,6 +123,7 @@ export interface JobDeps {
   gate: ApprovalGate
   input: InputBackend
   tools: ToolBackend
+  browser: BrowserBackend
   /**
    * The input session is open: the user has answered the dialogs of the system. The mouse watch
    * starts here, so a click on "Allow" is not taken for a take back.
@@ -207,6 +227,7 @@ export class JobRunner {
         step: n,
         maxSteps: this.limits.maxSteps,
         tools: this.deps.tools.list(),
+        browser: this.deps.browser.connected(),
         results: this.results
       })
       note = undefined
@@ -266,6 +287,20 @@ export class JobRunner {
       if (info.readOnly) return this.callTool(resolved, signal)
     }
 
+    if (isPage(resolved)) {
+      const page = this.checkPage(resolved)
+      if ('outcome' in page) return page
+      if (page.kind === 'page_read') return this.runPage(page, signal)
+      return this.askAndRun(page, signal)
+    }
+    return this.askAndRun(resolved, signal)
+  }
+
+  /** Ask the gate, then run the action. This is the only way to an action that changes something. */
+  private async askAndRun(
+    resolved: ResolvedAction,
+    signal: AbortSignal
+  ): Promise<{ outcome: StepOutcome; detail?: string }> {
     // A granted action shows no prompt, so the mouse watch stays on (review S1).
     const prompt = !this.deps.gate.covers(resolved)
     if (prompt) this.deps.beforeApproval(resolved)
@@ -279,6 +314,7 @@ export class JobRunner {
     if (!allowed) return { outcome: 'denied', detail: 'The user denied it' }
 
     if (resolved.kind === 'tool') return this.callTool(resolved, signal)
+    if (isPage(resolved)) return this.runPage(resolved, signal)
     try {
       await this.perform(resolved, signal)
       return { outcome: 'ok' }
@@ -294,11 +330,7 @@ export class JobRunner {
     a: ResolvedAction & { kind: 'tool' },
     signal: AbortSignal
   ): Promise<{ outcome: StepOutcome; detail?: string }> {
-    const keep = (text: string): void => {
-      this.results = [...this.results, { n: this.step, text: resultText(text) }].slice(
-        -KEEP_RESULTS
-      )
-    }
+    const keep = (text: string): void => this.remember(text)
     try {
       const r = await this.deps.tools.call(a.server, a.tool, a.args, signal)
       keep(r.text)
@@ -309,6 +341,68 @@ export class JobRunner {
       if (signal.aborted) return { outcome: 'stopped' }
       keep(`Error: ${(e as Error).message}`)
       return { outcome: 'error', detail: 'The tool call failed.' }
+    }
+  }
+
+  /** Keep a text of an outside source for the next prompt. It is never saved in the history. */
+  private remember(text: string): void {
+    this.results = [...this.results, { n: this.step, text: resultText(text) }].slice(-KEEP_RESULTS)
+  }
+
+  /**
+   * The checks of a page action before the prompt. Returns the action with the label and the page
+   * that the user will see, or the outcome of a failed check. The label comes from the extension.
+   */
+  private checkPage(a: PageAction): PageAction | { outcome: StepOutcome; detail: string } {
+    const err = (detail: string): { outcome: StepOutcome; detail: string } => ({
+      outcome: 'error',
+      detail
+    })
+    if (!this.deps.browser.connected()) return err('The browser extension is not connected.')
+    if (a.kind === 'page_read' || a.kind === 'page_go') return a
+    const found = this.deps.browser.element(a.ref)
+    if (!found) return err('That element is not in the last page read. Read the page again.')
+    if (a.kind === 'page_type') {
+      if (found.element.role !== 'field') return err('You can type only into a field.')
+      if (found.element.sensitive) {
+        return {
+          outcome: 'blocked',
+          detail: 'The field is a password or secret field. The agent never types there.'
+        }
+      }
+    }
+    return { ...a, label: found.element.label, pageUrl: found.url }
+  }
+
+  /** Run a page action after the approval of the gate (a read needs none). */
+  private async runPage(
+    a: PageAction,
+    signal: AbortSignal
+  ): Promise<{ outcome: StepOutcome; detail?: string }> {
+    const b = this.deps.browser
+    try {
+      let text: string
+      switch (a.kind) {
+        case 'page_read':
+          text = describeSnapshot(await b.read(signal))
+          break
+        case 'page_click':
+          text = await b.click(a.ref, signal)
+          break
+        case 'page_type':
+          text = await b.type(a.ref, a.text, signal)
+          break
+        case 'page_go':
+          text = await b.go(a.url, signal)
+          break
+      }
+      // The page and the extension are outside sources: the text goes to the model as data.
+      this.remember(text)
+      return { outcome: 'ok', detail: a.kind === 'page_read' ? 'The page was read.' : undefined }
+    } catch (e) {
+      if (signal.aborted) return { outcome: 'stopped' }
+      this.remember(`Error: ${(e as Error).message}`)
+      return { outcome: 'error', detail: 'The browser action failed.' }
     }
   }
 
@@ -335,7 +429,11 @@ export class JobRunner {
       case 'key':
         return input.pressKey(a.combo)
       case 'tool':
-        throw new Error('A tool call does not go through the input backend.')
+      case 'page_read':
+      case 'page_click':
+      case 'page_type':
+      case 'page_go':
+        throw new Error('This action does not go through the input backend.')
     }
   }
 
