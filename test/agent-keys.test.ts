@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { charKeysym, comboKeysyms, toStreamPoint } from '../src/shared/agent-keys'
 import { DEFAULT_SETTINGS, normalizeSettings } from '../src/shared/settings'
+import { cardStep, failedEarly, type JobRecord } from '../src/shared/agent-job'
 import { normalizeJobs } from '../src/main/agent/history'
 import { parseTaskCommand } from '../src/shared/agent-command'
 
@@ -95,6 +96,27 @@ describe('job history file', () => {
   })
   it('returns nothing for a wrong file', () => {
     expect(normalizeJobs({})).toEqual([])
+  })
+})
+
+describe('job record helpers (issue 7)', () => {
+  const rec: JobRecord = {
+    id: 'a',
+    task: 't',
+    startedAt: 1,
+    status: 'starting',
+    steps: [],
+    tokens: 0,
+    costUsd: null
+  }
+  it('failedEarly ends the record with the reason', () => {
+    const r = failedEarly(rec, 'no watch', 9)
+    expect(r).toMatchObject({ status: 'failed', reason: 'no watch', endedAt: 9, id: 'a' })
+  })
+  it('cardStep uses the limit that it gets, and never passes it', () => {
+    expect(cardStep(0, 20)).toBe(1)
+    expect(cardStep(5, 20)).toBe(6)
+    expect(cardStep(20, 20)).toBe(20)
   })
 })
 

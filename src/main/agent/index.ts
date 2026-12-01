@@ -9,7 +9,7 @@ import { AppError } from '../../shared/errors'
 import { describeAction, type ResolvedAction } from '../../shared/agent-action'
 import { ApprovalGate, canGrantForJob, type Decision } from '../../shared/agent-gate'
 import { resolveAction } from '../../shared/agent-resolve'
-import type { JobRecord, StopReason } from '../../shared/agent-job'
+import { cardStep, failedEarly, type JobRecord, type StopReason } from '../../shared/agent-job'
 import type { AgentCardAction, AnnotationItem, JobsSnapshot } from '../../shared/ipc'
 import { captureForModel } from '../capture'
 import { getLastPointer } from '../cursor'
@@ -53,6 +53,11 @@ let runner: JobRunner | null = null
 let takeBack: TakeBack | null = null
 let mcp: McpSession | null = null
 let current: JobRecord | null = null
+/** The limits of the running job. The card must not read the live settings. */
+let limits = { maxSteps: 0 }
+/** Resolves when the running job has ended and its record is saved. */
+let ended: Promise<void> = Promise.resolve()
+let takeBackEnded: Promise<void> = Promise.resolve()
 /** The state line of the card. */
 let line = ''
 let hint = ''
@@ -108,7 +113,11 @@ export async function shutdownAgent(): Promise<void> {
   stopJob('quit')
   const m = mcp
   mcp = null
-  if (m) await within(m.close(), QUIT_CLOSE_MS)
+  // The job must end, and its record must show "stopped", before the app closes (issue 7, N6).
+  await within(
+    ended.then(() => Promise.all([takeBackEnded, m?.close()])).then(() => history.flush()),
+    QUIT_CLOSE_MS
+  )
 }
 
 export { openJobsWindow }
@@ -164,8 +173,8 @@ function card(text: string, approve?: ResolvedAction): void {
   const done = current.steps.length
   showAgentCard({
     task: current.task,
-    step: Math.min(done + 1, getSettings().agentMaxSteps),
-    maxSteps: getSettings().agentMaxSteps,
+    step: cardStep(done, limits.maxSteps),
+    maxSteps: limits.maxSteps,
     line: text,
     hint,
     ...(approve
@@ -203,6 +212,7 @@ export async function startJob(task: string, routine?: string): Promise<string |
       log('agent', 'mouse watch armed at', getLastPointer())
     }, ARM_DELAY_MS)
   }
+  limits = { maxSteps: settings.agentMaxSteps }
   const job: JobRunner = new JobRunner(
     task,
     routine,
@@ -296,11 +306,9 @@ export async function startJob(task: string, routine?: string): Promise<string |
   sendControl({ on: true, hint })
   card('Waiting for permission…')
   pushState()
-  void job
+  ended = job
     .run()
-    .then(finish, (e: Error) =>
-      finish({ ...job.record, status: 'failed', reason: e.message, endedAt: Date.now() })
-    )
+    .then(finish, (e: Error) => finish(failedEarly(job.record, e.message, Date.now())))
   return null
 }
 
@@ -308,9 +316,11 @@ function finishEarly(message: string): string {
   void mcp?.close()
   mcp = null
   clearTimeout(armTimer)
+  // The start record must not stay as "starting" in the history.
+  if (current) history.put(failedEarly(current, message, Date.now()))
   runner = null
   current = null
-  void takeBack?.end()
+  takeBackEnded = takeBack?.end() ?? Promise.resolve()
   takeBack = null
   sendControl({ on: false, hint: '' })
   closePanel()
@@ -343,7 +353,7 @@ function finish(rec: JobRecord): void {
   current = null
   runner = null
   history.put(rec)
-  void takeBack?.end()
+  takeBackEnded = takeBack?.end() ?? Promise.resolve()
   takeBack = null
   pendingDecision = null
   sendControl({ on: false, hint: '' })
