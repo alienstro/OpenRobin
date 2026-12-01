@@ -13,6 +13,7 @@ import {
   cardStep,
   failedEarly,
   jobTitle,
+  stoppedByQuit,
   type JobRecord,
   type StopReason
 } from '../../shared/agent-job'
@@ -47,8 +48,6 @@ const CARD_GONE_MS = 160
 const DRAW_ID = 2_000_000
 /** The pointer feed is late. After a click of the user, wait before the mouse watch starts. */
 const ARM_DELAY_MS = 500
-/** A start that takes longer than this has shown a permission dialog (issue 11). */
-const DIALOG_MS = 1500
 /** A tool call can hold long arguments, so the reply may need more than a screen action. */
 const REPLY_MAX_TOKENS = 900
 
@@ -124,6 +123,11 @@ export async function shutdownAgent(): Promise<void> {
     ended.then(() => Promise.all([takeBackEnded, m?.close()])).then(() => history.flush()),
     QUIT_CLOSE_MS
   )
+  // The job may still wait for a permission dialog, so it has not saved its own end. Save it here.
+  if (current) {
+    history.put(stoppedByQuit(current, Date.now()))
+    await history.flush()
+  }
 }
 
 export { openJobsWindow }
@@ -207,14 +211,11 @@ export async function startJob(task: string, routine?: string): Promise<string |
   const input = makeInput()
   const session = new McpSession(getServers())
   let watchRef: TakeBack | null = null
-  const askedAt = Date.now()
-  let lenient = false
   const armLater = (): void => {
     watchRef?.watch.pause()
     clearTimeout(armTimer)
     armTimer = setTimeout(() => {
-      watchRef?.watch.arm(getLastPointer(), Date.now(), lenient)
-      lenient = false
+      watchRef?.watch.arm(getLastPointer(), Date.now())
       log('agent', 'mouse watch armed at', getLastPointer())
     }, ARM_DELAY_MS)
   }
@@ -260,11 +261,7 @@ export async function startJob(task: string, routine?: string): Promise<string |
         )
         return resolveAction(a, screens, origins)
       },
-      ready: () => {
-        // A slow start means that a system dialog showed. Its click can leave the feed stale.
-        lenient = Date.now() - askedAt > DIALOG_MS
-        armLater()
-      },
+      ready: () => armLater(),
       beforeApproval: (a) => {
         watchRef?.watch.pause()
         if (a.displayId !== undefined && a.local) {

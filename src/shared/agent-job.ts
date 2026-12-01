@@ -53,3 +53,11 @@ export const cardStep = (done: number, maxSteps: number): number => Math.min(don
 /** The name of a job for the user. A routine job says which routine started it (issue 16, N3). */
 export const jobTitle = (j: Pick<JobRecord, 'task' | 'routine'>): string =>
   j.routine ? `Routine ${j.routine}: ${j.task}` : j.task
+
+/** The record of a job that the app quit stopped, before the job could save its own end. */
+export const stoppedByQuit = (rec: JobRecord, now: number): JobRecord => ({
+  ...rec,
+  status: 'stopped',
+  reason: 'OpenRobin quit.',
+  endedAt: now
+})

@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { charKeysym, comboKeysyms, toStreamPoint } from '../src/shared/agent-keys'
 import { DEFAULT_SETTINGS, normalizeSettings } from '../src/shared/settings'
-import { cardStep, failedEarly, jobTitle, type JobRecord } from '../src/shared/agent-job'
+import {
+  cardStep,
+  failedEarly,
+  jobTitle,
+  stoppedByQuit,
+  type JobRecord
+} from '../src/shared/agent-job'
 import { normalizeJobs } from '../src/main/agent/history'
 import { parseTaskCommand } from '../src/shared/agent-command'
 
@@ -112,6 +118,9 @@ describe('job record helpers (issue 7)', () => {
   it('failedEarly ends the record with the reason', () => {
     const r = failedEarly(rec, 'no watch', 9)
     expect(r).toMatchObject({ status: 'failed', reason: 'no watch', endedAt: 9, id: 'a' })
+  })
+  it('stoppedByQuit ends the record as stopped', () => {
+    expect(stoppedByQuit(rec, 7)).toMatchObject({ status: 'stopped', endedAt: 7, id: 'a' })
   })
   it('jobTitle names the routine, and only for a routine job', () => {
     expect(jobTitle({ task: 'tidy', routine: 'QA daily' })).toBe('Routine QA daily: tidy')
