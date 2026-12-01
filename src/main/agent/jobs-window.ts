@@ -2,6 +2,7 @@
 import { BrowserWindow, ipcMain } from 'electron'
 import { join } from 'node:path'
 import { IPC, type JobsSnapshot } from '../../shared/ipc'
+import { t } from '../../shared/i18n'
 
 let win: BrowserWindow | null = null
 
@@ -23,7 +24,7 @@ export function registerJobsIpc(h: JobsHandlers): void {
     if (!trusted(e)) throw new Error('forbidden')
     return typeof task === 'string' && task.trim()
       ? h.start(task.trim().slice(0, 500))
-      : 'Write a task first.'
+      : t('agent.writeTask')
   })
   ipcMain.on(IPC.jobsStop, (e) => trusted(e) && h.stop())
   ipcMain.handle(IPC.jobsClear, (e) => {
@@ -43,7 +44,7 @@ export function openJobsWindow(): void {
     height: 780,
     minWidth: 480,
     minHeight: 480,
-    title: 'OpenRobin jobs',
+    title: t('window.jobs'),
     backgroundColor: '#101217',
     autoHideMenuBar: true,
     show: false,

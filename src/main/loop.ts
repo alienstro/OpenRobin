@@ -30,6 +30,8 @@ import { getSettings } from './settings-store'
 import { SpeechSession } from './speech'
 import { MemoryStore } from './memory-store'
 import { track, trackedIds, untrack } from './tracker'
+import { getLocale, t, type MessageKey } from '../shared/i18n'
+import { voiceLanguage, type VoiceLanguage } from '../shared/voice-language'
 import {
   advance,
   endWalk,
@@ -148,15 +150,19 @@ export async function summarizeConversation(): Promise<void> {
   }
 }
 
-const ACTIVITY: Record<BuddyState, string> = {
-  idle: 'Ready',
-  listening: 'Listening…',
-  thinking: 'Thinking…',
-  speaking: 'Speaking…'
-}
+/** The language setting applied to the voice path: the answer language, the STT hint, the voice. */
+const voice = (): VoiceLanguage =>
+  voiceLanguage(getSettings().language, getLocale(), getSettings().ttsVoice)
+
+const ACTIVITY = {
+  idle: 'activity.idle',
+  listening: 'activity.listening',
+  thinking: 'activity.thinking',
+  speaking: 'activity.speaking'
+} as const satisfies Record<BuddyState, MessageKey>
 const state = (s: BuddyState): void => {
   sendBuddyState(s)
-  onActivity(ACTIVITY[s])
+  onActivity(t(ACTIVITY[s]))
 }
 
 /** Forget the conversation so far (tray "New conversation", or after IDLE_RESET_MS). */
@@ -264,16 +270,12 @@ export async function pttUp(): Promise<void> {
     }
     log('loop', 'recorded', `${rec.durationMs}ms peak ${rec.peak.toFixed(4)}`)
     if (rec.peak < SILENCE_PEAK) {
-      throw new AppError(
-        'mic',
-        "I couldn't hear anything. Is your microphone muted or the wrong one selected?",
-        'mic'
-      )
+      throw new AppError('mic', t('mic.silent'), 'mic')
     }
     state('thinking')
     const t0 = Date.now()
     const [transcript, shots] = await Promise.all([
-      client.transcribe(settings.sttModel, rec.wav, signal),
+      client.transcribe(settings.sttModel, rec.wav, signal, voice().sttLanguage),
       capture()
     ])
     if (signal.aborted) return
@@ -281,7 +283,7 @@ export async function pttUp(): Promise<void> {
     if (!transcript) {
       state('idle')
       sendBubble({
-        text: "I didn't catch that. Hold the key and try again.",
+        text: t('loop.noSpeech'),
         kind: 'info',
         ttlMs: 4000
       })
@@ -389,7 +391,8 @@ async function answer(
   const messages = buildMessages(transcript, shots.screens, history, {
     memory: block,
     memoryOn,
-    walk: walkContext()
+    walk: walkContext(),
+    language: voice().answerLanguage
   })
   const out = await runReply(messages, shots, ctl, 'answer', {
     onText: (parser) => {
@@ -448,7 +451,7 @@ async function runReply(
     send: sendClip,
     speak: async (text, sig) => {
       try {
-        return await client.speak(settings.ttsModel, settings.ttsVoice, text, sig)
+        return await client.speak(settings.ttsModel, voice().ttsVoice, text, sig)
       } catch (e) {
         if (sig.aborted) throw e
         throw new Error(userMessage(toAppError(e, 'tts')), { cause: e })

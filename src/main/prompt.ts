@@ -42,6 +42,8 @@ export interface PromptOptions {
   memoryOn?: boolean
   /** A walkthrough is running and the user asks something else. */
   walk?: WalkContext | null
+  /** The English name of the language of the answer. Not set for English. */
+  language?: string
 }
 
 /** The system prompt, with the memory block and the walkthrough context when they exist. */
@@ -51,6 +53,11 @@ export function buildSystemPrompt(o: PromptOptions = {}): string {
   if (o.walk) {
     parts.push(
       `A walkthrough is running: "${o.walk.title}", step ${o.walk.step} of ${o.walk.total} (${o.walk.goal}). The user asks something else now. Answer it in 1 or 2 sentences. Do not start a new walkthrough. The walkthrough goes on after your answer.`
+    )
+  }
+  if (o.language) {
+    parts.push(
+      `Answer in ${o.language}. Write each spoken sentence in ${o.language}, even when the screen shows another language. The tags keep the format above. If the user asks for another language, use that one.`
     )
   }
   return parts.join('\n\n')

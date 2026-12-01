@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>OpenRobin</title>
+    <title data-i18n="popupTitle">OpenRobin</title>
     <style>
       body {
         font:
@@ -43,21 +43,24 @@
     <h1>OpenRobin</h1>
     <p id="state">…</p>
     <div id="allow" hidden>
-      <p>Step 1: let OpenRobin use pages. The browser asks once.</p>
-      <button id="allow-btn" type="button">Allow access to pages</button>
+      <p data-i18n="step1">Step 1: let OpenRobin use pages. The browser asks once.</p>
+      <button id="allow-btn" type="button" data-i18n="allowButton">Allow access to pages</button>
     </div>
     <div id="pair">
-      <p>In OpenRobin, open Settings › Browser and press <b>Pair</b>. Type the 6 digits here.</p>
+      <p data-i18n-html="pairHelp">
+        In OpenRobin, open Settings › Browser and press <b>Pair</b>. Type the 6 digits here.
+      </p>
       <input
         id="code"
         inputmode="numeric"
         maxlength="6"
         autocomplete="off"
+        data-i18n-aria-label="codeLabel"
         aria-label="Pairing code"
       />
-      <button id="go" type="button">Pair</button>
+      <button id="go" type="button" data-i18n="pairButton">Pair</button>
     </div>
-    <button id="unpair" type="button" hidden>Unpair this browser</button>
+    <button id="unpair" type="button" hidden data-i18n="unpairButton">Unpair this browser</button>
     <p id="msg" role="status"></p>
     <script src="popup.js"></script>
   </body>

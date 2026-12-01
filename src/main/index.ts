@@ -1,4 +1,4 @@
-import { app, globalShortcut, screen } from 'electron'
+import { BrowserWindow, app, globalShortcut, ipcMain, screen } from 'electron'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
@@ -33,7 +33,7 @@ import { makeQuitHandler } from './quit'
 import { parseTaskCommand } from '../shared/agent-command'
 import { initPanel } from './panel'
 import { applyTypedTrigger } from './key-trigger'
-import { getSettings, loadSettings } from './settings-store'
+import { getSettings, loadSettings, onLanguageChange } from './settings-store'
 import { initKeystore, keyStatus } from './keystore'
 import { loadServers } from './mcp/store'
 import { initBrowser, shutdownBrowser } from './browser'
@@ -54,6 +54,8 @@ import { startGlobalShortcutHotkey, startPortalHotkey, type PttSource } from './
 import { startMacHotkey } from './mac-hotkey'
 import { ensureMicAccess, onAccessibilityGranted } from './mac-permissions'
 import { log } from './log'
+import { getLocale, t } from '../shared/i18n'
+import { IPC } from '../shared/ipc'
 import { runSelfShot } from './selfshot'
 import type { BuddyMove } from '../shared/ipc'
 
@@ -109,18 +111,18 @@ async function setupHotkey(): Promise<void> {
     try {
       await startPortalHotkey(handlers)
       setStatus('hotkey', 'portal GlobalShortcuts bound')
-      setHotkeyInfo('Active (xdg-desktop-portal GlobalShortcuts)')
+      setHotkeyInfo(t('hotkey.portal'))
       return
     } catch (e) {
       log('hotkey', 'portal failed:', (e as Error).message)
       setStatus('hotkey', `portal FAILED: ${(e as Error).message}`)
-      setHotkeyInfo(`Portal failed: ${(e as Error).message}`)
+      setHotkeyInfo(t('hotkey.portalFailed', { error: (e as Error).message }))
     }
   }
   if (process.platform === 'darwin') {
     if (await startMacHotkey(handlers)) {
       setStatus('hotkey', 'macOS key hook (key down and key up)')
-      setHotkeyInfo('Active (hold Control+Option)')
+      setHotkeyInfo(t('hotkey.mac'))
       return
     }
     // No Accessibility permission yet: keep the emulated shortcut, and switch when it is allowed.
@@ -134,9 +136,7 @@ async function setupHotkey(): Promise<void> {
   setStatus('hotkey', ok ? 'globalShortcut (down only, emulated up)' : 'NO HOTKEY')
   const fallbackLabel = process.platform === 'darwin' ? 'Ctrl+Option+Space' : undefined
   setHotkeyInfo(
-    ok
-      ? `Active (Electron globalShortcut${fallbackLabel ? ', needs Accessibility for hold' : ''})`
-      : 'No hotkey could be registered',
+    ok ? t(fallbackLabel ? 'hotkey.globalMac' : 'hotkey.global') : t('hotkey.none'),
     fallbackLabel
   )
 }
@@ -190,9 +190,17 @@ async function setupCursor(): Promise<void> {
 }
 
 app.on('second-instance', () => openSettings())
+ipcMain.on(IPC.localeGet, (e) => {
+  e.returnValue = getLocale().code
+})
 
 app.whenReady().then(async () => {
   await loadSettings()
+  // The windows read the new locale again. The tray menu is built again, too.
+  onLanguageChange(() => {
+    for (const w of BrowserWindow.getAllWindows()) w.webContents.reload()
+    refreshTrayMenu()
+  })
   await initKeystore()
   await loadServers()
   await loadRoutines()

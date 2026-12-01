@@ -17,6 +17,7 @@ import type {
   PttState
 } from '../shared/ipc'
 import { log } from './log'
+import { t } from '../shared/i18n'
 
 interface Overlay {
   win: BrowserWindow
@@ -201,5 +202,5 @@ export function stopMic(): Promise<MicResult> {
     ipcMain.on(IPC.micResult, onMsg)
   })
   sendMic({ cmd: 'stop' })
-  return result.catch(() => ({ ok: false as const, error: 'The microphone did not respond.' }))
+  return result.catch(() => ({ ok: false as const, error: t('mic.noResponse') }))
 }

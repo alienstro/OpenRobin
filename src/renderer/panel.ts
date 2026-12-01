@@ -1,4 +1,7 @@
 import type { PanelInit } from '../shared/ipc'
+import { applyI18n, t } from './i18n'
+
+applyI18n()
 
 const ask = document.getElementById('ask') as HTMLFormElement
 const text = document.getElementById('text') as HTMLInputElement
@@ -38,12 +41,12 @@ function showWalk(c: NonNullable<PanelInit['walk']>): void {
     ;(document.getElementById(id) as HTMLElement).textContent = v
   }
   text('walk-title', c.title)
-  text('walk-count', `Step ${c.step} of ${c.total}`)
+  text('walk-count', t('panel.step', { step: c.step, total: c.total }))
   text('walk-caption', c.caption)
   ;(document.getElementById('walk-bar') as HTMLElement).style.width =
     `${Math.round((c.step / c.total) * 100)}%`
   walkNext.disabled = c.busy
-  walkNext.textContent = c.step >= c.total ? 'Done' : 'Next'
+  walkNext.textContent = t(c.step >= c.total ? 'common.done' : 'common.next')
 }
 walkNext.addEventListener('click', () => window.openrobinPanel.walk('next'))
 ;(document.getElementById('walk-stop') as HTMLButtonElement).addEventListener('click', () =>
@@ -55,7 +58,7 @@ const byId = <T extends HTMLElement>(id: string): T => document.getElementById(i
 
 function showAgent(c: NonNullable<PanelInit['agent']>): void {
   agent.hidden = false
-  byId('agent-count').textContent = `Step ${c.step} of ${c.maxSteps}`
+  byId('agent-count').textContent = t('panel.step', { step: c.step, total: c.maxSteps })
   byId('agent-task').textContent = c.task
   byId('agent-line').textContent = c.line
   byId('agent-hint').textContent = c.hint

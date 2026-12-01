@@ -1,5 +1,9 @@
 import { jobTitle, type JobRecord } from '../shared/agent-job'
 import type { JobsSnapshot } from '../shared/ipc'
+import type { MessageKey } from '../shared/i18n'
+import { applyI18n, t, tn, getLocale } from './i18n'
+
+applyI18n()
 
 const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T
 const form = byId<HTMLFormElement>('new')
@@ -18,14 +22,22 @@ const el = <K extends keyof HTMLElementTagNameMap>(
   return e
 }
 
-const LABEL: Record<JobRecord['status'], string> = {
-  starting: 'Starting',
-  running: 'Running',
-  done: 'Done',
-  failed: 'Failed',
-  stopped: 'Stopped',
-  limit: 'Limit reached'
-}
+const LABEL = {
+  starting: 'jobs.status.starting',
+  running: 'jobs.status.running',
+  done: 'jobs.status.done',
+  failed: 'jobs.status.failed',
+  stopped: 'jobs.status.stopped',
+  limit: 'jobs.status.limit'
+} as const satisfies Record<JobRecord['status'], MessageKey>
+
+const OUTCOME = {
+  ok: 'jobs.outcome.ok',
+  denied: 'jobs.outcome.denied',
+  blocked: 'jobs.outcome.blocked',
+  stopped: 'jobs.outcome.stopped',
+  error: 'jobs.outcome.error'
+} as const satisfies Record<JobRecord['steps'][number]['outcome'], MessageKey>
 
 function stepList(job: JobRecord): HTMLOListElement {
   const ol = el('ol', 'steps')
@@ -33,7 +45,7 @@ function stepList(job: JobRecord): HTMLOListElement {
     const li = el('li')
     li.append(
       el('span', 'step-action', `${s.n}. ${s.action} `),
-      el('span', `out-${s.outcome}`, `(${s.outcome})`)
+      el('span', `out-${s.outcome}`, `(${t(OUTCOME[s.outcome])})`)
     )
     if (s.thought) li.append(el('div', 'step-note', s.thought))
     if (s.note) li.append(el('div', 'step-note', s.note))
@@ -45,11 +57,15 @@ function stepList(job: JobRecord): HTMLOListElement {
 const meta = (j: JobRecord): string => {
   const cost =
     j.costUsd !== null
-      ? ` · $${j.costUsd.toFixed(3)}`
+      ? t('jobs.cost', { cost: j.costUsd.toFixed(3) })
       : j.tokens > 0
-        ? ' · cost not reported (the token limit applies)'
+        ? t('jobs.costUnknown')
         : ''
-  return `${j.steps.length} steps · ${j.tokens.toLocaleString()} tokens${cost}`
+  return t('jobs.meta', {
+    steps: tn('jobs.steps', j.steps.length),
+    tokens: j.tokens.toLocaleString(getLocale().code),
+    cost
+  })
 }
 
 function render(s: JobsSnapshot): void {
@@ -62,7 +78,7 @@ function render(s: JobsSnapshot): void {
   live.hidden = !s.current
   if (s.current) {
     const j = s.current
-    byId('live-status').textContent = LABEL[j.status]
+    byId('live-status').textContent = t(LABEL[j.status])
     byId('live-task').textContent = jobTitle(j)
     byId('live-steps').replaceChildren(...Array.from(stepList(j).children))
     byId('live-meta').textContent = meta(j)
@@ -77,7 +93,7 @@ function render(s: JobsSnapshot): void {
       sum.append(
         el('span', 'sum-task', jobTitle(j)),
         el('span', `badge ${j.status}`, LABEL[j.status]),
-        el('span', 'muted small', new Date(j.startedAt).toLocaleString())
+        el('span', 'muted small', new Date(j.startedAt).toLocaleString(getLocale().code))
       )
       d.append(sum)
       if (j.reason) d.append(el('p', 'muted small', j.reason))
@@ -88,7 +104,7 @@ function render(s: JobsSnapshot): void {
   )
   byId('empty').hidden = s.history.length > 0
   byId('clear').toggleAttribute('disabled', s.history.length === 0)
-  byId('foot').textContent = s.backend ? `Input: ${s.backend}` : ''
+  byId('foot').textContent = s.backend ? t('jobs.input', { backend: s.backend }) : ''
 }
 
 form.addEventListener('submit', async (e) => {

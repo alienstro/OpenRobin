@@ -1,4 +1,5 @@
 /** The settings window talks to these handlers to add, test and sign in to MCP servers. */
+import { t } from '../../shared/i18n'
 import { shell } from 'electron'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js'
@@ -46,22 +47,22 @@ export async function listServers(): Promise<McpServerView[]> {
 }
 
 export async function saveServer(d: McpServerDraft): Promise<string | null> {
-  if (getServers().length >= MAX_SERVERS) return `You can add up to ${MAX_SERVERS} apps.`
+  if (getServers().length >= MAX_SERVERS) return t('mcp.maxServers', { max: MAX_SERVERS })
   const id = newId(d.name)
   const target = String(d.target ?? '').trim()
   let draft: unknown
   if (/^https?:\/\//i.test(target)) {
-    if (!parseServerUrl(target)) return 'Use an https:// address. http:// works only for localhost.'
+    if (!parseServerUrl(target)) return t('mcp.needHttps')
     draft = { id, name: d.name, transport: 'http', url: target, auth: d.auth }
   } else {
     const cmd = splitCommand(target)
-    if (!cmd) return 'Write a command or an address.'
+    if (!cmd) return t('mcp.needCommand')
     draft = { id, name: d.name, transport: 'stdio', ...cmd }
   }
   const server = normalizeServer(draft)
-  if (!server) return 'The name, the command or the address is not valid.'
+  if (!server) return t('mcp.invalid')
   if (server.transport === 'http' && server.auth === 'token') {
-    if (!d.token?.trim()) return 'Write the token.'
+    if (!d.token?.trim()) return t('mcp.needToken')
     try {
       await setSecret(tokenKey(id), d.token.trim())
     } catch (e) {
@@ -93,18 +94,19 @@ function find(id: unknown): McpServerConfig | undefined {
 /** Connect once and count the tools. This is an action of the user, so a stdio command may start. */
 export async function testServer(id: unknown): Promise<KeyTestResult> {
   const s = find(id)
-  if (!s) return { ok: false, message: 'That server does not exist.' }
+  if (!s) return { ok: false, message: t('mcp.noServer') }
   const session = new McpSession([s])
   try {
     await session.connectAll([s])
     const tools = session.list()
-    if (session.problems.length) return { ok: false, message: session.problems[0] ?? 'Failed.' }
+    if (session.problems.length)
+      return { ok: false, message: session.problems[0] ?? t('mcp.failed') }
     const ro = tools.filter((t) => t.readOnly).length
     return {
       ok: true,
       message: s.trustReadOnly
-        ? `Connected. ${tools.length} tools, ${ro} read-only. Those ${ro} run without a question.`
-        : `Connected. ${tools.length} tools, ${ro} read-only. Each call asks you first.`
+        ? t('mcp.connected', { tools: tools.length, ro })
+        : t('mcp.connectedAsk', { tools: tools.length, ro })
     }
   } finally {
     await session.close()
@@ -114,7 +116,7 @@ export async function testServer(id: unknown): Promise<KeyTestResult> {
 export async function signIn(id: unknown): Promise<KeyTestResult> {
   const s = find(id)
   if (!s || s.transport !== 'http' || s.auth !== 'oauth') {
-    return { ok: false, message: 'That server does not use a sign-in.' }
+    return { ok: false, message: t('mcp.noSignIn') }
   }
   const catcher = new LoopbackCatcher()
   const clients: { close(): Promise<void> }[] = []
@@ -145,7 +147,7 @@ export async function signIn(id: unknown): Promise<KeyTestResult> {
       await again.c.connect(again.t)
     }
     signedIn = true
-    return { ok: true, message: 'Signed in.' }
+    return { ok: true, message: t('mcp.signedIn') }
   } catch (e) {
     return { ok: false, message: oneLine((e as Error).message, 200) }
   } finally {

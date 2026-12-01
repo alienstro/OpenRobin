@@ -4,6 +4,8 @@
 // the app asks the user before each click, type and go. See docs/browser-extension.md.
 const api = globalThis.browser ?? globalThis.chrome
 const HOST = 'app.openrobin.host'
+/** The text of a message of _locales (the browser picks the language of the browser). */
+const i18n = (key) => api.i18n?.getMessage(key) || key
 // Only Firefox has `browser.runtime.getBrowserInfo`. Newer Chromium also has a `browser` alias.
 // A Chromium browser names itself in the brands list of the user agent. Brave and Edge do. When the
 // list has no known name, the label is the neutral "Chromium browser" (not "chrome").
@@ -148,11 +150,11 @@ function readPage() {
 function actOnPage(kind, ref, text, expect) {
   const el = globalThis.__orRefs?.get(ref)
   if (!el || !el.isConnected || !globalThis.__orLabel) {
-    return { error: 'The element is gone. Read the page again.' }
+    return { error: 'errGone' }
   }
-  if (location.href !== expect.url) return { error: 'The page changed. Read the page again.' }
+  if (location.href !== expect.url) return { error: 'errPageChanged' }
   if (globalThis.__orLabel(el) !== expect.label) {
-    return { error: 'The element changed. Read the page again.' }
+    return { error: 'errElementChanged' }
   }
   if (kind === 'click') {
     el.scrollIntoView({ block: 'center' })
@@ -161,11 +163,11 @@ function actOnPage(kind, ref, text, expect) {
   }
   // Never a password, a card number, a code or a secret. The app checks too, and so does this page code.
   if (globalThis.__orSensitive(el)) {
-    return { error: 'This is a secret field. The agent never types there.' }
+    return { error: 'errSecret' }
   }
   const type = (el.type || '').toLowerCase()
   if (/^(file|checkbox|radio|submit|button|reset|image|hidden)$/.test(type)) {
-    return { error: 'You cannot type into this element.' }
+    return { error: 'errNoType' }
   }
   el.focus()
   if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
@@ -180,25 +182,23 @@ function actOnPage(kind, ref, text, expect) {
     // A focus handler of the page can move the focus. The text must go only to the approved
     // element (review N6).
     if (document.activeElement !== el || globalThis.__orSensitive(document.activeElement)) {
-      return { error: 'The page moved the focus. Read the page again.' }
+      return { error: 'errFocus' }
     }
     document.execCommand('selectAll')
     document.execCommand('insertText', false, text)
     return { ok: true }
   }
-  return { error: 'You cannot type into this element.' }
+  return { error: 'errNoType' }
 }
 
 async function activeTab() {
   const [tab] = await api.tabs.query({ active: true, lastFocusedWindow: true })
   if (!tab || !tab.id || !/^https?:/.test(tab.url || '')) {
-    throw new Error('The active tab is not an http or https page.')
+    throw new Error(i18n('errNotHttp'))
   }
   const origin = new URL(tab.url).origin + '/*'
   if (!(await api.permissions.contains({ origins: [origin] }))) {
-    throw new Error(
-      'Allow OpenRobin to use pages: open the OpenRobin popup and press Pair or Allow.'
-    )
+    throw new Error(i18n('errAllow'))
   }
   return tab
 }
@@ -206,8 +206,9 @@ async function activeTab() {
 async function run(tabId, func, args) {
   const [res] = await api.scripting.executeScript({ target: { tabId }, func, args })
   const out = res?.result
-  if (!out) throw new Error('The page gave no answer.')
-  if (out.error) throw new Error(out.error)
+  if (!out) throw new Error(i18n('errNoAnswer'))
+  // The page code returns the key of a message: it runs inside the page, with no i18n.
+  if (out.error) throw new Error(i18n(out.error))
   return out
 }
 
@@ -244,10 +245,10 @@ async function handle(msg) {
       return summary(tab.id)
     }
     case 'go': {
-      if (!/^https?:\/\//.test(msg.url)) throw new Error('Only http and https addresses.')
+      if (!/^https?:\/\//.test(msg.url)) throw new Error(i18n('errOnlyHttp'))
       // The user may have changed tabs after the approval. Do not replace another page (N4).
       if (msg.expectUrl && tab.url !== msg.expectUrl) {
-        throw new Error('The active tab changed. Read the page again.')
+        throw new Error(i18n('errTabChanged'))
       }
       const loaded = waitForLoad(tab.id)
       await api.tabs.update(tab.id, { url: msg.url })
@@ -255,7 +256,7 @@ async function handle(msg) {
       return summary(tab.id)
     }
     default:
-      throw new Error('Unknown command.')
+      throw new Error(i18n('errUnknownCommand'))
   }
 }
 
@@ -269,7 +270,7 @@ async function onMessage(msg) {
     pairing = null
   } else if (msg.t === 'denied') {
     status = 'denied'
-    lastError = String(msg.reason || 'Not paired.')
+    lastError = String(msg.reason || i18n('errNotPaired'))
     // A wrong code must not remove a token that works. Only a token hello can lose it (S11).
     if (lastHello === 'token') await api.storage.local.remove('token')
     pairing?.reject(new Error(lastError))
@@ -304,7 +305,7 @@ async function connect(pair) {
       port = null
       if (status !== 'denied') status = 'disconnected'
       // A pairing cannot finish without the link: tell the popup why.
-      pairing?.reject(new Error(lastError || 'The link to OpenRobin closed.'))
+      pairing?.reject(new Error(lastError || i18n('errLinkClosed')))
       pairing = null
     })
     status = 'connecting'
@@ -323,7 +324,7 @@ api.runtime.onMessage.addListener((msg, _sender, reply) => {
     return true
   }
   if (msg?.t === 'pair') {
-    pairing?.reject(new Error('A new code replaced this one.'))
+    pairing?.reject(new Error(i18n('errCodeReplaced')))
     const wait = new Promise((resolve, reject) => (pairing = { resolve, reject }))
     connect(String(msg.code))
       .then(() => wait)

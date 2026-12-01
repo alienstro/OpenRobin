@@ -2,6 +2,7 @@
  * Waits for the browser to come back from an OAuth sign-in (RFC 8252 loopback). No Electron import,
  * so the unit tests can run it.
  */
+import { t } from '../../shared/i18n'
 import { randomBytes } from 'node:crypto'
 import { createServer, type Server } from 'node:http'
 
@@ -23,7 +24,7 @@ export class LoopbackCatcher {
       const code = u.searchParams.get('code')
       const good = u.pathname === '/callback' && code && u.searchParams.get('state') === this.state
       res.writeHead(good ? 200 : 400, { 'content-type': 'text/plain; charset=utf-8' })
-      res.end(good ? 'You can close this tab and go back to OpenRobin.' : 'Sign-in failed.')
+      res.end(good ? t('mcp.callbackOk') : t('mcp.callbackFail'))
       if (good) this.settle?.ok(code)
     })
     await new Promise<void>((ok, fail) => {

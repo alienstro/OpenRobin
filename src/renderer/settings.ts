@@ -1,6 +1,10 @@
 import type { Settings } from '../shared/settings'
 import type { SettingsSnapshot } from '../shared/ipc'
 import type { UpdateState } from '../shared/update'
+import { LOCALES } from '../shared/locales'
+import { applyI18n, onExternalLink, t, tn } from './i18n'
+
+applyI18n()
 import { filterModels, suggestions, type ModelInfo, type ModelKind } from '../shared/models'
 
 const api = window.openrobinSettings
@@ -100,7 +104,7 @@ class ModelCombo {
     const heading = document.createElement('li')
     heading.className = 'heading'
     heading.setAttribute('role', 'presentation')
-    heading.textContent = q ? 'Matches' : 'Suggested'
+    heading.textContent = t(q ? 'settings.matches' : 'settings.suggested')
     if (this.shown.length) frag.push(heading)
     this.shown.forEach((m, n) => {
       const li = document.createElement('li')
@@ -122,7 +126,7 @@ class ModelCombo {
       if (!q && n === 0) {
         const b = document.createElement('span')
         b.className = 'badge'
-        b.textContent = 'Recommended'
+        b.textContent = t('settings.recommended')
         li.append(b)
       }
       const check = document.createElement('span')
@@ -136,7 +140,7 @@ class ModelCombo {
       const li = document.createElement('li')
       li.className = 'empty'
       li.setAttribute('role', 'presentation')
-      li.textContent = `No match. Press Enter to use '${q}' as a model ID`
+      li.textContent = t('settings.noMatch', { query: q })
       frag.push(li)
     }
     this.list.replaceChildren(...frag)
@@ -223,15 +227,13 @@ async function loadVoices(ttsModel: string, current: string): Promise<void> {
 
 function keyHelp(): void {
   const k = snap.key
-  if (k.source === 'keychain') say(keyStatus, 'A key is stored in your system keychain.', 'ok')
-  else if (k.source === 'env')
-    say(keyStatus, 'Using OPENROUTER_API_KEY from the environment (dev). Paste a key to override.')
-  else say(keyStatus, k.canStore ? 'No key yet.' : keychainWarning())
+  if (k.source === 'keychain') say(keyStatus, t('settings.keyInKeychain'), 'ok')
+  else if (k.source === 'env') say(keyStatus, t('settings.keyFromEnv'))
+  else say(keyStatus, k.canStore ? t('settings.noKey') : keychainWarning())
   if (!k.canStore && k.source !== 'keychain') keyStatus.className = 'status bad'
 }
 
-const keychainWarning = (): string =>
-  `No system keychain found (backend: ${snap.key.backend}). Start KWallet or GNOME Keyring, or set OPENROUTER_API_KEY.`
+const keychainWarning = (): string => t('settings.noKeychain', { backend: snap.key.backend })
 
 async function persistTypedKey(): Promise<boolean> {
   const typed = keyInput.value.trim()
@@ -248,18 +250,14 @@ async function persistTypedKey(): Promise<boolean> {
 
 testBtn.addEventListener('click', async () => {
   testBtn.disabled = true
-  say(keyStatus, 'Testing…')
+  say(keyStatus, t('settings.testing'))
   try {
     const r = await api.testKey(keyInput.value)
     if (!r.ok) return say(keyStatus, r.message, 'bad')
     // A key that works is kept: store it so the success line below is true.
     if (!(await persistTypedKey())) return
     if (snap.key.source === 'keychain') {
-      say(
-        keyStatus,
-        `${r.message} Stored in your system keychain, never sent anywhere but OpenRouter.`,
-        'ok'
-      )
+      say(keyStatus, t('settings.keyStored', { message: r.message }), 'ok')
     } else {
       say(keyStatus, r.message, 'ok')
     }
@@ -268,15 +266,17 @@ testBtn.addEventListener('click', async () => {
   }
 })
 
-$('get-key').addEventListener('click', (e) => {
-  e.preventDefault()
-  api.openExternal('https://openrouter.ai/keys')
-})
+onExternalLink((url) => api.openExternal(url))
+const languageSelect = $<HTMLSelectElement>('language')
+languageSelect.replaceChildren(
+  new Option(t('settings.languageAuto'), 'auto'),
+  ...Object.values(LOCALES).map((l) => new Option(l.nativeName, l.code))
+)
 $('cancel').addEventListener('click', () => api.close())
 
 $('save').addEventListener('click', async () => {
-  say(saveStatus, 'Saving…')
-  if (!(await persistTypedKey())) return say(saveStatus, 'Key not saved.', 'bad')
+  say(saveStatus, t('settings.saving'))
+  if (!(await persistTypedKey())) return say(saveStatus, t('settings.keyNotSaved'), 'bad')
   const next: Settings = {
     ...snap.settings,
     chatModel: combos.chat.value,
@@ -290,11 +290,12 @@ $('save').addEventListener('click', async () => {
     memoryEnabled: $<HTMLInputElement>('memory-on').checked,
     morningEnabled: $<HTMLInputElement>('morning-on').checked,
     updateChecks: $<HTMLInputElement>('update-on').checked,
+    language: languageSelect.value,
     morningTime: $<HTMLInputElement>('morning-time').value || snap.settings.morningTime,
     typedTrigger: $<HTMLSelectElement>('typed').value as Settings['typedTrigger']
   }
   await api.save(next)
-  say(saveStatus, 'Saved.', 'ok')
+  say(saveStatus, t('settings.saved'), 'ok')
   keyHelp()
 })
 
@@ -306,20 +307,20 @@ function showUpdate(u: UpdateState): void {
   open.hidden = u.phase !== 'available'
   $<HTMLButtonElement>('update-now').disabled = u.kind === 'none' || u.phase === 'checking'
   if (u.kind === 'none') {
-    $('update-note').textContent =
-      'This copy gets no updates from the app. A dev run or your package manager (for example the AUR) owns it.'
+    $('update-note').textContent = t('settings.update.none')
   } else if (u.kind === 'notify') {
-    $('update-note').textContent =
-      'This Mac app has no Apple signature, so it cannot update itself. OpenRobin shows a link to the new version instead.'
+    $('update-note').textContent = t('settings.update.notify')
   }
   const text: Record<string, string> = {
     idle: '',
-    checking: 'Checking…',
-    current: 'You have the newest version.',
-    error: u.phase === 'error' ? `Could not check: ${u.message}` : '',
-    available: u.phase === 'available' ? `A new version is out: ${u.version}.` : '',
-    downloading: u.phase === 'downloading' ? `Loading ${u.version} in the background…` : '',
-    ready: u.phase === 'ready' ? `Version ${u.version} is ready.` : ''
+    checking: t('settings.update.checking'),
+    current: t('settings.update.current'),
+    error: u.phase === 'error' ? t('settings.update.error', { message: u.message }) : '',
+    available:
+      u.phase === 'available' ? t('settings.update.available', { version: u.version }) : '',
+    downloading:
+      u.phase === 'downloading' ? t('settings.update.downloading', { version: u.version }) : '',
+    ready: u.phase === 'ready' ? t('settings.update.ready', { version: u.version }) : ''
   }
   say(status, text[u.phase] ?? '', u.phase === 'error' ? 'bad' : u.phase === 'current' ? 'ok' : '')
 }
@@ -340,6 +341,7 @@ async function init(): Promise<void> {
   $<HTMLInputElement>('memory-on').checked = s.memoryEnabled
   $<HTMLInputElement>('morning-on').checked = s.morningEnabled
   $<HTMLInputElement>('update-on').checked = s.updateChecks
+  languageSelect.value = s.language
   showUpdate(await api.update.get())
   $<HTMLInputElement>('morning-time').value = s.morningTime
   $<HTMLSelectElement>('typed').value = s.typedTrigger
@@ -381,8 +383,8 @@ function renderHistory(entries: { id: string; at: string; summary: string }[]): 
       const del = document.createElement('button')
       del.type = 'button'
       del.className = 'secondary'
-      del.textContent = 'Delete'
-      del.setAttribute('aria-label', `Delete the note of ${e.at.slice(0, 10)}`)
+      del.textContent = t('settings.delete')
+      del.setAttribute('aria-label', t('settings.deleteNote', { date: e.at.slice(0, 10) }))
       del.addEventListener('click', async () => {
         await api.deleteMemoryEntry(e.id)
         void loadMemory()
@@ -397,20 +399,20 @@ function renderHistory(entries: { id: string; at: string; summary: string }[]): 
 async function loadMemory(): Promise<void> {
   const m = await api.getMemory()
   profileBox.value = m.profile
-  $('memory-dir').textContent = ` (${m.dir})`
+  $('memory-note').textContent = t('settings.memoryNote', { dir: ` (${m.dir})` })
   renderHistory(m.history)
 }
 
 $('profile-save').addEventListener('click', async () => {
   profileBox.value = await api.saveProfile(profileBox.value)
-  say($('profile-status'), 'Saved.', 'ok')
+  say($('profile-status'), t('settings.saved'), 'ok')
 })
 
 $('memory-clear').addEventListener('click', async () => {
-  if (!window.confirm('Forget all preferences and notes of past chats?')) return
+  if (!window.confirm(t('settings.confirmForget'))) return
   await api.clearMemory()
   await loadMemory()
-  say($('memory-status'), 'Memory is empty.', 'ok')
+  say($('memory-status'), t('settings.memoryEmpty'), 'ok')
 })
 
 // ---- Browser ----
@@ -418,8 +420,11 @@ $('memory-clear').addEventListener('click', async () => {
 async function loadBrowser(): Promise<string> {
   const b = await api.browser.get()
   $('browser-state').textContent = b.paired.length
-    ? `Paired: ${b.paired.map((p) => p.browser).join(', ')}. ${b.connected ? 'Connected now.' : 'Not connected now.'}`
-    : 'No browser is paired.'
+    ? t('settings.browserPaired', {
+        browsers: b.paired.map((p) => p.browser).join(', '),
+        state: t(b.connected ? 'settings.connected' : 'settings.notConnected')
+      })
+    : t('settings.browserNone')
   return b.paired.map((p) => `${p.browser}@${p.at}`).join(',')
 }
 
@@ -429,8 +434,8 @@ $('browser-install').addEventListener('click', async () => {
   say(
     $('browser-install-status'),
     r.browsers.length
-      ? `Ready for: ${r.browsers.join(', ')}. Now add the extension.`
-      : 'No supported browser found.',
+      ? t('settings.browserReady', { browsers: r.browsers.join(', ') })
+      : t('settings.browserNoneFound'),
     r.browsers.length ? 'ok' : 'bad'
   )
 })
@@ -439,7 +444,7 @@ $('browser-pair').addEventListener('click', async () => {
   const before = await loadBrowser()
   const { code } = await api.browser.pair()
   $('browser-code').textContent = `${code.slice(0, 3)} ${code.slice(3)}`
-  say($('browser-install-status'), 'Type this code in the extension popup within 2 minutes.', 'ok')
+  say($('browser-install-status'), t('settings.pairCode'), 'ok')
   // Check a few times, so the state shows after the pairing.
   for (let i = 0; i < 24; i++) {
     await new Promise((r) => setTimeout(r, 5000))
@@ -471,15 +476,18 @@ async function loadRoutines(): Promise<void> {
       const li = document.createElement('li')
       const what = document.createElement('span')
       what.className = 'what'
-      const when = r.schedule.kind === 'daily' ? `every day at ${r.schedule.time}` : 'on app start'
+      const when =
+        r.schedule.kind === 'daily'
+          ? t('settings.routineDaily', { time: r.schedule.time })
+          : t('settings.routineStartup')
       what.textContent = `${r.name} (${when}): ${r.prompt}`
       li.append(
         what,
-        appButton('Run now', `Run ${r.name} now`, async () => {
+        appButton(t('settings.runNow'), t('settings.runNowAria', { name: r.name }), async () => {
           const err = await api.routines.run(r.id)
-          say($('routine-status'), err ?? 'Started.', err ? 'bad' : 'ok')
+          say($('routine-status'), err ?? t('settings.started'), err ? 'bad' : 'ok')
         }),
-        appButton('Remove', `Remove ${r.name}`, async () => {
+        appButton(t('settings.remove'), t('settings.removeAria', { name: r.name }), async () => {
           await api.routines.remove(r.id)
           void loadRoutines()
         })
@@ -500,14 +508,18 @@ $('routine-add').addEventListener('click', async () => {
   })
   if (err) return say($('routine-status'), err, 'bad')
   name.value = prompt.value = ''
-  say($('routine-status'), 'Saved.', 'ok')
+  say($('routine-status'), t('settings.saved'), 'ok')
   void loadRoutines()
 })
 
 $('morning-now').addEventListener('click', async () => {
-  say($('morning-status'), 'Looking at the screen…', 'ok')
+  say($('morning-status'), t('settings.lookingAtScreen'), 'ok')
   const n = await api.routines.morningNow()
-  say($('morning-status'), n ? `Showing ${n} suggestions.` : 'No suggestions now.', n ? 'ok' : '')
+  say(
+    $('morning-status'),
+    n ? tn('settings.showingIdeas', n) : t('settings.noIdeas'),
+    n ? 'ok' : ''
+  )
 })
 
 // ---- Apps (MCP) ----
@@ -534,12 +546,11 @@ function trustToggle(id: string, name: string, on: boolean): HTMLElement {
   const box = document.createElement('input')
   box.type = 'checkbox'
   box.checked = on
-  box.setAttribute('aria-label', `Trust read-only marks from ${name}`)
+  box.setAttribute('aria-label', t('settings.trustAria', { name }))
   box.addEventListener('change', () => void api.mcp.setTrust(id, box.checked))
   const warn = document.createElement('span')
   warn.className = 'muted'
-  warn.textContent =
-    ' Trust read-only marks from this server. Warning: the server sets these marks. A wrong mark lets a tool run with no question.'
+  warn.textContent = t('settings.trustWarning')
   wrap.append(box, warn)
   return wrap
 }
@@ -553,26 +564,34 @@ async function loadApps(): Promise<void> {
       const what = document.createElement('span')
       what.className = 'what'
       const where = s.transport === 'stdio' ? [s.command, ...s.args].join(' ') : s.url
-      what.textContent = `${s.name} (${s.transport === 'stdio' ? 'command' : 'address'}: ${where})`
+      what.textContent = t('settings.appLine', {
+        name: s.name,
+        kind: t(s.transport === 'stdio' ? 'settings.appCommand' : 'settings.appAddress'),
+        where
+      })
       const buttons: HTMLButtonElement[] = [
-        appButton('Test', `Test ${s.name}`, async () => {
-          say($('app-status'), 'Connecting…', 'ok')
+        appButton(t('settings.test'), t('settings.testAria', { name: s.name }), async () => {
+          say($('app-status'), t('settings.connecting'), 'ok')
           const r = await api.mcp.test(s.id)
           say($('app-status'), r.message, r.ok ? 'ok' : 'bad')
         })
       ]
       if (s.transport === 'http' && s.auth === 'oauth') {
         buttons.push(
-          appButton(s.hasSecret ? 'Sign in again' : 'Sign in', `Sign in to ${s.name}`, async () => {
-            say($('app-status'), 'Finish the sign-in in your browser…', 'ok')
-            const r = await api.mcp.signIn(s.id)
-            say($('app-status'), r.message, r.ok ? 'ok' : 'bad')
-            void loadApps()
-          })
+          appButton(
+            t(s.hasSecret ? 'settings.signInAgain' : 'settings.signIn'),
+            t('settings.signInAria', { name: s.name }),
+            async () => {
+              say($('app-status'), t('settings.finishSignIn'), 'ok')
+              const r = await api.mcp.signIn(s.id)
+              say($('app-status'), r.message, r.ok ? 'ok' : 'bad')
+              void loadApps()
+            }
+          )
         )
       }
       buttons.push(
-        appButton('Remove', `Remove ${s.name}`, async () => {
+        appButton(t('settings.remove'), t('settings.removeAria', { name: s.name }), async () => {
           await api.mcp.remove(s.id)
           void loadApps()
         })
@@ -594,7 +613,7 @@ $('app-add').addEventListener('click', async () => {
   })
   if (err) return say($('app-status'), err, 'bad')
   name.value = target.value = appToken.value = ''
-  say($('app-status'), 'Added. Press Test to connect once.', 'ok')
+  say($('app-status'), t('settings.appAdded'), 'ok')
   void loadApps()
 })
 

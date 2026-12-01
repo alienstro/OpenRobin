@@ -6,6 +6,9 @@ import type {
   PointMessage
 } from '../shared/ipc'
 import { ClipPlayer, Recorder } from './mic'
+import { applyI18n, setRich, t } from './i18n'
+
+applyI18n()
 import { Annotations } from './annotations'
 
 // One overlay window covers each display. The primary one also owns the mic and the voice.
@@ -33,6 +36,7 @@ let config: OverlayConfig = {
   hotkeyLabel: 'Ctrl+Alt+Space',
   hud: false
 }
+setRich($('hint'), t('overlay.hold', { hotkey: config.hotkeyLabel }))
 /** Where the buddy lives when idle: the cursor tip, or a fixed spot if not following. */
 let home = { x: 0, y: 0 }
 let pos = { x: 0, y: 0 }
@@ -93,7 +97,7 @@ window.openrobin.onBuddyMove((m) => {
 window.openrobin.onControl((c) => {
   const frame = $<HTMLDivElement>('control')
   frame.hidden = !c.on
-  $<HTMLSpanElement>('control-text').textContent = `OpenRobin is in control. ${c.hint}`
+  $<HTMLSpanElement>('control-text').textContent = t('overlay.inControl', { hint: c.hint })
 })
 
 window.openrobin.onPttState(() => wake())
@@ -112,7 +116,7 @@ window.openrobin.onStatus((lines) => {
 
 window.openrobin.onConfig((c) => {
   config = c
-  $('hotkey').textContent = c.hotkeyLabel
+  setRich($('hint'), t('overlay.hold', { hotkey: c.hotkeyLabel }))
   document.body.classList.toggle('hud-on', c.hud)
   const h = homePos()
   if (!pointing && !c.followCursor) place(h.x, h.y)

@@ -3,6 +3,7 @@
  * each step. This file has no Electron imports, so the unit tests can run it.
  * The design is in docs/agent.md.
  */
+import { t, type MessageKey } from './i18n'
 import { HIDDEN_CHARS, MAX_TOOL_ARGS, SERVER_ID, describeToolCall } from './mcp'
 import { MAX_REF, hostOf, parseWebUrl } from './browser'
 import type { Point } from './pointing'
@@ -262,8 +263,8 @@ const SENSITIVE = /pass(word|code|phrase)?\b|\bpin\b|\bcvv\b|\bcvc\b|secret|one[
  */
 export function sensitiveReason(a: AgentAction): string | null {
   if (a.kind !== 'type' && a.kind !== 'key') return null
-  if (a.field === 'password') return 'The model says that the field is a password field.'
-  if (SENSITIVE.test(a.target)) return `The field "${a.target}" looks like a secret.`
+  if (a.field === 'password') return t('action.secretModel')
+  if (SENSITIVE.test(a.target)) return t('action.secretLooks', { target: a.target })
   return null
 }
 
@@ -272,35 +273,57 @@ export function describeAction(a: AgentAction): string {
   if (a.kind === 'tool') return describeToolCall(a.server, a.tool, a.argsText)
   switch (a.kind) {
     case 'page_read':
-      return 'Read the page in the browser'
+      return t('action.pageRead')
     case 'page_click':
-      return `Click "${a.label ?? `element ${a.ref}`}" in the browser${a.pageUrl ? ` (${hostOf(a.pageUrl)})` : ''}`
+      return t('action.pageClick', {
+        label: a.label ?? t('action.element', { ref: a.ref }),
+        page: a.pageUrl ? ` (${hostOf(a.pageUrl)})` : ''
+      })
     case 'page_type':
-      return `Type "${a.text}" into "${a.label ?? `element ${a.ref}`}" in the browser${a.pageUrl ? ` (${hostOf(a.pageUrl)})` : ''}`
+      return t('action.pageType', {
+        text: a.text,
+        label: a.label ?? t('action.element', { ref: a.ref }),
+        page: a.pageUrl ? ` (${hostOf(a.pageUrl)})` : ''
+      })
     case 'page_go':
-      return `Open ${a.url} in the browser`
+      return t('action.pageGo', { url: a.url })
   }
-  const at = a.kind === 'type' || a.kind === 'key' ? '' : ` at "${a.target || `${a.x},${a.y}`}"`
+  const at =
+    a.kind === 'type' || a.kind === 'key'
+      ? ''
+      : t('action.at', { target: a.target || `${a.x},${a.y}` })
   switch (a.kind) {
     case 'move':
-      return `Move the pointer${at}`
+      return t('action.move', { at })
     case 'click': {
-      const what =
-        a.count === 2 ? 'Double-click' : a.button === 'left' ? 'Click' : `${cap(a.button)}-click`
-      return `${what}${at}`
+      if (a.count === 2) return t('action.doubleClick', { at })
+      if (a.button === 'left') return t('action.click', { at })
+      return t('action.buttonClick', { button: t(BUTTON_KEY[a.button]), at })
     }
     case 'scroll':
-      return `Scroll ${a.dir} by ${a.amount}${at}`
+      return t('action.scroll', { dir: t(DIR_KEY[a.dir]), amount: a.amount, at })
     case 'type': {
       // The prompt shows all of the text: the user must see what will be typed.
-      return `Type "${a.text}"${a.target ? ` into "${a.target}"` : ''}`
+      const into = a.target ? t('action.typeInto', { target: a.target }) : ''
+      return t('action.type', { text: a.text, into })
     }
     case 'key':
-      return `Press ${[...a.combo.modifiers, a.combo.key].join('+')}`
+      return t('action.key', { combo: [...a.combo.modifiers, a.combo.key].join('+') })
   }
 }
 
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
+const BUTTON_KEY = {
+  left: 'action.button.left',
+  right: 'action.button.right',
+  middle: 'action.button.middle'
+} as const satisfies Record<MouseButton, MessageKey>
+
+const DIR_KEY = {
+  up: 'action.dir.up',
+  down: 'action.dir.down',
+  left: 'action.dir.left',
+  right: 'action.dir.right'
+} as const satisfies Record<ScrollDir, MessageKey>
 
 /** An action after the app mapped the pixels of the model to global logical pixels. */
 export type ResolvedAction = AgentAction & {

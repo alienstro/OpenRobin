@@ -1,4 +1,8 @@
 import type { OnboardingSnapshot } from '../shared/ipc'
+import { applyI18n, onExternalLink, setRich, t } from './i18n'
+
+applyI18n()
+onExternalLink((url) => window.openrobinOnboarding.openExternal(url))
 
 const api = window.openrobinOnboarding
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T
@@ -32,7 +36,7 @@ function show(i: number): void {
     dot.className = n < index ? 'done' : n === index ? 'now' : ''
   })
   $('back').hidden = index === 0
-  $('next').textContent = index === STEPS.length - 1 ? 'Finish' : 'Next'
+  $('next').textContent = t(index === STEPS.length - 1 ? 'onboarding.finish' : 'onboarding.next')
   api.setStep(index)
   if (index !== 1) stopMic()
   if (index === 3) void loadShortcuts()
@@ -54,25 +58,22 @@ document.addEventListener('keydown', (e) => {
 // ---- 1. key ----
 
 const keyInput = $<HTMLInputElement>('key')
-$('get-key').addEventListener('click', (e) => {
-  e.preventDefault()
-  api.openExternal('https://openrouter.ai/keys')
-})
 
 $('test-key').addEventListener('click', async () => {
   const btn = $<HTMLButtonElement>('test-key')
   const out = $('key-status')
   btn.disabled = true
-  say(out, 'Testing…')
+  say(out, t('onboarding.testing'))
   try {
     const r = await api.testKey(keyInput.value)
     if (!r.ok) return say(out, r.message, 'bad')
     const typed = keyInput.value.trim()
     if (typed) {
       const err = await api.saveKey(typed)
-      if (err) return say(out, `${r.message} It could not be stored: ${err}`, 'bad')
+      if (err)
+        return say(out, t('onboarding.keyNotStored', { message: r.message, error: err }), 'bad')
       keyInput.value = ''
-      say(out, `${r.message} Stored in your system keychain.`, 'ok')
+      say(out, t('onboarding.keyStored', { message: r.message }), 'ok')
     } else {
       say(out, r.message, 'ok')
     }
@@ -101,16 +102,12 @@ $('test-mic').addEventListener('click', async () => {
   stopMic()
   const access = await api.micAccess()
   if (access === 'denied') {
-    return say(
-      out,
-      'The system blocked the microphone. Allow OpenRobin in your system privacy settings, then try again.',
-      'bad'
-    )
+    return say(out, t('onboarding.micBlocked'), 'bad')
   }
   try {
     micStream = await navigator.mediaDevices.getUserMedia({ audio: true })
   } catch (e) {
-    return say(out, `No microphone could be opened: ${(e as Error).message}`, 'bad')
+    return say(out, t('onboarding.micOpenFailed', { error: (e as Error).message }), 'bad')
   }
   micCtx = new AudioContext()
   const analyser = micCtx.createAnalyser()
@@ -119,7 +116,7 @@ $('test-mic').addEventListener('click', async () => {
   const buf = new Float32Array(analyser.fftSize)
   const started = Date.now()
   let peak = 0
-  say(out, 'Say a few words…')
+  say(out, t('onboarding.sayWords'))
   micTimer = window.setInterval(() => {
     analyser.getFloatTimeDomainData(buf)
     let sum = 0
@@ -127,9 +124,9 @@ $('test-mic').addEventListener('click', async () => {
     const rms = Math.sqrt(sum / buf.length)
     peak = Math.max(peak, rms)
     ;($('meter') as HTMLElement).style.width = `${Math.min(100, Math.round(rms * 600))}%`
-    if (peak > 0.02) say(out, 'I can hear you.', 'ok')
+    if (peak > 0.02) say(out, t('onboarding.hearYou'), 'ok')
     else if (Date.now() - started > 4000) {
-      say(out, "I can't hear anything. Is the microphone muted, or is another one selected?", 'bad')
+      say(out, t('onboarding.cantHear'), 'bad')
     }
   }, 80)
 })
@@ -142,24 +139,14 @@ const OFF = ['denied', 'restricted']
 async function showMacState(): Promise<void> {
   const p = await api.macPermissions()
   if (OFF.includes(p.microphone)) {
-    say(
-      $('mic-status'),
-      'The microphone is off for OpenRobin. Open the settings and turn it on.',
-      'bad'
-    )
+    say($('mic-status'), t('onboarding.macMicOff'), 'bad')
   }
   if (OFF.includes(p.screen)) {
-    say(
-      $('screen-status'),
-      'Screen Recording is off for OpenRobin. Turn it on, then start OpenRobin again.',
-      'bad'
-    )
+    say($('screen-status'), t('onboarding.macScreenOff'), 'bad')
   }
   say(
     $('access-status'),
-    p.accessibility
-      ? 'Accessibility is on.'
-      : 'Accessibility is off. Until you turn it on, push-to-talk needs a longer press and the double tap does not work.',
+    p.accessibility ? t('onboarding.accessOn') : t('onboarding.accessOff'),
     p.accessibility ? 'ok' : 'bad'
   )
 }
@@ -180,7 +167,7 @@ window.addEventListener('focus', () => {
 $('test-screen').addEventListener('click', async () => {
   const btn = $<HTMLButtonElement>('test-screen')
   btn.disabled = true
-  say($('screen-status'), 'Taking one screenshot…')
+  say($('screen-status'), t('onboarding.takingShot'))
   try {
     const r = await api.testCapture()
     say($('screen-status'), r.message, r.ok ? 'ok' : 'bad')
@@ -199,7 +186,7 @@ async function loadShortcuts(): Promise<void> {
     ...(list.length === 0
       ? [
           Object.assign(document.createElement('li'), {
-            textContent: 'The desktop lists none yet.'
+            textContent: t('onboarding.noShortcuts')
           })
         ]
       : list.map((s) => {
@@ -207,7 +194,7 @@ async function loadShortcuts(): Promise<void> {
           const name = document.createElement('span')
           name.textContent = s.description
           const keys = document.createElement('kbd')
-          keys.textContent = s.trigger || 'not set'
+          keys.textContent = s.trigger || t('onboarding.notSet')
           li.append(name, keys)
           return li
         }))
@@ -217,16 +204,16 @@ async function loadShortcuts(): Promise<void> {
 $('configure').addEventListener('click', async () => {
   const ok = await api.configureShortcuts()
   $('configure-status').textContent = ok
-    ? 'The desktop opened its shortcut editor.'
-    : 'Your desktop cannot open the editor from here. Use System Settings › Shortcuts › OpenRobin.'
+    ? t('onboarding.editorOpened')
+    : t('onboarding.editorFailed')
   void loadShortcuts()
 })
 
 api.onPtt((down) => {
   const live = $('ptt-live')
-  if (down) say(live, 'Key down: OpenRobin hears the shortcut.', 'ok')
+  if (down) say(live, t('onboarding.keyDown'), 'ok')
   else {
-    say(live, 'It works. The shortcut sends key down and key up.', 'ok')
+    say(live, t('onboarding.keyWorks'), 'ok')
   }
 })
 
@@ -236,8 +223,8 @@ morning.addEventListener('change', async () => {
   try {
     morning.checked = await api.setMorning(morning.checked)
     $('morning-status').textContent = morning.checked
-      ? 'Morning suggestions are on.'
-      : 'Morning suggestions are off.'
+      ? t('onboarding.morningOn')
+      : t('onboarding.morningOff')
   } finally {
     morning.disabled = false
   }
@@ -255,17 +242,12 @@ typed.addEventListener('change', async () => {
 $('demo').addEventListener('click', async () => {
   const btn = $<HTMLButtonElement>('demo')
   btn.disabled = true
-  say($('demo-status'), 'Asking…')
+  say($('demo-status'), t('onboarding.asking'))
   try {
     const ok = await api.runDemo()
-    if (ok)
-      say($('demo-status'), 'Done. If you saw the robin point at something, it all works.', 'ok')
+    if (ok) say($('demo-status'), t('onboarding.demoOk'), 'ok')
     else {
-      say(
-        $('demo-status'),
-        'The demo did not finish. Check your key (step 1) and your connection, then try again.',
-        'bad'
-      )
+      say($('demo-status'), t('onboarding.demoFailed'), 'bad')
     }
   } catch (e) {
     say($('demo-status'), (e as Error).message, 'bad')
@@ -277,27 +259,25 @@ $('demo').addEventListener('click', async () => {
 async function init(): Promise<void> {
   snap = await api.get()
   $('ptt-label').textContent = snap.hotkeyLabel
-  $('ptt-label-2').textContent = snap.hotkeyLabel
+  setRich($('later'), t('onboarding.laterHold', { hotkey: snap.hotkeyLabel }))
   typed.value = snap.typedTrigger
   morning.checked = snap.morningEnabled
   $('typed-status').textContent = snap.typedStatus
   say(
     $('key-status'),
     snap.key.source === 'none'
-      ? 'No key yet.'
+      ? t('onboarding.noKey')
       : snap.key.source === 'keychain'
-        ? 'A key is stored in your system keychain.'
-        : 'Using OPENROUTER_API_KEY from the environment (dev).',
+        ? t('onboarding.keyInKeychain')
+        : t('onboarding.keyFromEnv'),
     snap.key.source === 'none' ? '' : 'ok'
   )
   if (snap.platform === 'darwin') {
-    $('screen-help').textContent +=
-      ' macOS asks for Screen Recording permission. Turn it on, then start OpenRobin again.'
+    $('screen-help').textContent += ' ' + t('onboarding.screenHelpMac')
     for (const id of ['mac-mic', 'mac-screen', 'mac-access']) $(id).hidden = false
     void showMacState()
   } else if (snap.wayland) {
-    $('screen-help').textContent +=
-      ' On KDE no prompt appears. On other Wayland desktops, the system asks which screen to share.'
+    $('screen-help').textContent += ' ' + t('onboarding.screenHelpWayland')
   }
   show(0)
 }

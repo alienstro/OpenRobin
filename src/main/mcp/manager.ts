@@ -3,6 +3,7 @@
  * start) and closes them when it ends. A server that fails to connect does not stop the job.
  * The reply of a server is untrusted data. Design: docs/mcp.md.
  */
+import { t } from '../../shared/i18n'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
@@ -94,7 +95,7 @@ export class McpSession implements ToolBackend {
       this.clients.set(s.id, client)
       this.tools.push(...toToolInfos(s.id, tools, s.trustReadOnly))
     } catch (e) {
-      const why = e instanceof UnauthorizedError ? 'It needs a sign-in.' : (e as Error).message
+      const why = e instanceof UnauthorizedError ? t('mcp.needsSignIn') : (e as Error).message
       this.problems.push(`${s.name}: ${oneLine(why, 160)}`)
       log('mcp', 'connect failed', s.id, oneLine((e as Error).message, 160))
       await client?.close().catch(() => undefined)

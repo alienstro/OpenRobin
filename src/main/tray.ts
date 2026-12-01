@@ -5,28 +5,33 @@ import { newConversation, openTyped, stopAll } from './loop'
 import { openOnboarding } from './onboarding'
 import { openSettings } from './settings-window'
 import { openJobsWindow } from './agent'
+import { t } from '../shared/i18n'
 import { updateMenuItems } from './updater'
 
 let tray: Tray | null = null
-let activity = 'Ready'
+/** The marker of an idle app. The tray shows the translated text. */
+const READY = 'Ready'
+let activity = READY
 
 function buildMenu(): Menu {
-  const busy = activity !== 'Ready'
+  const busy = activity !== READY
   return Menu.buildFromTemplate([
     {
-      label: getApiKey() ? `OpenRobin: ${activity}` : 'OpenRobin: needs an API key',
+      label: getApiKey()
+        ? t('tray.status', { activity: busy ? activity : t('tray.status.ready') })
+        : t('tray.needsKey'),
       enabled: false
     },
-    { label: 'Type a question…', click: () => openTyped() },
-    { label: 'Agent jobs…', click: () => openJobsWindow() },
-    { label: 'Stop', enabled: busy, click: () => stopAll() },
-    { label: 'New conversation', click: () => newConversation() },
+    { label: t('tray.type'), click: () => openTyped() },
+    { label: t('tray.jobs'), click: () => openJobsWindow() },
+    { label: t('tray.stop'), enabled: busy, click: () => stopAll() },
+    { label: t('tray.newConversation'), click: () => newConversation() },
     { type: 'separator' },
-    { label: 'Settings…', click: () => openSettings() },
-    { label: 'Welcome tour…', click: () => openOnboarding() },
+    { label: t('tray.settings'), click: () => openSettings() },
+    { label: t('tray.tour'), click: () => openOnboarding() },
     ...updateMenuItems(),
     { type: 'separator' },
-    { label: 'Quit OpenRobin', click: () => app.quit() }
+    { label: t('tray.quit'), click: () => app.quit() }
   ])
 }
 
@@ -46,7 +51,7 @@ export function createTray(): void {
   const file = process.platform === 'darwin' ? 'trayTemplate.png' : 'tray.png'
   const icon = nativeImage.createFromPath(join(import.meta.dirname, '../../resources', file))
   tray = new Tray(icon.isEmpty() ? nativeImage.createEmpty() : icon)
-  tray.setToolTip('OpenRobin')
+  tray.setToolTip(t('tray.tooltip'))
   tray.setContextMenu(buildMenu())
   tray.on('click', () => openSettings())
 }

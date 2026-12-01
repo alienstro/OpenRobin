@@ -88,6 +88,8 @@ export const IPC = {
   mcpTest: 'mcp:test',
   mcpSignIn: 'mcp:sign-in',
   mcpTrust: 'mcp:trust',
+  /** A window asks for its locale code, one time, when its preload starts (sendSync). */
+  localeGet: 'locale:get',
   updateGet: 'update:get',
   updateCheck: 'update:check',
   updateRestart: 'update:restart',
