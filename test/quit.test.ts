@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { makeQuitHandler, within } from '../src/main/quit'
+import { EventEmitter } from 'node:events'
+import { installSignalQuit, makeQuitHandler, SIGNAL_EXIT_MS, within } from '../src/main/quit'
 
 describe('quit path (review S4)', () => {
   it('shuts down first, then asks to quit again, and lets the second quit pass', async () => {
@@ -28,6 +29,38 @@ describe('quit path (review S4)', () => {
     void within(new Promise(() => {}), 2000).then(() => (done = true))
     await vi.advanceTimersByTimeAsync(2000)
     expect(done).toBe(true)
+    vi.useRealTimers()
+  })
+})
+
+describe('signal quit (issue 15)', () => {
+  const setup = (): { proc: EventEmitter; quit: () => void; exit: () => void } => {
+    const proc = new EventEmitter()
+    const quit = vi.fn()
+    const exit = vi.fn()
+    installSignalQuit(proc as never, quit, exit)
+    return { proc, quit, exit }
+  }
+  it('quits on the first SIGTERM and on SIGINT', () => {
+    for (const sig of ['SIGTERM', 'SIGINT']) {
+      const { proc, quit } = setup()
+      proc.emit(sig)
+      expect(quit).toHaveBeenCalledOnce()
+    }
+  })
+  it('exits at once on a second signal', () => {
+    const { proc, exit } = setup()
+    proc.emit('SIGTERM')
+    expect(exit).not.toHaveBeenCalled()
+    proc.emit('SIGTERM')
+    expect(exit).toHaveBeenCalledOnce()
+  })
+  it('exits when the quit path stalls', () => {
+    vi.useFakeTimers()
+    const { proc, exit } = setup()
+    proc.emit('SIGTERM')
+    vi.advanceTimersByTime(SIGNAL_EXIT_MS)
+    expect(exit).toHaveBeenCalledOnce()
     vi.useRealTimers()
   })
 })

@@ -35,3 +35,27 @@ export function makeQuitHandler(
       .finally(quit)
   }
 }
+
+/** After a signal, the app may take this long to quit by itself. Then it exits (issue 15). */
+export const SIGNAL_EXIT_MS = 4000
+
+/**
+ * Quit on SIGTERM and SIGINT. Chromium runs its own quit path for a signal, and that path
+ * waited 40 s on an idle app. The app now takes the same path as the tray item, and exits at
+ * once when that path stalls.
+ */
+export function installSignalQuit(
+  proc: Pick<NodeJS.Process, 'on'>,
+  quit: () => void,
+  exit: () => void
+): void {
+  let signalled = false
+  const onSignal = (): void => {
+    if (signalled) return exit()
+    signalled = true
+    quit()
+    setTimeout(exit, SIGNAL_EXIT_MS).unref()
+  }
+  proc.on('SIGTERM', onSignal)
+  proc.on('SIGINT', onSignal)
+}

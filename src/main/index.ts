@@ -29,7 +29,7 @@ import {
   startJob,
   stopJob
 } from './agent'
-import { makeQuitHandler } from './quit'
+import { installSignalQuit, makeQuitHandler } from './quit'
 import { parseTaskCommand } from '../shared/agent-command'
 import { initPanel } from './panel'
 import { applyTypedTrigger } from './key-trigger'
@@ -65,6 +65,11 @@ app.setPath(
 )
 
 if (!app.requestSingleInstanceLock()) app.quit()
+installSignalQuit(
+  process,
+  () => app.quit(),
+  () => app.exit(0)
+)
 
 const status: Record<string, string> = {}
 const setStatus = (k: string, v: string): void => {
