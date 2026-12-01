@@ -83,7 +83,7 @@ describe('saved routines', () => {
     expect(normalizeRoutines(many)).toHaveLength(10)
   })
   it('reads the settings of the morning suggestions', () => {
-    expect(DEFAULT_SETTINGS.morningEnabled).toBe(true)
+    expect(DEFAULT_SETTINGS.morningEnabled).toBe(false)
     expect(normalizeSettings({ morningTime: '06:15', morningEnabled: false })).toMatchObject({
       morningTime: '06:15',
       morningEnabled: false

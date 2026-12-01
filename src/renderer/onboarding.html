@@ -17,7 +17,7 @@
         <img src="./assets/mascot/robin-idle.png" alt="" width="56" height="56" />
         <div class="grow">
           <h1>Welcome to OpenRobin</h1>
-          <p class="muted">Five quick steps. You can skip any of them.</p>
+          <p class="muted">Six quick steps. You can skip any of them.</p>
         </div>
         <button id="skip" type="button" class="secondary">Skip tour</button>
       </header>
@@ -116,8 +116,21 @@
         <p id="typed-status" class="muted small"></p>
       </section>
 
+      <section class="card step" id="step-morning" aria-labelledby="h-morning" hidden>
+        <h2 id="h-morning">5. Morning suggestions</h2>
+        <p class="muted">
+          Each morning, OpenRobin can suggest a few things to do. To do this, it sends one
+          screenshot and your recent memory to OpenRouter. It is off until you turn it on.
+        </p>
+        <label class="check"
+          ><input id="morning-on" type="checkbox" /> Turn on morning suggestions</label
+        >
+        <p id="morning-status" class="muted small"></p>
+        <p class="muted small">You can change this later in Settings.</p>
+      </section>
+
       <section class="card step" id="step-demo" aria-labelledby="h-demo" hidden>
-        <h2 id="h-demo">5. Try it</h2>
+        <h2 id="h-demo">6. Try it</h2>
         <p class="muted">
           OpenRobin hides this window, looks at your screen, and answers out loud in about ten
           seconds. Then it points at something.

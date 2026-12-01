@@ -93,6 +93,7 @@ export const IPC = {
   onboardShortcuts: 'onboard:shortcuts',
   onboardConfigure: 'onboard:configure',
   onboardTyped: 'onboard:typed',
+  onboardMorning: 'onboard:morning',
   onboardDemo: 'onboard:demo',
   onboardPerms: 'onboard:perms',
   onboardPane: 'onboard:pane',
@@ -404,6 +405,7 @@ export interface OnboardingSnapshot {
   hotkeyStatus: string
   typedTrigger: Settings['typedTrigger']
   typedStatus: string
+  morningEnabled: boolean
 }
 
 export interface PortalShortcutInfo {
@@ -444,6 +446,8 @@ export interface OnboardingApi {
   /** Opens the desktop shortcut editor (portal version 2). Resolves to false if it cannot. */
   configureShortcuts(): Promise<boolean>
   setTypedTrigger(t: Settings['typedTrigger']): Promise<string>
+  /** Turns the morning suggestions on or off. Resolves to the saved value. */
+  setMorning(on: boolean): Promise<boolean>
   onPtt(cb: (down: boolean) => void): void
   /** Hides the tour, asks a short question about the screen, and shows the tour again. */
   runDemo(): Promise<boolean>

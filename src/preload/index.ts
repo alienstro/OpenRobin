@@ -69,6 +69,7 @@ if (page.endsWith('panel.html')) {
     shortcuts: () => ipcRenderer.invoke(IPC.onboardShortcuts),
     configureShortcuts: () => ipcRenderer.invoke(IPC.onboardConfigure),
     setTypedTrigger: (t) => ipcRenderer.invoke(IPC.onboardTyped, t),
+    setMorning: (on) => ipcRenderer.invoke(IPC.onboardMorning, on),
     onPtt: (cb) => {
       ipcRenderer.on(IPC.onboardPtt, (_e, down: boolean) => cb(down))
     },
