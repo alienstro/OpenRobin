@@ -107,6 +107,12 @@ export function initLoop(deps: {
 
 export { onWalkAction, stopWalk }
 
+/** The agent registers how to stop its job. A user who takes over (tray, hotkey) stops it. */
+let stopJob: (reason: 'tray' | 'hotkey') => void = () => undefined
+export function setJobStopper(fn: (reason: 'tray' | 'hotkey') => void): void {
+  stopJob = fn
+}
+
 /** The memory block for this question, or null (memory off, or nothing known). */
 async function recall(query: string): Promise<string | null> {
   if (!getSettings().memoryEnabled) return null
@@ -163,6 +169,7 @@ export function newConversation(): void {
 
 /** Stop whatever the buddy is doing right now (tray "Stop"). */
 export function stopAll(): void {
+  stopJob('tray')
   cancelCurrent(true)
   state('idle')
 }
@@ -225,6 +232,7 @@ const capture = (pointer = getLastPointer()): Promise<ModelShots> =>
 
 /** Hotkey pressed: start listening (and cancel whatever the buddy was still doing). */
 export function pttDown(): void {
+  stopJob('hotkey')
   cancelCurrent()
   if (!getApiKey()) {
     showError(new AppError('no-key', 'No API key', 'key'))
@@ -315,6 +323,7 @@ function finishRun(ctl: AbortController): void {
 
 /** Open the box for a typed question (double tap, shortcut or tray). It stops the voice first. */
 export function openTyped(): void {
+  stopJob('hotkey')
   cancelCurrent()
   state('idle')
   if (!getApiKey()) {
@@ -333,6 +342,7 @@ export async function askText(text: string): Promise<boolean> {
     closePanel()
     return true
   }
+  stopJob('hotkey')
   cancelCurrent()
   if (!getApiKey()) {
     showError(new AppError('no-key', 'No API key', 'key'))

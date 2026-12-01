@@ -1,3 +1,5 @@
+import { DEFAULT_LIMITS } from './agent-job'
+
 /** User-editable settings (everything except the API key, which lives in the OS keychain). */
 export interface Settings {
   /** Vision + answer model (OpenRouter slug). */
@@ -20,6 +22,10 @@ export interface Settings {
   pinAnnotations: boolean
   /** The first-run tour was finished or skipped. */
   onboardingDone: boolean
+  /** Agent job caps (see docs/agent.md): steps, tokens and cost in USD for one job. */
+  agentMaxSteps: number
+  agentMaxTokens: number
+  agentMaxCostUsd: number
 }
 
 export const TYPED_TRIGGERS = ['double-ctrl', 'double-alt', 'double-shift', 'off'] as const
@@ -36,7 +42,10 @@ export const DEFAULT_SETTINGS: Settings = {
   typedTrigger: 'double-ctrl',
   memoryEnabled: true,
   pinAnnotations: true,
-  onboardingDone: false
+  onboardingDone: false,
+  agentMaxSteps: DEFAULT_LIMITS.maxSteps,
+  agentMaxTokens: DEFAULT_LIMITS.maxTokens,
+  agentMaxCostUsd: DEFAULT_LIMITS.maxCostUsd
 }
 
 /** Merge untrusted stored JSON over the defaults, keeping only known keys of the right type. */
@@ -58,6 +67,12 @@ export function normalizeSettings(raw: unknown): Settings {
   ] as const) {
     if (typeof o[k] === 'boolean') out[k] = o[k]
   }
+  // The caps stay inside safe bounds: a stored 0 or a huge number must not remove a cap.
+  const cap = (v: unknown, min: number, max: number, fallback: number): number =>
+    typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback
+  out.agentMaxSteps = Math.round(cap(o['agentMaxSteps'], 1, 100, out.agentMaxSteps))
+  out.agentMaxTokens = Math.round(cap(o['agentMaxTokens'], 10_000, 2_000_000, out.agentMaxTokens))
+  out.agentMaxCostUsd = cap(o['agentMaxCostUsd'], 0.05, 20, out.agentMaxCostUsd)
   const trigger = TYPED_TRIGGERS.find((t) => t === o['typedTrigger'])
   if (trigger) out.typedTrigger = trigger
   return out

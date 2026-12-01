@@ -25,7 +25,17 @@ export function getBus(): BusExt {
  * ("An app id is required"). xdg-desktop-portal >= 1.19 has a Registry interface for this.
  * Needs dev.openrobin.OpenRobin.desktop installed (see scripts/install-desktop-entry.sh).
  */
-export async function registerAppId(): Promise<void> {
+let registered: Promise<void> | null = null
+export function registerAppId(): Promise<void> {
+  // One connection can register only once. The hotkeys, the agent input and Esc share it.
+  registered ??= register().catch((e) => {
+    registered = null
+    throw e
+  })
+  return registered
+}
+
+async function register(): Promise<void> {
   const b = getBus()
   const obj = await b.getProxyObject(
     'org.freedesktop.portal.Desktop',
@@ -33,4 +43,27 @@ export async function registerAppId(): Promise<void> {
   )
   const reg = obj.getInterface('org.freedesktop.host.portal.Registry') as unknown as DBusIface
   await reg.Register(APP_ID, {})
+}
+
+/**
+ * Wait for the Response signal of a portal request. Call it BEFORE the method that starts the
+ * request, with the same `handle_token`, so the answer cannot arrive before the listener.
+ */
+export function portalRequest(
+  bus: BusExt,
+  token: string
+): Promise<{ code: number; results: Record<string, dbus.Variant> }> {
+  const sender = bus.name.slice(1).replace(/\./g, '_')
+  const path = `/org/freedesktop/portal/desktop/request/${sender}/${token}`
+  return new Promise((resolve) => {
+    void bus._addMatch(`type='signal',interface='org.freedesktop.portal.Request',path='${path}'`)
+    const onMsg = (msg: dbus.Message): void => {
+      if (msg.path === path && msg.member === 'Response') {
+        bus.removeListener('message', onMsg)
+        const [code, results] = msg.body as [number, Record<string, dbus.Variant>]
+        resolve({ code, results })
+      }
+    }
+    bus.on('message', onMsg)
+  })
 }

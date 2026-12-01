@@ -16,9 +16,11 @@ files:
   - package.json
   # Keep only the macOS key-hook binaries.
   - '!node_modules/uiohook-napi/prebuilds/{linux-*,win32-*}/**'
+  # The agent input module: the macOS binary only (universal: both Mac architectures).
+  - '!node_modules/@nut-tree-fork/libnut-linux/**'
 asarUnpack:
   - '**/*.node'
-# The only native module (uiohook-napi) ships prebuilt binaries for both Mac architectures.
+# The native modules (uiohook-napi, libnut-darwin) ship prebuilt binaries for both Mac architectures.
 npmRebuild: false
 afterSign: scripts/mac-adhoc-sign.cjs
 mac:

@@ -37,6 +37,8 @@
     "vitest": "^5.1.2"
   },
   "optionalDependencies": {
+    "@nut-tree-fork/libnut-darwin": "^2.7.5",
+    "@nut-tree-fork/libnut-linux": "^2.7.5",
     "uiohook-napi": "^1.5.5"
   }
 }

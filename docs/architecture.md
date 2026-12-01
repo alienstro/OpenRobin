@@ -1,4 +1,4 @@
-# Architecture (phase 3)
+# Architecture (phase 5a)
 
 ```
  hotkey / typed question ─► main/loop.ts
@@ -54,3 +54,8 @@
   `history.json`). `src/main/prompt.ts` builds the prompts, with the memory block. See
   [memory.md](memory.md).
 - `src/main/onboarding.ts` + `src/renderer/onboarding.*`: the first-run tour.
+- `src/main/agent/` + `src/shared/agent-*.ts`: agent jobs. `job.ts` is the step loop (no Electron
+  imports). `shared/agent-gate.ts` is the approval gate. `takeback.ts` and `shared/agent-watch.ts`
+  stop a job on Esc or a mouse move. `input-portal.ts` (Wayland) and `input-nut.ts` (macOS, X11)
+  are the two backends of one interface. `index.ts` ties them to the windows. See
+  [agent.md](agent.md).

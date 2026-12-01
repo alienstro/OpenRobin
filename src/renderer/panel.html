@@ -36,6 +36,27 @@
         <button id="walk-next" type="button">Next</button>
       </div>
     </section>
+    <section id="agent" class="walk agent" aria-live="polite" hidden>
+      <div class="walk-head">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span class="walk-title">OpenRobin is in control</span>
+        <span id="agent-count" class="walk-count"></span>
+      </div>
+      <p id="agent-task" class="agent-task"></p>
+      <p id="agent-line" class="walk-caption"></p>
+      <p id="agent-hint" class="agent-hint"></p>
+      <div id="agent-approve" class="agent-approve" hidden>
+        <p id="agent-action" class="agent-action"></p>
+        <div class="walk-buttons">
+          <button id="agent-deny" type="button" class="secondary">Deny</button>
+          <button id="agent-job" type="button" class="secondary">Allow for this job</button>
+          <button id="agent-once" type="button">Allow once</button>
+        </div>
+      </div>
+      <div id="agent-bar" class="walk-buttons">
+        <button id="agent-stop" type="button" class="secondary">Stop</button>
+      </div>
+    </section>
     <script type="module" src="./panel.ts"></script>
   </body>
 </html>

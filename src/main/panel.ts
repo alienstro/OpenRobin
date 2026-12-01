@@ -5,7 +5,14 @@
  */
 import { BrowserWindow, ipcMain, screen } from 'electron'
 import { join } from 'node:path'
-import { IPC, type PanelInit, type WalkAction, type WalkCard } from '../shared/ipc'
+import {
+  IPC,
+  type AgentCard,
+  type AgentCardAction,
+  type PanelInit,
+  type WalkAction,
+  type WalkCard
+} from '../shared/ipc'
 import { displayAt, placePanel } from '../shared/pointing'
 import { fixedCorner, getLastPointer, setPanelPlacement } from './cursor'
 import { log } from './log'
@@ -15,6 +22,8 @@ const ASK_HEIGHT = 64
 const PILL_HEIGHT = 40
 const PILLS_PAD = 12
 const WALK_HEIGHT = 168
+const AGENT_HEIGHT = 150
+const APPROVE_HEIGHT = 214
 /** The step card sits in the bottom-right corner, above a task bar. */
 const WALK_MARGIN = { right: 24, bottom: 88 }
 /** A panel that nobody uses goes away after this time. */
@@ -25,14 +34,20 @@ let timer: NodeJS.Timeout | undefined
 let onAsk: (text: string) => void = () => undefined
 let onWalk: (action: WalkAction) => void = () => undefined
 let onDismiss: () => void = () => undefined
+let onAgent: (action: AgentCardAction) => void = () => undefined
 let mode: PanelInit['mode'] | null = null
+/** The agent card in the window is the approval prompt (next to the pointer). */
+let agentApprove = false
 
 export function initPanel(deps: {
   onAsk: (text: string) => void
   onWalk: (action: WalkAction) => void
   /** The user closed the box (Escape or a click outside) without asking. */
   onDismiss: () => void
+  /** A button of the agent card: Stop, or the answer to the approval prompt. */
+  onAgent: (action: AgentCardAction) => void
 }): void {
+  onAgent = deps.onAgent
   onAsk = deps.onAsk
   onWalk = deps.onWalk
   onDismiss = deps.onDismiss
@@ -41,13 +56,19 @@ export function initPanel(deps: {
     if (action === 'next' || action === 'stop') onWalk(action)
   })
   const trusted = (e: Electron.IpcMainEvent): boolean => !!win && e.sender === win.webContents
+  ipcMain.on(IPC.panelAgent, (e, action: unknown) => {
+    if (!trusted(e) || mode !== 'agent') return
+    if (action === 'stop' || action === 'once' || action === 'job' || action === 'deny') {
+      onAgent(action)
+    }
+  })
   ipcMain.on(IPC.panelAsk, (e, text: unknown) => {
     if (!trusted(e) || typeof text !== 'string' || !text.trim()) return
     closePanel()
     onAsk(text.trim().slice(0, 500))
   })
   ipcMain.on(IPC.panelClose, (e) => {
-    if (!trusted(e) || mode === 'walk') return
+    if (!trusted(e) || mode === 'walk' || mode === 'agent') return
     closePanel()
     onDismiss()
   })
@@ -72,13 +93,14 @@ function open(init: PanelInit, height: number): void {
   const displays = screen.getAllDisplays().map((d) => ({ bounds: d.bounds }))
   const bounds = (displayAt(displays, pointer) ?? displays[0])?.bounds
   if (!bounds) return
-  const at =
-    init.mode === 'walk'
-      ? {
-          x: bounds.x + bounds.width - WIDTH - WALK_MARGIN.right,
-          y: bounds.y + bounds.height - height - WALK_MARGIN.bottom
-        }
-      : placePanel(pointer, { width: WIDTH, height }, bounds)
+  // The approval prompt sits next to the pointer. The other cards sit in the corner.
+  const corner = init.mode === 'walk' || (init.mode === 'agent' && !init.agent?.approve)
+  const at = corner
+    ? {
+        x: bounds.x + bounds.width - WIDTH - WALK_MARGIN.right,
+        y: bounds.y + bounds.height - height - WALK_MARGIN.bottom
+      }
+    : placePanel(pointer, { width: WIDTH, height }, bounds)
   const caption = `openrobin panel ${init.mode}`
   const w = new BrowserWindow({
     x: at.x,
@@ -135,7 +157,7 @@ function open(init: PanelInit, height: number): void {
     activate: ask
   })
   // The walkthrough card stays until the walkthrough ends.
-  if (init.mode !== 'walk') timer = setTimeout(closePanel, LIFETIME_MS)
+  if (init.mode !== 'walk' && init.mode !== 'agent') timer = setTimeout(closePanel, LIFETIME_MS)
   log('panel', 'open', init.mode, at)
 }
 
@@ -157,3 +179,20 @@ export function showWalkCard(walk: WalkCard): void {
 
 /** True while the walkthrough card is on the screen. */
 export const walkCardShown = (): boolean => mode === 'walk'
+
+/**
+ * Show or update the card of an agent job. With `approve` it is the approval prompt, next to the
+ * pointer. It never takes the focus, so the typed text of the agent goes to the right window.
+ */
+export function showAgentCard(agent: AgentCard): void {
+  // The same kind of card: send the new text. A new window each time would flicker.
+  if (win && !win.isDestroyed() && mode === 'agent' && agentApprove === !!agent.approve) {
+    win.webContents.send(IPC.panelInit, { mode: 'agent', suggestions: [], agent })
+    return
+  }
+  agentApprove = !!agent.approve
+  open({ mode: 'agent', suggestions: [], agent }, agent.approve ? APPROVE_HEIGHT : AGENT_HEIGHT)
+}
+
+/** True while the agent card or the approval prompt is on the screen. */
+export const agentCardShown = (): boolean => mode === 'agent'

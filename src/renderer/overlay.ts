@@ -90,6 +90,12 @@ window.openrobin.onBuddyMove((m) => {
   }
 })
 
+window.openrobin.onControl((c) => {
+  const frame = $<HTMLDivElement>('control')
+  frame.hidden = !c.on
+  $<HTMLSpanElement>('control-text').textContent = `OpenRobin is in control. ${c.hint}`
+})
+
 window.openrobin.onPttState(() => wake())
 
 window.openrobin.onBuddyState((s: BuddyState) => {

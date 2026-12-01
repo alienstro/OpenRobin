@@ -9,6 +9,7 @@ import type {
   BuddyState,
   ClipEvent,
   ClipMessage,
+  ControlState,
   MicCommand,
   MicResult,
   OverlayConfig,
@@ -159,6 +160,7 @@ export const sendStatus = (lines: Record<string, string>): void => send(IPC.stat
 export const sendBuddyState = (s: BuddyState): void => send(IPC.buddyState, s)
 export const sendBubble = (b: BubbleMessage | null): void => send(IPC.bubble, b)
 export const sendPoint = (p: PointMessage | null): void => send(IPC.point, p)
+export const sendControl = (c: ControlState): void => send(IPC.control, c)
 export const sendConfig = (c: OverlayConfig): void => send(IPC.overlayConfig, c)
 export const sendMic = (c: MicCommand): void => sendPrimary(IPC.mic, c)
 export const sendClip = (c: ClipMessage): void => sendPrimary(IPC.playClip, c)

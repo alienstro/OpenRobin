@@ -1,7 +1,7 @@
 import { globalShortcut } from 'electron'
 import dbus from 'dbus-next'
 import { log } from './log'
-import { getBus, registerAppId, type DBusIface } from './dbus-types'
+import { getBus, portalRequest, registerAppId, type DBusIface } from './dbus-types'
 
 export type PttSource = 'portal' | 'globalShortcut' | 'keyhook'
 export interface PttHandlers {
@@ -60,23 +60,7 @@ export async function startPortalHotkey(
   const bus = getBus()
   const obj = await bus.getProxyObject(PORTAL, PATH)
   const gs = obj.getInterface('org.freedesktop.portal.GlobalShortcuts') as unknown as DBusIface
-  const sender = bus.name.slice(1).replace(/\./g, '_')
-
-  const request = (
-    token: string
-  ): Promise<{ code: number; results: Record<string, dbus.Variant> }> =>
-    new Promise((resolve) => {
-      const path = `/org/freedesktop/portal/desktop/request/${sender}/${token}`
-      void bus._addMatch(`type='signal',interface='org.freedesktop.portal.Request',path='${path}'`)
-      const onMsg = (msg: dbus.Message): void => {
-        if (msg.path === path && msg.member === 'Response') {
-          bus.removeListener('message', onMsg)
-          const [code, results] = msg.body as [number, Record<string, dbus.Variant>]
-          resolve({ code, results })
-        }
-      }
-      bus.on('message', onMsg)
-    })
+  const request = (token: string): ReturnType<typeof portalRequest> => portalRequest(bus, token)
 
   const V = (sig: string, v: unknown): dbus.Variant => new dbus.Variant(sig, v)
 

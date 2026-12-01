@@ -123,6 +123,14 @@ export async function startKwinCursor(
 }
 
 let lastPointer: CursorPoint | null = null
+let lastSource: BuddyMove['source'] | null = null
+
+/** Where the last pointer position came from. The agent needs a real feed, not a fixed corner. */
+export const getPointerSource = (): BuddyMove['source'] | null => lastSource
+/** Set at start, because the KWin script reports only when the pointer moves. */
+export const setPointerSource = (s: BuddyMove['source']): void => {
+  lastSource = s
+}
 
 /** The last pointer position in global logical px, or null before the first report. */
 export const getLastPointer = (): CursorPoint | null => lastPointer
@@ -130,6 +138,7 @@ export const getLastPointer = (): CursorPoint | null => lastPointer
 /** Convert a global pointer position to a move of the robin on the display that holds it. */
 export function toBuddyMove(p: CursorPoint, source: BuddyMove['source']): BuddyMove | null {
   lastPointer = p
+  lastSource = source
   const d = displayAt(
     screen.getAllDisplays().map((x) => ({ bounds: x.bounds, id: x.id })),
     p

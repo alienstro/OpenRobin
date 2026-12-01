@@ -1,0 +1,237 @@
+/**
+ * The actions of an agent job and the rules about them. The model writes one JSON object for
+ * each step. This file has no Electron imports, so the unit tests can run it.
+ * The design is in docs/agent.md.
+ */
+import type { Point } from './pointing'
+
+export const MOUSE_BUTTONS = ['left', 'right', 'middle'] as const
+export type MouseButton = (typeof MOUSE_BUTTONS)[number]
+export const SCROLL_DIRS = ['up', 'down', 'left', 'right'] as const
+export type ScrollDir = (typeof SCROLL_DIRS)[number]
+/** What the model says about the field that holds the keyboard focus. */
+export type FieldKind = 'text' | 'password' | 'unknown'
+
+/** Keys that the agent may press alone. */
+export const NAMED_KEYS = [
+  'Enter',
+  'Tab',
+  'Backspace',
+  'Delete',
+  'Escape',
+  'Up',
+  'Down',
+  'Left',
+  'Right',
+  'Home',
+  'End',
+  'PageUp',
+  'PageDown',
+  'Space'
+] as const
+export const MODIFIERS = ['ctrl', 'alt', 'shift', 'meta'] as const
+export type Modifier = (typeof MODIFIERS)[number]
+
+export interface KeyCombo {
+  modifiers: Modifier[]
+  /** A name from NAMED_KEYS, or one letter or digit. */
+  key: string
+}
+
+/** Where the model points: pixels of the image of one screen. */
+interface Spot {
+  x: number
+  y: number
+  screen: number
+}
+
+export type AgentAction =
+  | ({ kind: 'move'; target: string } & Spot)
+  | ({ kind: 'click'; button: MouseButton; count: 1 | 2; target: string } & Spot)
+  | ({ kind: 'scroll'; dir: ScrollDir; amount: number; target: string } & Spot)
+  | { kind: 'type'; text: string; field: FieldKind; target: string }
+  | { kind: 'key'; combo: KeyCombo; field: FieldKind; target: string }
+
+/** An action that moves, clicks, scrolls or types. These need the approval of the user. */
+export type ActionKind = AgentAction['kind']
+
+/** The model ends the job with one of these. They do nothing on the screen. */
+export type AgentEnd = { kind: 'done'; summary: string } | { kind: 'fail'; reason: string }
+
+export interface AgentReply {
+  thought: string
+  step: AgentAction | AgentEnd
+}
+
+export class ReplyError extends Error {}
+
+export const MAX_TYPE_CHARS = 400
+export const MAX_SCROLL = 15
+const MAX_LABEL = 80
+const MAX_THOUGHT = 240
+
+const clip = (s: unknown, n: number): string =>
+  typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, n) : ''
+
+/** The first JSON object in the text. The model may add a code fence or a few words. */
+function extractJson(text: string): unknown {
+  const start = text.indexOf('{')
+  if (start < 0) throw new ReplyError('The reply holds no JSON object.')
+  let depth = 0
+  let inString = false
+  for (let i = start; i < text.length; i++) {
+    const c = text[i]
+    if (inString) {
+      if (c === '\\') i++
+      else if (c === '"') inString = false
+    } else if (c === '"') inString = true
+    else if (c === '{') depth++
+    else if (c === '}' && --depth === 0) {
+      try {
+        return JSON.parse(text.slice(start, i + 1))
+      } catch {
+        throw new ReplyError('The JSON of the reply is not valid.')
+      }
+    }
+  }
+  throw new ReplyError('The JSON of the reply is not complete.')
+}
+
+const num = (v: unknown, name: string): number => {
+  if (typeof v !== 'number' || !Number.isFinite(v))
+    throw new ReplyError(`"${name}" must be a number.`)
+  return v
+}
+
+function spot(a: Record<string, unknown>): Spot {
+  const screen = a['screen'] === undefined ? 1 : num(a['screen'], 'screen')
+  return { x: num(a['x'], 'x'), y: num(a['y'], 'y'), screen: Math.max(1, Math.round(screen)) }
+}
+
+const field = (a: Record<string, unknown>): FieldKind =>
+  a['field'] === 'password' || a['field'] === 'text' ? a['field'] : 'unknown'
+
+/** Parse "ctrl+a", "Enter", "shift+Tab". Returns null when the combo is not allowed. */
+export function parseCombo(raw: string): KeyCombo | null {
+  const parts = raw
+    .split('+')
+    .map((p) => p.trim())
+    .filter(Boolean)
+  const key = parts.pop()
+  if (!key || parts.length > 3) return null
+  const modifiers: Modifier[] = []
+  for (const p of parts) {
+    const m = MODIFIERS.find((x) => x === p.toLowerCase())
+    if (!m) return null
+    if (!modifiers.includes(m)) modifiers.push(m)
+  }
+  const named = NAMED_KEYS.find((n) => n.toLowerCase() === key.toLowerCase())
+  if (named) return { modifiers, key: named }
+  if (/^[a-z0-9]$/i.test(key)) return { modifiers, key: key.toLowerCase() }
+  return null
+}
+
+/** Read the reply of the model for one step. Throws ReplyError when it has no valid step. */
+export function parseAgentReply(text: string): AgentReply {
+  const raw = extractJson(text)
+  if (!raw || typeof raw !== 'object') throw new ReplyError('The reply is not an object.')
+  const o = raw as Record<string, unknown>
+  const thought = clip(o['thought'], MAX_THOUGHT)
+  const a = o['action']
+  if (!a || typeof a !== 'object') throw new ReplyError('The reply has no "action".')
+  const act = a as Record<string, unknown>
+  const target = clip(act['target'], MAX_LABEL)
+  switch (act['type']) {
+    case 'done':
+      return { thought, step: { kind: 'done', summary: clip(act['summary'], 300) || 'Done.' } }
+    case 'fail':
+      return { thought, step: { kind: 'fail', reason: clip(act['reason'], 300) || 'Stopped.' } }
+    case 'move':
+      return { thought, step: { kind: 'move', target, ...spot(act) } }
+    case 'click': {
+      const button = MOUSE_BUTTONS.find((b) => b === act['button']) ?? 'left'
+      const count = act['count'] === 2 ? 2 : 1
+      return { thought, step: { kind: 'click', button, count, target, ...spot(act) } }
+    }
+    case 'scroll': {
+      const dir = SCROLL_DIRS.find((d) => d === act['dir'])
+      if (!dir) throw new ReplyError('"dir" must be up, down, left or right.')
+      const amount = Math.min(
+        MAX_SCROLL,
+        Math.max(1, Math.round(num(act['amount'] ?? 3, 'amount')))
+      )
+      return { thought, step: { kind: 'scroll', dir, amount, target, ...spot(act) } }
+    }
+    case 'type': {
+      if (typeof act['text'] !== 'string' || act['text'] === '') {
+        throw new ReplyError('"text" must be a text.')
+      }
+      if (act['text'].length > MAX_TYPE_CHARS) {
+        throw new ReplyError(`"text" is longer than ${MAX_TYPE_CHARS} characters.`)
+      }
+      return { thought, step: { kind: 'type', text: act['text'], field: field(act), target } }
+    }
+    case 'key': {
+      const combo = typeof act['key'] === 'string' ? parseCombo(act['key']) : null
+      if (!combo) throw new ReplyError(`"key" is not an allowed key: ${clip(act['key'], 30)}`)
+      return { thought, step: { kind: 'key', combo, field: field(act), target } }
+    }
+    default:
+      throw new ReplyError(`Unknown action type: ${clip(act['type'], 30)}`)
+  }
+}
+
+export function isEnd(step: AgentAction | AgentEnd): step is AgentEnd {
+  return step.kind === 'done' || step.kind === 'fail'
+}
+
+const SENSITIVE = /pass(word|code|phrase)?\b|\bpin\b|\bcvv\b|\bcvc\b|secret|one[- ]time|\botp\b/i
+
+/**
+ * The reason why the agent must not type into a field, or null. The model says what the field is.
+ * This is a best effort: the approval of the user is the real guard.
+ */
+export function sensitiveReason(a: AgentAction): string | null {
+  if (a.kind !== 'type' && a.kind !== 'key') return null
+  if (a.field === 'password') return 'The model says that the field is a password field.'
+  if (SENSITIVE.test(a.target)) return `The field "${a.target}" looks like a secret.`
+  return null
+}
+
+/** A short text for the approval prompt and the job log. It never shows typed text in full. */
+export function describeAction(a: AgentAction): string {
+  const at = a.kind === 'type' || a.kind === 'key' ? '' : ` at "${a.target || `${a.x},${a.y}`}"`
+  switch (a.kind) {
+    case 'move':
+      return `Move the pointer${at}`
+    case 'click': {
+      const what =
+        a.count === 2 ? 'Double-click' : a.button === 'left' ? 'Click' : `${cap(a.button)}-click`
+      return `${what}${at}`
+    }
+    case 'scroll':
+      return `Scroll ${a.dir} by ${a.amount}${at}`
+    case 'type': {
+      const t = a.text.length > 40 ? `${a.text.slice(0, 40)}…` : a.text
+      return `Type "${t}"${a.target ? ` into "${a.target}"` : ''}`
+    }
+    case 'key':
+      return `Press ${[...a.combo.modifiers, a.combo.key].join('+')}`
+  }
+}
+
+const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
+
+/** An action after the app mapped the pixels of the model to global logical pixels. */
+export type ResolvedAction = AgentAction & {
+  /** Global logical position of the target, for the actions that point. */
+  at?: Point
+  /** Display that holds the target, for the drawing. */
+  displayId?: number
+  /** The position inside the overlay of that display. */
+  local?: Point
+}
+
+/** The error text that goes back to the model when its reply was not valid. */
+export const REPLY_HELP =
+  'Your last reply was not valid. Reply with one JSON object only: {"thought": "...", "action": {...}}.'

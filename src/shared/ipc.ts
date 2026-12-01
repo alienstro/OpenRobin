@@ -1,4 +1,5 @@
 /** IPC channel names + payload types shared by main, preloads and renderers. */
+import type { JobRecord } from './agent-job'
 import type { Annotation, Shape } from './annotations'
 import type { ModelInfo } from './models'
 import type { Settings } from './settings'
@@ -44,6 +45,18 @@ export const IPC = {
   panelClose: 'panel:close',
   /** panel -> main: a button of the walkthrough card. */
   panelWalk: 'panel:walk',
+  /** panel -> main: a button of the agent card (Stop, or an answer to the approval prompt). */
+  panelAgent: 'panel:agent',
+  /** main -> overlay: show or hide the "OpenRobin is in control" frame. */
+  control: 'overlay:control',
+
+  // Jobs window (agent jobs): the live steps, Stop and the history
+  jobsGet: 'jobs:get',
+  jobsStart: 'jobs:start',
+  jobsStop: 'jobs:stop',
+  jobsClear: 'jobs:clear',
+  /** main -> jobs window: the state changed. */
+  jobsUpdate: 'jobs:update',
 
   // Settings window (renderer -> main, invoke/handle)
   settingsGet: 'settings:get',
@@ -166,6 +179,14 @@ export interface OverlayApi {
   onStopAudio(cb: () => void): void
   sendClipEvent(e: ClipEvent): void
   onConfig(cb: (c: OverlayConfig) => void): void
+  onControl(cb: (c: ControlState) => void): void
+}
+
+/** The "OpenRobin is in control" frame of the overlay. */
+export interface ControlState {
+  on: boolean
+  /** How the user takes back control, for example "Press Esc or move the mouse." */
+  hint: string
 }
 
 // ---- Question panel ----
@@ -183,11 +204,28 @@ export interface WalkCard {
 
 export type WalkAction = 'next' | 'stop'
 
+/** The card of an agent job: what it does now, and the approval prompt when one waits. */
+export interface AgentCard {
+  task: string
+  step: number
+  maxSteps: number
+  /** What the agent does now ("Looking at the screen…"). */
+  line: string
+  /** The action that waits for the user. Without it, the card only shows the state. */
+  approve?: { action: string }
+  /** How to take back control. */
+  hint: string
+}
+
+/** A button of the agent card. */
+export type AgentCardAction = 'stop' | 'once' | 'job' | 'deny'
+
 export interface PanelInit {
   /** 'ask' shows a text box. 'pills' shows follow-up questions. 'walk' shows the step card. */
-  mode: 'ask' | 'pills' | 'walk'
+  mode: 'ask' | 'pills' | 'walk' | 'agent'
   suggestions: string[]
   walk?: WalkCard
+  agent?: AgentCard
 }
 
 export interface PanelApi {
@@ -195,6 +233,31 @@ export interface PanelApi {
   ask(text: string): void
   close(): void
   walk(action: WalkAction): void
+  agent(action: AgentCardAction): void
+}
+
+// ---- Jobs window ----
+
+export interface JobsSnapshot {
+  /** The job that runs now, or null. */
+  current: JobRecord | null
+  /** Past jobs, newest first. Text only. */
+  history: JobRecord[]
+  /** The model has a key and the input backend can start. */
+  ready: boolean
+  /** The reason why a job cannot start now, or ''. */
+  blocked: string
+  /** The name of the input backend, for the footer. */
+  backend: string
+}
+
+export interface JobsApi {
+  get(): Promise<JobsSnapshot>
+  /** Resolves to an error text, or null when the job started. */
+  start(task: string): Promise<string | null>
+  stop(): void
+  clearHistory(): Promise<void>
+  onUpdate(cb: (s: JobsSnapshot) => void): void
 }
 
 // ---- Settings window ----

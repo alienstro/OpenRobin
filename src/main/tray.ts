@@ -4,6 +4,7 @@ import { getApiKey } from './keystore'
 import { newConversation, openTyped, stopAll } from './loop'
 import { openOnboarding } from './onboarding'
 import { openSettings } from './settings-window'
+import { openJobsWindow } from './agent'
 
 let tray: Tray | null = null
 let activity = 'Ready'
@@ -16,6 +17,7 @@ function buildMenu(): Menu {
       enabled: false
     },
     { label: 'Type a question…', click: () => openTyped() },
+    { label: 'Agent jobs…', click: () => openJobsWindow() },
     { label: 'Stop', enabled: busy, click: () => stopAll() },
     { label: 'New conversation', click: () => newConversation() },
     { type: 'separator' },

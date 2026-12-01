@@ -288,3 +288,42 @@ Not verified (❓), or limits (⚠️):
 - ⚠️ **Cost.** About one screenshot per 1.5 s while a shape is pinned or a step shows. A walkthrough
   asks the model once for each step (one image each). Notes for the memory cost one short text
   request after a quiet conversation.
+
+## Phase 5a: agent input and take back
+
+Live checks ran in the private test desktop (`scripts/nested-kwin.sh`: nested KWin 6.8, native
+Wayland, 1280x800, scale 1, mock model). The test desktop ran with its own `XDG_CONFIG_HOME` and
+`XDG_DATA_HOME`, because the portal writes shortcuts to `kglobalshortcutsrc`. A tool that sends
+input to the nested KWin (`org_kde_kwin_fake_input`, with `KWIN_WAYLAND_NO_PERMISSION_CHECKS=1`)
+played the user: it clicked the buttons of the consent dialog and of the approval prompt, and moved
+the mouse. A target window logged every event that it received.
+
+- ✅ **RemoteDesktop portal.** Version 2. The consent dialog shows, and the job waits for it. After
+  "Allow" the portal gives one stream with its position and size. Absolute pointer motion uses the
+  stream node and **global logical** pixels (minus the stream position).
+- ✅ **A whole job on a real target.** Click on a field, type "Robin" (capital letter included, so
+  the shift state works), click a button (the page got `button clicked`), scroll (`wheel`). Each
+  action needed its prompt. "Allow for this job" on the click covered the second click. The job
+  ended `done`, with 7 700 tokens and $0.02 counted from the mock usage.
+- ✅ **Approval is real.** Three "Deny" clicks on the card: the target page got no click and no key,
+  and the job ended after the third answer. A real click on the card works although the card
+  window is `focusable: false`.
+- ✅ **Take back.** A mouse move while the model thinks: the job stopped at once with "You moved the
+  mouse." The Esc key (GlobalShortcuts session bound while the job runs): "You pressed Esc." A
+  second job bound Esc again after the first job closed its session.
+- ✅ **Own clicks do not stop the job.** The click on "Allow" in the consent dialog and the clicks on
+  the prompt did not count as a take back. This was a bug in the first version: the mouse watch
+  now starts after the input session is open.
+- ✅ **One app id per connection.** `registerAppId` runs once per D-Bus connection. A second call
+  failed with "Connection already associated with an application ID" (found by the live test).
+- ⚠️ **First use asks twice.** The desktop asks to confirm the Escape shortcut, and asks for remote
+  control. A "do it without asking next time" box in the second dialog skips it later. KDE then
+  opens its wallet wizard in a new profile, to keep the token.
+- ❓ **Esc after a job.** The job closes its portal session, so OpenRobin no longer gets Esc. The
+  test tool could not send keys to another window, so "Esc reaches other apps after a job" is
+  not shown by a test. Check it by hand: finish a job, then press Esc in a text field.
+- ❓ **Several monitors** (the stream list and the offset are unit-tested, not run live), **GNOME**
+  (the RemoteDesktop portal exists there, nothing ran), **X11** and **macOS** (`libnut`).
+  Nothing ran on X11 or on a Mac. CI builds the macOS app with the module.
+- ❓ **A real model.** The job loop ran against the mock server. The real model was not asked to
+  act, so how well it aims at real targets is not measured.

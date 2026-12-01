@@ -1,0 +1,279 @@
+/**
+ * One agent job: a step loop of screenshot -> model -> action. The loop has no Electron imports.
+ * Every dependency is passed in, so the unit tests can run the loop with fakes.
+ * Rules (see docs/agent.md): no action runs before the approval gate says yes, a stop
+ * ends the job at once, and a job has a step cap and a token cap.
+ */
+import { randomUUID } from 'node:crypto'
+import {
+  describeAction,
+  isEnd,
+  parseAgentReply,
+  REPLY_HELP,
+  ReplyError,
+  sensitiveReason,
+  type AgentAction,
+  type ResolvedAction
+} from '../../shared/agent-action'
+import type { ApprovalGate } from '../../shared/agent-gate'
+import type { ScreenInfo, ScreenShot } from '../../shared/annotations'
+import type { ChatMessage } from '../openrouter'
+import {
+  type JobLimits,
+  type JobStatus,
+  type JobRecord,
+  type StepOutcome,
+  type StopReason
+} from '../../shared/agent-job'
+import type { InputBackend } from './input'
+import { buildAgentMessages } from './prompt'
+
+/** The agent waits this long after an action, so the screen can change. */
+const SETTLE_AFTER_ACTION_MS = 600
+const MAX_BAD_REPLIES = 2
+const MAX_DENIALS_IN_A_ROW = 3
+
+const STOP_TEXT: Record<StopReason, string> = {
+  button: 'You pressed Stop.',
+  esc: 'You pressed Esc.',
+  mouse: 'You moved the mouse.',
+  tray: 'You stopped it from the tray.',
+  hotkey: 'You used the OpenRobin hotkey.'
+}
+
+export interface JobDeps {
+  capture(signal: AbortSignal): Promise<{ screens: ScreenShot[] }>
+  ask(
+    messages: ChatMessage[],
+    signal: AbortSignal
+  ): Promise<{ text: string; tokens: number; costUsd: number | null }>
+  /** Map the pixels of the model to global logical pixels. Null: the screen does not exist. */
+  resolve(a: AgentAction, screens: ScreenInfo[]): ResolvedAction | null
+  gate: ApprovalGate
+  input: InputBackend
+  /**
+   * The input session is open: the user has answered the dialogs of the system. The mouse watch
+   * starts here, so a click on "Allow" is not taken for a take back.
+   */
+  ready(): void
+  /** Show the prompt state: the user may now move the mouse to the buttons. */
+  beforeApproval(a: ResolvedAction): void
+  /** The prompt is gone. `allowed` is the answer. The mouse watch starts from the new position. */
+  afterApproval(allowed: boolean): void
+  /** The agent is about to move the pointer to this spot. */
+  expectPointer(at: { x: number; y: number }): void
+  sleep(ms: number, signal: AbortSignal): Promise<void>
+  /** Called after each change of the record. The record is a copy. */
+  onChange(job: JobRecord): void
+  now(): number
+}
+
+export class JobRunner {
+  readonly id = randomUUID()
+  private readonly ctl = new AbortController()
+  private stopReason: StopReason | null = null
+  private readonly rec: JobRecord
+
+  constructor(
+    task: string,
+    private readonly limits: JobLimits,
+    private readonly deps: JobDeps
+  ) {
+    this.rec = {
+      id: this.id,
+      task,
+      startedAt: deps.now(),
+      status: 'starting',
+      steps: [],
+      tokens: 0,
+      costUsd: null
+    }
+  }
+
+  get record(): JobRecord {
+    return { ...this.rec, steps: [...this.rec.steps] }
+  }
+
+  get finished(): boolean {
+    return this.rec.endedAt !== undefined
+  }
+
+  /** Stop the job at once: the model call, the approval prompt and the action in progress. */
+  stop(reason: StopReason): void {
+    if (this.finished || this.ctl.signal.aborted) return
+    this.stopReason = reason
+    this.ctl.abort()
+  }
+
+  async run(): Promise<JobRecord> {
+    const { signal } = this.ctl
+    try {
+      await this.deps.input.start()
+      if (signal.aborted) return this.end('stopped', this.stopText())
+      this.deps.ready()
+      this.rec.status = 'running'
+      this.changed()
+      return await this.loop(signal)
+    } catch (e) {
+      if (signal.aborted) return this.end('stopped', this.stopText())
+      return this.end('failed', (e as Error).message)
+    } finally {
+      await this.deps.input.releaseAll()
+      await this.deps.input.close().catch(() => undefined)
+    }
+  }
+
+  private async loop(signal: AbortSignal): Promise<JobRecord> {
+    let badReplies = 0
+    let denials = 0
+    let note: string | undefined
+    for (let n = 1; ; n++) {
+      if (signal.aborted) return this.end('stopped', this.stopText())
+      if (n > this.limits.maxSteps) {
+        return this.end('limit', `The job reached the limit of ${this.limits.maxSteps} steps.`)
+      }
+      const over = this.overBudget()
+      if (over) return this.end('limit', over)
+
+      const shots = await this.deps.capture(signal)
+      if (signal.aborted) return this.end('stopped', this.stopText())
+      const messages = buildAgentMessages({
+        task: this.rec.task,
+        steps: this.rec.steps,
+        screens: shots.screens,
+        note,
+        step: n,
+        maxSteps: this.limits.maxSteps
+      })
+      note = undefined
+      const answer = await this.deps.ask(messages, signal)
+      this.rec.tokens += answer.tokens
+      if (answer.costUsd !== null) this.rec.costUsd = (this.rec.costUsd ?? 0) + answer.costUsd
+      if (signal.aborted) return this.end('stopped', this.stopText())
+
+      let reply
+      try {
+        reply = parseAgentReply(answer.text)
+      } catch (e) {
+        if (!(e instanceof ReplyError)) throw e
+        if (++badReplies > MAX_BAD_REPLIES) {
+          return this.end('failed', 'The model did not send a valid action.')
+        }
+        note = `${REPLY_HELP} (${e.message})`
+        n--
+        continue
+      }
+      badReplies = 0
+      if (isEnd(reply.step)) {
+        const done = reply.step.kind === 'done'
+        const text = reply.step.kind === 'done' ? reply.step.summary : reply.step.reason
+        this.addStep(n, reply.thought, `${done ? 'Done' : 'Give up'}: ${text}`, 'ok')
+        return this.end(done ? 'done' : 'failed', text)
+      }
+      const { outcome, detail } = await this.act(reply.step, shots.screens, signal)
+      this.addStep(n, reply.thought, describeAction(reply.step), outcome, detail)
+      if (outcome === 'stopped') return this.end('stopped', this.stopText())
+      denials = outcome === 'denied' ? denials + 1 : 0
+      if (denials >= MAX_DENIALS_IN_A_ROW) {
+        return this.end('stopped', `You said no to ${MAX_DENIALS_IN_A_ROW} actions in a row.`)
+      }
+      if (outcome !== 'ok') note = `The last action did not run: ${detail ?? outcome}.`
+      else await this.deps.sleep(SETTLE_AFTER_ACTION_MS, signal).catch(() => undefined)
+    }
+  }
+
+  /** The only place where the input backend runs. The approval gate is before it. */
+  private async act(
+    action: AgentAction,
+    screens: ScreenInfo[],
+    signal: AbortSignal
+  ): Promise<{ outcome: StepOutcome; detail?: string }> {
+    const blocked = sensitiveReason(action)
+    if (blocked) return { outcome: 'blocked', detail: `${blocked} The agent never types there.` }
+    const resolved = this.deps.resolve(action, screens)
+    if (!resolved) return { outcome: 'error', detail: 'That screen does not exist.' }
+
+    this.deps.beforeApproval(resolved)
+    let allowed = false
+    try {
+      allowed = await this.deps.gate.check(resolved, signal)
+    } finally {
+      this.deps.afterApproval(allowed)
+    }
+    if (signal.aborted) return { outcome: 'stopped' }
+    if (!allowed) return { outcome: 'denied', detail: 'The user denied it' }
+
+    try {
+      await this.perform(resolved, signal)
+      return { outcome: 'ok' }
+    } catch (e) {
+      await this.deps.input.releaseAll()
+      if (signal.aborted) return { outcome: 'stopped' }
+      return { outcome: 'error', detail: (e as Error).message }
+    }
+  }
+
+  private async perform(a: ResolvedAction, signal: AbortSignal): Promise<void> {
+    const { input } = this.deps
+    const point = async (): Promise<void> => {
+      if (!a.at) throw new Error('The action has no position.')
+      this.deps.expectPointer(a.at)
+      if (signal.aborted) throw new Error('stopped')
+      await input.moveTo(a.at)
+      if (signal.aborted) throw new Error('stopped')
+    }
+    switch (a.kind) {
+      case 'move':
+        return point()
+      case 'click':
+        await point()
+        return input.click(a.button, a.count)
+      case 'scroll':
+        await point()
+        return input.scroll(a.dir, a.amount)
+      case 'type':
+        return input.typeText(a.text, signal)
+      case 'key':
+        return input.pressKey(a.combo)
+    }
+  }
+
+  private overBudget(): string | null {
+    if (this.rec.tokens >= this.limits.maxTokens) {
+      return `The job reached the limit of ${this.limits.maxTokens} tokens.`
+    }
+    if (this.rec.costUsd !== null && this.rec.costUsd >= this.limits.maxCostUsd) {
+      return `The job reached the cost limit of $${this.limits.maxCostUsd}.`
+    }
+    return null
+  }
+
+  private stopText(): string {
+    return STOP_TEXT[this.stopReason ?? 'button']
+  }
+
+  private addStep(
+    n: number,
+    thought: string,
+    action: string,
+    outcome: StepOutcome,
+    note?: string
+  ): void {
+    this.rec.steps.push({ n, thought, action, outcome, ...(note ? { note } : {}) })
+    this.changed()
+  }
+
+  private end(status: JobStatus, reason: string): JobRecord {
+    if (this.rec.endedAt === undefined) {
+      this.rec.status = status
+      this.rec.reason = reason
+      this.rec.endedAt = this.deps.now()
+      this.changed()
+    }
+    return this.record
+  }
+
+  private changed(): void {
+    this.deps.onChange(this.record)
+  }
+}

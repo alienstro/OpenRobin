@@ -4,6 +4,7 @@ import {
   type OnboardingApi,
   type OverlayApi,
   type PanelApi,
+  type JobsApi,
   type SettingsApi
 } from '../shared/ipc'
 
@@ -30,7 +31,8 @@ const api: OverlayApi = {
     ipcRenderer.on(IPC.stopAudio, () => cb())
   },
   sendClipEvent: (e) => ipcRenderer.send(IPC.clipEvent, e),
-  onConfig: on(IPC.overlayConfig)
+  onConfig: on(IPC.overlayConfig),
+  onControl: on(IPC.control)
 }
 
 // One preload for both windows (sandboxed preloads can't load shared chunks). Each page only
@@ -41,9 +43,19 @@ if (page.endsWith('panel.html')) {
     onInit: on(IPC.panelInit),
     ask: (text) => ipcRenderer.send(IPC.panelAsk, text),
     close: () => ipcRenderer.send(IPC.panelClose),
-    walk: (action) => ipcRenderer.send(IPC.panelWalk, action)
+    walk: (action) => ipcRenderer.send(IPC.panelWalk, action),
+    agent: (action) => ipcRenderer.send(IPC.panelAgent, action)
   }
   contextBridge.exposeInMainWorld('openrobinPanel', panelApi)
+} else if (page.endsWith('jobs.html')) {
+  const jobsApi: JobsApi = {
+    get: () => ipcRenderer.invoke(IPC.jobsGet),
+    start: (task) => ipcRenderer.invoke(IPC.jobsStart, task),
+    stop: () => ipcRenderer.send(IPC.jobsStop),
+    clearHistory: () => ipcRenderer.invoke(IPC.jobsClear),
+    onUpdate: on(IPC.jobsUpdate)
+  }
+  contextBridge.exposeInMainWorld('openrobinJobs', jobsApi)
 } else if (page.endsWith('onboarding.html')) {
   const onboardingApi: OnboardingApi = {
     get: () => ipcRenderer.invoke(IPC.onboardGet),

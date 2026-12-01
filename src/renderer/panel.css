@@ -32,7 +32,9 @@ body {
 }
 .ask[hidden],
 .pills[hidden],
-.walk[hidden] {
+.walk[hidden],
+.agent-approve[hidden],
+.walk-buttons[hidden] {
   display: none;
 }
 .ask input {
@@ -184,4 +186,46 @@ body {
 .walk-buttons button:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
+}
+
+/* The agent card and the approval prompt. The red dot says that OpenRobin controls the input. */
+.agent {
+  border-color: #e5484d;
+}
+.live-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #e5484d;
+  box-shadow: 0 0 0 3px rgb(229 72 77 / 30%);
+}
+.agent-task {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #a3a9b7;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agent .walk-caption {
+  margin: 4px 0;
+}
+.agent-hint {
+  margin: 0;
+  font-size: 11px;
+  color: #a3a9b7;
+}
+.agent-action {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #2a2f3a;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.agent-approve .walk-buttons {
+  flex-wrap: wrap;
 }

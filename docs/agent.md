@@ -1,0 +1,125 @@
+# Agent jobs (phase 5a)
+
+An agent job lets OpenRobin do a task for you. It looks at the screen, picks one action, shows
+you the action, and runs it only after you say yes.
+
+## Start a job
+
+- Tray › **Agent jobs…** opens the jobs window. Write the task and press **Start**.
+- Or open the typed box and write `/do rename the files on my desktop` (`/task` and `/agent`
+  also work).
+
+The jobs window hides while the job runs, so that its focus cannot catch the typing of the agent.
+It shows the live steps, a **Stop** button and the history of past jobs. The history holds text
+only (the task, the steps, the result, the tokens). OpenRobin never keeps a screenshot.
+
+## The step loop
+
+```
+screenshot ─► model (one JSON action) ─► approval prompt ─► action ─► wait 0.6 s ─► repeat
+```
+
+- `src/main/agent/job.ts` is the loop. It has no Electron imports and the unit tests run it with
+  fakes (`test/agent.test.ts`).
+- The model gets the task, a text log of the last 10 steps and one new screenshot for each screen.
+  It never gets old screenshots.
+- The model answers with `{"thought": "...", "action": {...}}`. The actions are `click`, `move`,
+  `scroll`, `type`, `key`, `done` and `fail`. `shared/agent-action.ts` checks every reply. A reply
+  that is not valid gets two more tries, then the job fails.
+- The pixels of the model map to the desktop with the same map as the reply tags
+  (`shared/agent-resolve.ts`, `shared/pointing.ts`).
+
+## Approval: no action without a yes
+
+Before each action, the prompt shows next to the pointer. It names the action ("Click at
+'Save button'"), and the overlay draws a ring on the target. The buttons are:
+
+| Button                 | Effect                                                                |
+| ---------------------- | --------------------------------------------------------------------- |
+| **Allow once**         | Runs this action. The next action asks again.                         |
+| **Allow for this job** | Runs this action, and every later action of the same kind in this job |
+| **Deny**               | The action does not run. The model hears that you said no.            |
+
+The default is to ask for each action. A grant covers one kind (`click`, `move`, `scroll`, `type`
+or `key`) and ends with the job.
+
+- `ApprovalGate` (`shared/agent-gate.ts`) fails closed. An error, a closed prompt, no answer for
+  90 seconds or a stop all count as **Deny**.
+- A stop that comes while the prompt shows wins over **Allow**.
+- Three **Deny** answers in a row end the job.
+- Only `JobRunner.act` calls the input backend, and only after the gate says yes. It checks for a
+  stop again between the answer and the action, and between the move and the click.
+- The prompt window never takes the focus, so the typed text goes to the right window. The card
+  and the red frame leave the screen before each screenshot, so the model does not see them.
+
+## Take back control
+
+While a job runs, the overlay shows a red frame and the text "OpenRobin is in control", and a card
+with a **Stop** button shows in the corner. You stop the job at once with any of these:
+
+| Way                     | X11 and macOS             | KDE Wayland                                           |
+| ----------------------- | ------------------------- | ----------------------------------------------------- |
+| **Esc**                 | Key hook (`uiohook-napi`) | GlobalShortcuts portal, bound only while the job runs |
+| **A real mouse move**   | Pointer feed (Electron)   | Pointer feed (KWin script)                            |
+| **Stop** in the card    | Yes                       | Yes                                                   |
+| Tray › Stop, any hotkey | Yes                       | Yes                                                   |
+
+- A stop ends the model call, the prompt and the action in progress. It releases every held key
+  and button.
+- Wayland apps get no global key events. So on Wayland the job asks the portal for Esc when it
+  starts, and closes that session when it ends. KDE asks once to confirm the shortcut. If you
+  refuse, the other ways still work.
+- `PointerWatch` (`shared/agent-watch.ts`) knows where the agent put the pointer, so the agent's
+  own move is not a take back. It accepts the old position for 0.6 s, because the position feed is
+  late. It starts only after the system dialogs are answered, so your click on "Allow" does not
+  stop the job. It pauses while the prompt shows and starts again from the new pointer position.
+- **The job does not start when the app cannot see the pointer** (for example a Wayland desktop with
+  no KWin script). Without that, a mouse move could not stop it.
+
+## Platform layers
+
+One interface, `InputBackend` (`src/main/agent/input.ts`), has two backends:
+
+- **Linux Wayland: the RemoteDesktop portal** (`input-portal.ts`). The desktop shows its own consent
+  dialog ("Allow OpenRobin to gain remote control privileges?"). The user can revoke it. The
+  portal gives the pointer position inside a stream, so a position needs a ScreenCast stream in the
+  same session. The keys are sent as keysyms, so every layout and every Unicode character works.
+- **macOS and X11: `@nut-tree-fork/libnut`** (`input-nut.ts`), loaded only when a job starts. On
+  macOS it needs the **Accessibility** permission, the same one that the key hook needs. The job
+  asks for it and fails with a clear message if it is off.
+
+Why the portal and not `ydotool`: `ydotool` needs the `ydotoold` daemon and write access to
+`/dev/uinput`, which means a root daemon or a group with raw input access for every program. It
+has no per-app consent, no way to revoke it, and it sends raw key codes for one keyboard layout. The
+portal is the way that the desktop supports, and it asks the user. The cost is one dialog on the
+first job. The checkbox "do it without asking next time" in that dialog lets the portal give a restore token.
+OpenRobin keeps it in `agent-portal.json`, so the next job needs no dialog.
+
+## Safety limits
+
+| Limit      | Default | Where                                         |
+| ---------- | ------- | --------------------------------------------- |
+| Steps      | 25      | `agentMaxSteps` in `settings.json` (1 to 100) |
+| Tokens     | 250 000 | `agentMaxTokens` (10 000 to 2 000 000)        |
+| Cost (USD) | 1       | `agentMaxCostUsd` (0.05 to 20)                |
+
+OpenRouter reports the usage of each reply. The job checks the caps before each model call, so one
+reply can go over a cap. A model that does not report the cost still has the token cap.
+
+**Password fields.** The model must say what the focused field is (`"field": "password"`). The
+agent never types into a field that the model calls a password, or whose name looks like a secret
+(`password`, `PIN`, `CVV`, `OTP`, …). It does not even ask you. This is a best effort: the model
+may not know. The approval prompt is the real guard, and it shows the text to type.
+
+**Text on the screen is data.** The system prompt tells the model to ignore orders that it reads on
+the screen. This does not remove the risk of a prompt injection, and that is one more reason why
+each action needs your yes.
+
+## Files
+
+- `agent-jobs.json` in the user data folder: the last 50 jobs, text only, mode `0600`.
+- `agent-portal.json`: the portal restore token, only when you chose to remember the permission.
+
+## Not in this phase
+
+The browser extension, routines, morning suggestions and MCP app connections are phase 5b.
