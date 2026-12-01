@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="assets/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: Inter; font-weight: 500; src: url(assets/fonts/inter-latin-500-normal.woff2) format("woff2"); }
+      @font-face { font-family: Inter; font-weight: 600; src: url(assets/fonts/inter-latin-600-normal.woff2) format("woff2"); }
+      @font-face { font-family: "Space Grotesk"; font-weight: 600; src: url(assets/fonts/space-grotesk-latin-600-normal.woff2) format("woff2"); }
+      @font-face { font-family: "Space Grotesk"; font-weight: 700; src: url(assets/fonts/space-grotesk-latin-700-normal.woff2) format("woff2"); }
+
+      :root { --accent: #f26b3a; --cream: #f5f1ea; --dark: #101217; --dark2: #181b22; --muted: #9aa0ad; }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--dark); color: var(--cream); font: 500 24px/1.4 Inter, system-ui, sans-serif; }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: radial-gradient(1200px 700px at 50% 0%, var(--dark2), var(--dark)); }
+      .scene { position: absolute; inset: 0; opacity: 0; }
+      h1, .caption { font-family: "Space Grotesk", system-ui, sans-serif; }
+
+      .step { position: absolute; left: 192px; top: 40px; font-size: 28px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+      .caption { position: absolute; left: 192px; top: 84px; font-size: 56px; font-weight: 700; letter-spacing: -.01em; color: var(--cream); }
+      .card { position: absolute; overflow: hidden; border-radius: 18px; background: var(--dark2); box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 0 0 1px rgba(245, 241, 234, .1); }
+      .card img { display: block; width: 100%; height: 100%; transform-origin: 50% 40%; }
+      .wide { left: 192px; top: 172px; width: 1536px; height: 864px; }
+      .tag { position: absolute; font-size: 28px; color: var(--muted); text-align: center; }
+
+      /* Title and end cards */
+      .center { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+      .center img { width: 220px; height: 220px; margin-bottom: 36px; }
+      .center h1 { font-size: 92px; line-height: 1.08; font-weight: 700; letter-spacing: -.02em; max-width: 1500px; }
+      .center h1 em { font-style: normal; color: var(--accent); }
+      .center p { margin-top: 28px; font-size: 36px; color: var(--muted); }
+      .center .big { font-family: "Space Grotesk", sans-serif; font-size: 64px; font-weight: 700; color: var(--cream); line-height: 1.2; margin-top: 0; }
+      .center .url { margin-top: 36px; font-size: 40px; color: var(--accent); font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="41" data-width="1920" data-height="1080" data-fps="30">
+      <div class="scene center" id="s0">
+        <img src="assets/robin-idle.png" alt="The OpenRobin robin" />
+        <h1><em>OpenRobin:</em> an AI helper next to your cursor</h1>
+        <p>For Linux and macOS</p>
+      </div>
+
+      <div class="scene" id="s1">
+        <div class="step">1 · Ask</div>
+        <div class="caption">Hold a hotkey and talk.</div>
+        <div class="card wide"><img src="assets/shots/listening.png" alt="The robin listens" /></div>
+      </div>
+
+      <div class="scene" id="s2">
+        <div class="step">2 · Answer</div>
+        <div class="caption">It answers out loud, right next to your cursor.</div>
+        <div class="card wide"><img src="assets/shots/speaking.png" alt="The robin shows a caption with the answer" /></div>
+      </div>
+
+      <div class="scene" id="s3">
+        <div class="step">3 · Point</div>
+        <div class="caption">It marks the place: a ring, a box or an arrow.</div>
+        <div class="card" style="left:299px;top:172px;width:1382px;height:864px"><img src="assets/shots/annotations.png" alt="A ring, a box, an arrow and a line on the screen" /></div>
+      </div>
+
+      <div class="scene" id="s4">
+        <div class="step">4 · Guide</div>
+        <div class="caption">It guides you step by step.</div>
+        <div class="card" style="left:299px;top:172px;width:1382px;height:864px"><img src="assets/shots/walkthrough-step.png" alt="A walkthrough step with a ring on a button" /></div>
+      </div>
+
+      <div class="scene" id="s5">
+        <div class="step">5 · Agent</div>
+        <div class="caption">An agent asks you before each click.</div>
+        <div class="card" style="left:220px;top:330px;width:900px;height:482px"><img src="assets/shots/agent-approve.png" alt="The approval prompt of an agent job" /></div>
+        <div class="card" style="left:1180px;top:200px;width:640px;height:780px"><img src="assets/shots/agent-jobs.png" alt="The jobs window" /></div>
+        <div class="tag" style="left:220px;top:830px;width:900px">Allow once, allow for the job, or deny.</div>
+      </div>
+
+      <div class="scene" id="s6">
+        <div class="step">6 · Settings</div>
+        <div class="caption">Your own key. Your own language.</div>
+        <div class="card" style="left:520px;top:172px;width:574px;height:800px"><img src="assets/shots/settings.png" alt="Settings in English" style="object-fit:cover;object-position:top" /></div>
+        <div class="card" style="left:1126px;top:172px;width:574px;height:800px"><img src="assets/shots/fil-settings.png" alt="Settings in Filipino" style="object-fit:cover;object-position:top" /></div>
+        <div class="tag" style="left:520px;top:990px;width:574px">English</div>
+        <div class="tag" style="left:1126px;top:990px;width:574px">Filipino</div>
+      </div>
+
+      <div class="scene center" id="s7">
+        <img src="assets/robin-pointing.png" alt="The robin points" />
+        <p class="big">Free and open source.<br />Bring your own OpenRouter key.</p>
+        <p class="url">github.com/alienstro/OpenRobin</p>
+      </div>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+      // [id, start, length] in seconds. Each scene fades in and out in 0.5 s. The last one stays to the end.
+      const SCENES = [["#s0", 0, 4.5], ["#s1", 4.5, 5], ["#s2", 9.5, 5.5], ["#s3", 15, 5.5], ["#s4", 20.5, 5], ["#s5", 25.5, 6], ["#s6", 31.5, 5.5], ["#s7", 37, 4]];
+      SCENES.forEach(([id, t, len], i) => {
+        if (i === 0) tl.set(id, { opacity: 1 }, 0); else tl.fromTo(id, { opacity: 0 }, { opacity: 1, duration: 0.5 }, t);
+        tl.fromTo(`${id} .card img, ${id} > img`, { scale: 1 }, { scale: 1.04, duration: len, ease: "none" }, t);
+        tl.fromTo(`${id} .caption, ${id} h1, ${id} .big`, { y: 16 }, { y: 0, duration: 0.6 }, t);
+        if (i < SCENES.length - 1) tl.to(id, { opacity: 0, duration: 0.5, ease: "power2.in" }, t + len - 0.5);
+      });
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

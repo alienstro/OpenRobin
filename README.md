@@ -1,5 +1,9 @@
 # OpenRobin
 
+[![OpenRobin demo](docs/media/openrobin-demo.gif)](docs/media/openrobin-demo.mp4)
+
+The GIF is a preview. Select it to watch the 41 s demo video (MP4, no audio). The source of the video is in `docs/video/`.
+
 An AI buddy that lives next to your cursor, for Linux and macOS. Hold a hotkey and talk: it
 looks at your screen, answers out loud and points at things. Inspired by
 [farzaa/clicky](https://github.com/farzaa/clicky) (macOS-only), with its own name and look.
