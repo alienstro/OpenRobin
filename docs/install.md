@@ -8,11 +8,14 @@ Each release has a `SHA256SUMS` file. Check your download with `sha256sum -c SHA
 
 1. Download `OpenRobin-<version>-x86_64.AppImage` (Intel and AMD) or
    `OpenRobin-<version>-arm64.AppImage` (Arm).
-2. Make the file run: `chmod +x OpenRobin-*.AppImage`.
-3. Start it: `./OpenRobin-*.AppImage`. A tray icon opens the welcome tour.
+2. Rename the file to a name with no version, such as `OpenRobin-x86_64.AppImage`. An update
+   writes the new file with the version of the new release in its name when the old name has a
+   version. Then a desktop file or a launcher that holds the old name starts nothing.
+3. Make the file run: `chmod +x OpenRobin-x86_64.AppImage`.
+4. Start it: `./OpenRobin-x86_64.AppImage`. A tray icon opens the welcome tour.
 
 If the start fails with a FUSE error, install `fuse2` (Arch) or `libfuse2` (Debian, Ubuntu).
-You can also run `./OpenRobin-*.AppImage --appimage-extract-and-run`.
+You can also run `./OpenRobin-x86_64.AppImage --appimage-extract-and-run`.
 
 ### Push-to-talk on Wayland (KDE Plasma and others)
 
