@@ -11,6 +11,7 @@ import {
 } from '../shared/update'
 import { getSettings } from './settings-store'
 import { log } from './log'
+import { t } from '../shared/i18n'
 
 /** What a version check finds. `download` is set when the backend already loads the files. */
 export interface UpdateFound {
@@ -201,12 +202,17 @@ export function openReleasePage(): void {
 export function updateMenuItems(): Electron.MenuItemConstructorOptions[] {
   const s = getUpdateState()
   if (s.phase === 'ready') {
-    return [{ label: `Restart to update to ${s.version}`, click: () => restartToUpdate() }]
+    return [
+      { label: t('update.restartTo', { version: s.version }), click: () => restartToUpdate() }
+    ]
   }
   if (s.phase === 'available') {
-    return [{ label: `A new version is out: ${s.version}…`, click: () => openReleasePage() }]
+    return [
+      { label: t('update.newVersionItem', { version: s.version }), click: () => openReleasePage() }
+    ]
   }
-  if (s.phase === 'downloading') return [{ label: `Loading ${s.version}…`, enabled: false }]
+  if (s.phase === 'downloading')
+    return [{ label: t('update.loading', { version: s.version }), enabled: false }]
   return []
 }
 
@@ -221,11 +227,11 @@ async function askUser(
   const opts: Electron.MessageBoxOptions = {
     type: 'info',
     title: 'OpenRobin',
-    message: ready ? `OpenRobin ${s.version} is ready.` : `A new version is out: ${s.version}.`,
-    detail: ready
-      ? 'Restart now to use it? If you choose Later, the app keeps the old version until you restart it from the tray.'
-      : 'This app has no Apple signature, so it cannot update itself. Open the release page to get the new version.',
-    buttons: ready ? ['Restart now', 'Later'] : ['Open release page', 'Later'],
+    message: ready
+      ? t('update.readyTitle', { version: s.version })
+      : t('update.outTitle', { version: s.version }),
+    detail: ready ? t('update.readyDetail') : t('update.outDetail'),
+    buttons: [ready ? t('update.restartNow') : t('update.openRelease'), t('update.later')],
     defaultId: 0,
     cancelId: 1
   }

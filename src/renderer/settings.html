@@ -7,7 +7,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
     />
-    <title>OpenRobin settings</title>
+    <title data-i18n="settings.openrobinSettings">OpenRobin settings</title>
     <link rel="stylesheet" href="./settings.css" />
   </head>
   <body>
@@ -16,13 +16,15 @@
         <img src="./assets/mascot/robin-idle.png" alt="" width="48" height="48" />
         <div>
           <h1>OpenRobin</h1>
-          <p class="muted">Your AI buddy next to the cursor.</p>
+          <p class="muted" data-i18n="settings.yourAiBuddyNext">
+            Your AI buddy next to the cursor.
+          </p>
         </div>
       </header>
 
       <section class="card" aria-labelledby="h-key">
         <h2 id="h-key">OpenRouter</h2>
-        <label for="key">API key</label>
+        <label for="key" data-i18n="settings.apiKey">API key</label>
         <div class="row">
           <input
             id="key"
@@ -31,83 +33,94 @@
             spellcheck="false"
             placeholder="sk-or-v1-…"
           />
-          <button id="test" type="button" class="secondary">Test key</button>
+          <button id="test" type="button" class="secondary" data-i18n="settings.testKey">
+            Test key
+          </button>
         </div>
         <p id="key-status" class="status" role="status"></p>
-        <p class="muted small">
-          <a id="get-key" href="https://openrouter.ai/keys">Get one at openrouter.ai</a>. Bring your
-          own key: there is no server in between.
-        </p>
+        <p
+          class="muted small"
+          data-i18n="settings.getKeyHelp"
+          data-link="https://openrouter.ai/keys"
+        ></p>
       </section>
 
       <section class="card" aria-labelledby="h-models">
-        <h2 id="h-models">Models</h2>
-        <label for="chat">Sees and answers</label>
+        <h2 id="h-models" data-i18n="settings.models">Models</h2>
+        <label for="chat" data-i18n="settings.seesAndAnswers">Sees and answers</label>
         <div class="combo" id="combo-chat"></div>
-        <label for="stt">Hears you</label>
+        <label for="stt" data-i18n="settings.hearsYou">Hears you</label>
         <div class="combo" id="combo-stt"></div>
-        <label for="tts">Voice</label>
+        <label for="tts" data-i18n="settings.voice">Voice</label>
         <div class="combo" id="combo-tts"></div>
-        <label for="voice">Voice style</label>
+        <label for="voice" data-i18n="settings.voiceStyle">Voice style</label>
         <select id="voice"></select>
         <p id="models-note" class="muted small"></p>
       </section>
 
       <section class="card" aria-labelledby="h-talk">
-        <h2 id="h-talk">Talking</h2>
+        <h2 id="h-talk" data-i18n="settings.talking">Talking</h2>
         <div class="row between">
-          <span>Push-to-talk</span>
+          <span data-i18n="settings.pushToTalk">Push-to-talk</span>
           <kbd id="hotkey">Ctrl+Alt+Space</kbd>
         </div>
-        <p class="muted small">
+        <p class="muted small" data-i18n="settings.holdItWhileYou">
           Hold it while you speak, release to send. On KDE, change it in System Settings ›
           Shortcuts.
         </p>
         <p id="hotkey-status" class="muted small"></p>
-        <label class="check"><input id="follow" type="checkbox" /> Follow my cursor</label>
         <label class="check"
-          ><input id="captions" type="checkbox" /> Show captions while speaking</label
+          ><input id="follow" type="checkbox" />
+          <span data-i18n="settings.followMyCursor">Follow my cursor</span></label
         >
         <label class="check"
-          ><input id="suggestions" type="checkbox" /> Show follow-up questions after an
-          answer</label
+          ><input id="captions" type="checkbox" />
+          <span data-i18n="settings.showCaptionsWhileSpeaking"
+            >Show captions while speaking</span
+          ></label
         >
         <label class="check"
-          ><input id="pin" type="checkbox" /> Keep rings and arrows on their target when I
-          scroll</label
+          ><input id="suggestions" type="checkbox" />
+          <span data-i18n="settings.showFollowUpQuestions"
+            >Show follow-up questions after an answer</span
+          ></label
+        >
+        <label class="check"
+          ><input id="pin" type="checkbox" />
+          <span data-i18n="settings.keepRingsAndArrows"
+            >Keep rings and arrows on their target when I scroll</span
+          ></label
         >
       </section>
 
       <section class="card" aria-labelledby="h-type">
-        <h2 id="h-type">Typing</h2>
-        <label for="typed">Tap twice to type a question</label>
+        <h2 id="h-type" data-i18n="settings.typing">Typing</h2>
+        <label for="typed" data-i18n="settings.tapTwiceToType">Tap twice to type a question</label>
         <select id="typed">
-          <option value="double-ctrl">Ctrl, twice</option>
-          <option value="double-alt">Alt, twice</option>
-          <option value="double-shift">Shift, twice</option>
-          <option value="off">Off</option>
+          <option value="double-ctrl" data-i18n="settings.ctrlTwice">Ctrl, twice</option>
+          <option value="double-alt" data-i18n="settings.altTwice">Alt, twice</option>
+          <option value="double-shift" data-i18n="settings.shiftTwice">Shift, twice</option>
+          <option value="off" data-i18n="settings.off">Off</option>
         </select>
         <p id="typed-status" class="muted small"></p>
-        <p class="muted small">
+        <p class="muted small" data-i18n="settings.onWaylandTheSystem">
           On Wayland the system gives apps no global key events. There, use the shortcut
           <kbd>Ctrl+Alt+A</kbd> (change it in System Settings › Shortcuts), or the tray menu.
         </p>
       </section>
 
       <section class="card" aria-labelledby="h-memory">
-        <h2 id="h-memory">Memory</h2>
+        <h2 id="h-memory" data-i18n="settings.memory">Memory</h2>
         <label class="check"
-          ><input id="memory-on" type="checkbox" /> Remember my preferences and short notes of past
-          chats</label
+          ><input id="memory-on" type="checkbox" />
+          <span data-i18n="settings.rememberMyPreferencesAnd"
+            >Remember my preferences and short notes of past chats</span
+          ></label
         >
-        <p class="muted small">
-          Text only: OpenRobin never keeps a screenshot. The notes stay on this computer<span
-            id="memory-dir"
-          ></span
-          >. Turn this off and OpenRobin neither reads nor writes them. Tell it "keep answers short"
-          and it notes that for you.
-        </p>
-        <label for="profile">Preferences (PROFILE.md)</label>
+        <p id="memory-note" class="muted small" data-i18n="settings.memoryNote"></p>
+        <label for="profile" data-i18n="settings.preferencesProfileMd"
+          >Preferences (PROFILE.md)</label
+        >
         <textarea
           id="profile"
           rows="6"
@@ -115,142 +128,266 @@
           placeholder="- answer length: short"
         ></textarea>
         <div class="row">
-          <button id="profile-save" type="button" class="secondary">Save preferences</button>
+          <button
+            id="profile-save"
+            type="button"
+            class="secondary"
+            data-i18n="settings.savePreferences"
+          >
+            Save preferences
+          </button>
           <span id="profile-status" class="status" role="status"></span>
         </div>
-        <h3 id="h-history">Past chats</h3>
+        <h3 id="h-history" data-i18n="settings.pastChats">Past chats</h3>
         <ul id="history" class="history" aria-labelledby="h-history"></ul>
-        <p id="history-empty" class="muted small" hidden>No notes yet.</p>
+        <p id="history-empty" class="muted small" hidden data-i18n="settings.noNotesYet">
+          No notes yet.
+        </p>
         <div class="row">
-          <button id="memory-clear" type="button" class="secondary danger">Clear all memory</button>
+          <button
+            id="memory-clear"
+            type="button"
+            class="secondary danger"
+            data-i18n="settings.clearAllMemory"
+          >
+            Clear all memory
+          </button>
           <span id="memory-status" class="status" role="status"></span>
         </div>
       </section>
 
-      <section class="card" aria-labelledby="h-updates">
-        <h2 id="h-updates">Updates</h2>
-        <label class="check"
-          ><input id="update-on" type="checkbox" /> Check for a new version at start and once a
-          day</label
+      <section class="card" aria-labelledby="h-language">
+        <h2 id="h-language" data-i18n="settings.language">Language</h2>
+        <label for="language" data-i18n="settings.languageSelect">Language of OpenRobin</label>
+        <select id="language"></select>
+        <p class="muted small" data-i18n="settings.languageHelp">
+          The language of the app and of the voice answer. A change reloads the windows.
+        </p>
+        <p
+          id="language-voice-note"
+          class="muted small"
+          hidden
+          data-i18n="settings.languageVoiceLimit"
         >
-        <p class="muted small" id="update-note">
+          The default voice model has no voice for this language. It reads the text with an English
+          accent. The text answer stays in this language.
+        </p>
+      </section>
+
+      <section class="card" aria-labelledby="h-updates">
+        <h2 id="h-updates" data-i18n="settings.updates">Updates</h2>
+        <label class="check"
+          ><input id="update-on" type="checkbox" />
+          <span data-i18n="settings.checkForANew"
+            >Check for a new version at start and once a day</span
+          ></label
+        >
+        <p class="muted small" id="update-note" data-i18n="settings.openrobinNeverInstallsAn">
           OpenRobin never installs an update without your yes.
         </p>
         <div class="row">
-          <button id="update-now" type="button" class="secondary">Check now</button>
-          <button id="update-restart" type="button" hidden>Restart to update</button>
-          <button id="update-open" type="button" class="secondary" hidden>Open release page</button>
+          <button id="update-now" type="button" class="secondary" data-i18n="settings.checkNow">
+            Check now
+          </button>
+          <button id="update-restart" type="button" hidden data-i18n="settings.restartToUpdate">
+            Restart to update
+          </button>
+          <button
+            id="update-open"
+            type="button"
+            class="secondary"
+            hidden
+            data-i18n="settings.openReleasePage"
+          >
+            Open release page
+          </button>
           <span id="update-status" class="status" role="status"></span>
         </div>
       </section>
 
       <section class="card" aria-labelledby="h-routines">
-        <h2 id="h-routines">Routines</h2>
+        <h2 id="h-routines" data-i18n="settings.routines">Routines</h2>
         <label class="check"
-          ><input id="morning-on" type="checkbox" /> Morning suggestions: once a day, look at my
-          screen and show up to 3 ideas</label
+          ><input id="morning-on" type="checkbox" />
+          <span data-i18n="settings.morningSuggestionsOnceA"
+            >Morning suggestions: once a day, look at my screen and show up to 3 ideas</span
+          ></label
         >
-        <label for="morning-time">Time of the morning suggestions</label>
+        <label for="morning-time" data-i18n="settings.timeOfTheMorning"
+          >Time of the morning suggestions</label
+        >
         <input id="morning-time" type="time" />
-        <p class="muted small">
+        <p class="muted small" data-i18n="settings.thisSendsOneScreenshot">
           This sends one screenshot and a few recent notes to your model each day. It runs only when
           OpenRobin is open and no job runs. A click on an idea asks it, like a typed question.
         </p>
         <div class="row">
-          <button id="morning-now" type="button" class="secondary">Show ideas now</button>
+          <button
+            id="morning-now"
+            type="button"
+            class="secondary"
+            data-i18n="settings.showIdeasNow"
+          >
+            Show ideas now
+          </button>
           <span id="morning-status" class="status" role="status"></span>
         </div>
-        <h3>My routines</h3>
-        <p class="muted small">
+        <h3 data-i18n="settings.myRoutines">My routines</h3>
+        <p class="muted small" data-i18n="settings.aRoutineRunsYour">
           A routine runs your prompt as an agent job. Each action still needs your yes. If nobody
           answers, the action counts as No.
         </p>
-        <ul id="routines" class="history" aria-label="Routines"></ul>
-        <p id="routines-empty" class="muted small">No routines yet.</p>
-        <label for="routine-name">Name</label>
-        <input id="routine-name" type="text" maxlength="40" placeholder="Tidy my downloads" />
-        <label for="routine-prompt">Prompt</label>
+        <ul
+          id="routines"
+          class="history"
+          aria-label="Routines"
+          data-i18n-aria-label="settings.routines"
+        ></ul>
+        <p id="routines-empty" class="muted small" data-i18n="settings.noRoutinesYet">
+          No routines yet.
+        </p>
+        <label for="routine-name" data-i18n="settings.name">Name</label>
+        <input
+          id="routine-name"
+          type="text"
+          maxlength="40"
+          placeholder="Tidy my downloads"
+          data-i18n-placeholder="settings.tidyMyDownloads"
+        />
+        <label for="routine-prompt" data-i18n="settings.prompt">Prompt</label>
         <input
           id="routine-prompt"
           type="text"
           maxlength="500"
           placeholder="Move old files from Downloads to a folder"
+          data-i18n-placeholder="settings.moveOldFilesFrom"
         />
-        <label for="routine-kind">Schedule</label>
+        <label for="routine-kind" data-i18n="settings.schedule">Schedule</label>
         <select id="routine-kind">
-          <option value="daily">Every day at a time</option>
-          <option value="startup">When OpenRobin starts</option>
+          <option value="daily" data-i18n="settings.everyDayAtA">Every day at a time</option>
+          <option value="startup" data-i18n="settings.whenOpenrobinStarts">
+            When OpenRobin starts
+          </option>
         </select>
         <input id="routine-time" type="time" value="09:00" />
         <div class="row">
-          <button id="routine-add" type="button" class="secondary">Add routine</button>
+          <button id="routine-add" type="button" class="secondary" data-i18n="settings.addRoutine">
+            Add routine
+          </button>
           <span id="routine-status" class="status" role="status"></span>
         </div>
       </section>
 
       <section class="card" aria-labelledby="h-browser">
-        <h2 id="h-browser">Browser</h2>
-        <p class="muted small">
+        <h2 id="h-browser" data-i18n="settings.browser">Browser</h2>
+        <p class="muted small" data-i18n="settings.letTheAgentUse">
           Let the agent use your browser through the OpenRobin extension (Chrome, Brave, Edge and
           Firefox). It reads the page with no question. A click, a typed text or a new address needs
           your yes in the app, and it never reads or fills a password field. The link is a private
           file on this computer, not a network port. See docs/browser-extension.md.
         </p>
         <div class="row">
-          <button id="browser-install" type="button" class="secondary">
+          <button
+            id="browser-install"
+            type="button"
+            class="secondary"
+            data-i18n="settings.setUpTheBrowser"
+          >
             Set up the browser link
           </button>
           <span id="browser-install-status" class="status" role="status"></span>
         </div>
         <p id="browser-state" class="muted small" role="status"></p>
         <div class="row">
-          <button id="browser-pair" type="button" class="secondary">Pair a browser</button>
+          <button
+            id="browser-pair"
+            type="button"
+            class="secondary"
+            data-i18n="settings.pairABrowser"
+          >
+            Pair a browser
+          </button>
           <b id="browser-code" aria-live="polite"></b>
-          <button id="browser-unpair" type="button" class="secondary danger">Unpair all</button>
+          <button
+            id="browser-unpair"
+            type="button"
+            class="secondary danger"
+            data-i18n="settings.unpairAll"
+          >
+            Unpair all
+          </button>
         </div>
       </section>
 
       <section class="card" aria-labelledby="h-apps">
-        <h2 id="h-apps">Apps (MCP)</h2>
-        <p class="muted small">
+        <h2 id="h-apps" data-i18n="settings.appsMcp">Apps (MCP)</h2>
+        <p class="muted small" data-i18n="settings.letTheAgentUse2">
           Let the agent use the tools of an app. Each tool call shows its name and all of its
           arguments, and runs only after you say yes. You can trust the read-only marks of one app.
           Then its read-only tools run with no question. Add only apps that you trust.
         </p>
-        <ul id="apps" class="history" aria-label="Connected apps"></ul>
-        <p id="apps-empty" class="muted small">No apps yet.</p>
-        <label for="app-name">Name</label>
-        <input id="app-name" type="text" maxlength="40" placeholder="Notes" />
-        <label for="app-target">Command, or https:// address</label>
+        <ul
+          id="apps"
+          class="history"
+          aria-label="Connected apps"
+          data-i18n-aria-label="settings.connectedApps"
+        ></ul>
+        <p id="apps-empty" class="muted small" data-i18n="settings.noAppsYet">No apps yet.</p>
+        <label for="app-name" data-i18n="settings.name">Name</label>
+        <input
+          id="app-name"
+          type="text"
+          maxlength="40"
+          placeholder="Notes"
+          data-i18n-placeholder="settings.notes"
+        />
+        <label for="app-target" data-i18n="settings.commandOrHttpsAddress"
+          >Command, or https:// address</label
+        >
         <input
           id="app-target"
           type="text"
           spellcheck="false"
           placeholder="npx -y @example/notes-mcp   or   https://example.com/mcp"
         />
-        <label for="app-auth">Sign-in (address only)</label>
+        <label for="app-auth" data-i18n="settings.signInAddressOnly">Sign-in (address only)</label>
         <select id="app-auth">
-          <option value="none">None</option>
-          <option value="token">Token</option>
-          <option value="oauth">OAuth (browser)</option>
+          <option value="none" data-i18n="settings.none">None</option>
+          <option value="token" data-i18n="settings.token">Token</option>
+          <option value="oauth" data-i18n="settings.oauthBrowser">OAuth (browser)</option>
         </select>
-        <input id="app-token" type="password" autocomplete="off" placeholder="Token" hidden />
+        <input
+          id="app-token"
+          type="password"
+          autocomplete="off"
+          placeholder="Token"
+          hidden
+          data-i18n-placeholder="settings.token"
+        />
         <div class="row">
-          <button id="app-add" type="button" class="secondary">Add app</button>
+          <button id="app-add" type="button" class="secondary" data-i18n="settings.addApp">
+            Add app
+          </button>
           <span id="app-status" class="status" role="status"></span>
         </div>
       </section>
 
       <section class="card" aria-labelledby="h-tour">
-        <h2 id="h-tour">Welcome tour</h2>
-        <p class="muted small">Set up the key, the microphone and the shortcuts again.</p>
-        <button id="tour" type="button" class="secondary">Open the welcome tour</button>
+        <h2 id="h-tour" data-i18n="settings.welcomeTour">Welcome tour</h2>
+        <p class="muted small" data-i18n="settings.setUpTheKey">
+          Set up the key, the microphone and the shortcuts again.
+        </p>
+        <button id="tour" type="button" class="secondary" data-i18n="settings.openTheWelcomeTour">
+          Open the welcome tour
+        </button>
       </section>
     </main>
     <footer class="foot">
       <p id="save-status" class="status" role="status"></p>
-      <button id="cancel" type="button" class="secondary">Cancel</button>
-      <button id="save" type="button" class="primary">Save</button>
+      <button id="cancel" type="button" class="secondary" data-i18n="settings.cancel">
+        Cancel
+      </button>
+      <button id="save" type="button" class="primary" data-i18n="settings.save">Save</button>
     </footer>
     <script type="module" src="./settings.ts"></script>
   </body>

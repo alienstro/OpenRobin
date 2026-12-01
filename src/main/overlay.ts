@@ -17,6 +17,7 @@ import type {
   PttState
 } from '../shared/ipc'
 import { log } from './log'
+import { t } from '../shared/i18n'
 
 interface Overlay {
   win: BrowserWindow
@@ -143,6 +144,10 @@ export function overlayBounds(): Electron.Rectangle {
   return screen.getPrimaryDisplay().bounds
 }
 
+/** True for the window of an overlay. These windows hold live state and the microphone: never reload one. */
+export const isOverlayWindow = (w: BrowserWindow): boolean =>
+  [...overlays.values()].some((o) => o.win === w)
+
 /** The primary overlay window (dev tools use it). */
 export function getOverlay(): BrowserWindow | null {
   return primary()?.win ?? null
@@ -161,6 +166,7 @@ export const sendBuddyState = (s: BuddyState): void => send(IPC.buddyState, s)
 export const sendBubble = (b: BubbleMessage | null): void => send(IPC.bubble, b)
 export const sendPoint = (p: PointMessage | null): void => send(IPC.point, p)
 export const sendControl = (c: ControlState): void => send(IPC.control, c)
+export const sendLocale = (code: string): void => send(IPC.localeChanged, code)
 export const sendConfig = (c: OverlayConfig): void => send(IPC.overlayConfig, c)
 export const sendMic = (c: MicCommand): void => sendPrimary(IPC.mic, c)
 export const sendClip = (c: ClipMessage): void => sendPrimary(IPC.playClip, c)
@@ -201,5 +207,5 @@ export function stopMic(): Promise<MicResult> {
     ipcMain.on(IPC.micResult, onMsg)
   })
   sendMic({ cmd: 'stop' })
-  return result.catch(() => ({ ok: false as const, error: 'The microphone did not respond.' }))
+  return result.catch(() => ({ ok: false as const, error: t('mic.noResponse') }))
 }

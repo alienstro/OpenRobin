@@ -1,5 +1,7 @@
 /** Error taxonomy shared by the API client (main) and the UI messages. No Electron imports. */
 
+import { t, type MessageKey } from './i18n'
+
 export type ErrorKind =
   | 'no-key'
   | 'bad-key'
@@ -58,42 +60,43 @@ export function kindForStatus(status: number): ErrorKind {
   return 'unknown'
 }
 
-const STAGE_LABEL: Record<Stage, string> = {
-  key: 'API key',
-  mic: 'microphone',
-  stt: 'speech-to-text',
-  capture: 'screen capture',
-  chat: 'the AI model',
-  tts: 'voice'
-}
+const STAGE_KEY = {
+  key: 'stage.key',
+  mic: 'stage.mic',
+  stt: 'stage.stt',
+  capture: 'stage.capture',
+  chat: 'stage.chat',
+  tts: 'stage.tts'
+} as const satisfies Record<Stage, MessageKey>
 
 /** One-line, user-facing text for the bubble / settings. Never contains the key. */
 export function userMessage(e: AppError): string {
+  const stage = t(STAGE_KEY[e.stage ?? 'chat'])
   switch (e.kind) {
     case 'no-key':
-      return 'No OpenRouter API key yet. Open settings and paste one.'
+      return t('error.noKey')
     case 'bad-key':
-      return 'OpenRouter rejected the API key. Check it in settings.'
+      return t('error.badKey')
     case 'no-credits':
-      return 'Your OpenRouter account is out of credits. Add some at openrouter.ai/credits.'
+      return t('error.noCredits')
     case 'rate-limit':
-      return 'OpenRouter is rate limiting you. Try again in a moment.'
+      return t('error.rateLimit')
     case 'forbidden':
-      return `OpenRouter refused the request (${STAGE_LABEL[e.stage ?? 'chat']}).${e.message ? ' ' + e.message : ''}`
+      return t('error.forbidden', { stage, detail: e.message ? ' ' + e.message : '' })
     case 'network':
-      return "Can't reach OpenRouter. Check your internet connection."
+      return t('error.network')
     case 'timeout':
-      return `${capital(STAGE_LABEL[e.stage ?? 'chat'])} took too long. Try again.`
+      return t('error.timeout', { stage: capital(stage) })
     case 'server':
-      return `OpenRouter had a problem (${STAGE_LABEL[e.stage ?? 'chat']}). Try again.`
+      return t('error.server', { stage })
     case 'bad-request':
-      return `${capital(STAGE_LABEL[e.stage ?? 'chat'])} request failed: ${e.message}. Check the model in settings.`
+      return t('error.badRequest', { stage: capital(stage), detail: e.message })
     case 'mic':
       return e.message
     case 'capture':
-      return `Couldn't capture the screen: ${e.message}`
+      return t('error.capture', { detail: e.message })
     default:
-      return `Something went wrong: ${e.message}`
+      return t('error.unknown', { detail: e.message })
   }
 }
 

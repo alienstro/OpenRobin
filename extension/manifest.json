@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
-  "name": "OpenRobin",
+  "name": "__MSG_extName__",
+  "default_locale": "en",
   "version": "0.1.0",
-  "description": "Lets the OpenRobin app read the page you look at. It clicks, types and opens addresses only after you say yes in the app.",
+  "description": "__MSG_extDescription__",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyJ6JBLbkdYuhkcJ8J5Lgup0Yq0SDFyN/fCoH2qNLwOSe7iM9je15yVGS53kPc2iS4S1Fiy8MZF74tt1ExB8QnVXLvOOrW+TePWmW4o4gec8nvv5L3rjp/JwQI7ruGdSNDHj9grXXm76WF0uErIvEJS9XiCmIAwl98hFcnkMyyaVZCgAI/i/v9paYR8bR2vmir6alHYg3FXr72RcFWXLGqICZH/LCKjLf4e47cLmMiib9URaY0/Zy6Z6lcDTWfZYKQ7kLaum4/f8Dv9iVncSYHcgP4vfbd2Sn9E11ukYwWUpCCo9r7snzNOTBaafhlhRxwtYkgxSzPczlh2QVShhsAwIDAQAB",
   "permissions": ["nativeMessaging", "scripting", "storage", "alarms"],
   "optional_host_permissions": ["http://*/*", "https://*/*"],
   "background": { "service_worker": "background.js", "scripts": ["background.js"] },
-  "action": { "default_title": "OpenRobin", "default_popup": "popup.html" },
+  "action": { "default_title": "__MSG_actionTitle__", "default_popup": "popup.html" },
   "browser_specific_settings": {
     "gecko": { "id": "openrobin@openrobin.app", "strict_min_version": "121.0" }
   }

@@ -9,6 +9,7 @@ import { subscribeKeys } from './key-hook'
 import { openTyped } from './loop'
 import { hasAccessibility } from './mac-permissions'
 import { log } from './log'
+import { t } from '../shared/i18n'
 import { getSettings } from './settings-store'
 import { noteClick } from './tracker'
 
@@ -33,10 +34,10 @@ export function stopKeyTrigger(): void {
 export async function startKeyTrigger(modifier: Modifier, onFire: () => void): Promise<string> {
   stopKeyTrigger()
   if (process.env['XDG_SESSION_TYPE'] === 'wayland') {
-    return 'Not available on native Wayland. Use the "type a question" shortcut instead.'
+    return t('trigger.wayland')
   }
   if (process.platform === 'darwin' && !hasAccessibility()) {
-    return 'Needs the Accessibility permission. Allow OpenRobin in System Settings › Privacy & Security › Accessibility.'
+    return t('trigger.needsAccessibility')
   }
   try {
     const detector = new DoubleTapDetector(modifier)
@@ -47,26 +48,26 @@ export async function startKeyTrigger(modifier: Modifier, onFire: () => void): P
       // A real click: a walkthrough step advances if the pointer is on its target (X11, macOS).
       onClick: () => noteClick()
     })
-    return `Active (double-tap ${modifier})`
+    return t('trigger.active', { modifier })
   } catch (e) {
     log('key-trigger', 'unavailable:', (e as Error).message)
-    return 'Not available: the key listener could not start.'
+    return t('trigger.unavailable')
   }
 }
 
-let status = 'Off'
+let status = ''
 
 /** The state of the key listener, for the settings window. */
-export const typedStatus = (): string => status
+export const typedStatus = (): string => status || t('trigger.off')
 
 /** Start or stop the double-tap listener to match the settings. Returns the new status. */
 export async function applyTypedTrigger(): Promise<string> {
-  const t = getSettings().typedTrigger
-  if (t === 'off') {
+  const trigger = getSettings().typedTrigger
+  if (trigger === 'off') {
     stopKeyTrigger()
-    status = 'Off'
+    status = t('trigger.off')
   } else {
-    status = await startKeyTrigger(t.replace('double-', '') as Modifier, openTyped)
+    status = await startKeyTrigger(trigger.replace('double-', '') as Modifier, openTyped)
   }
   return status
 }

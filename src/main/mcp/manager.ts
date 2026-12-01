@@ -3,6 +3,7 @@
  * start) and closes them when it ends. A server that fails to connect does not stop the job.
  * The reply of a server is untrusted data. Design: docs/mcp.md.
  */
+import { t } from '../../shared/i18n'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
@@ -49,10 +50,10 @@ export function newClient(): Client {
   return new Client({ name: 'openrobin', version: '0.1.0' }, { capabilities: {} })
 }
 
-const withTimeout = <T>(p: Promise<T>, ms: number, what: string): Promise<T> =>
+const withTimeout = <T>(p: Promise<T>, ms: number, message: string): Promise<T> =>
   new Promise<T>((ok, fail) => {
-    const t = setTimeout(() => fail(new Error(`${what} took too long.`)), ms)
-    p.then(ok, fail).finally(() => clearTimeout(t))
+    const timer = setTimeout(() => fail(new Error(message)), ms)
+    p.then(ok, fail).finally(() => clearTimeout(timer))
   })
 
 export class McpSession implements ToolBackend {
@@ -83,18 +84,18 @@ export class McpSession implements ToolBackend {
     try {
       client = newClient()
       const transport: Transport = await makeTransport(s)
-      await withTimeout(client.connect(transport), CONNECT_TIMEOUT_MS, 'The connection')
+      await withTimeout(client.connect(transport), CONNECT_TIMEOUT_MS, t('mcp.timeoutConnect'))
       const c = client
       const tools = await withTimeout(
         listAllTools((cursor) => c.listTools(cursor ? { cursor } : undefined)),
         CONNECT_TIMEOUT_MS,
-        'The tool list'
+        t('mcp.timeoutTools')
       )
-      if (this.closed) throw new Error('The job ended before the app connected.')
+      if (this.closed) throw new Error(t('mcp.jobEnded'))
       this.clients.set(s.id, client)
       this.tools.push(...toToolInfos(s.id, tools, s.trustReadOnly))
     } catch (e) {
-      const why = e instanceof UnauthorizedError ? 'It needs a sign-in.' : (e as Error).message
+      const why = e instanceof UnauthorizedError ? t('mcp.needsSignIn') : (e as Error).message
       this.problems.push(`${s.name}: ${oneLine(why, 160)}`)
       log('mcp', 'connect failed', s.id, oneLine((e as Error).message, 160))
       await client?.close().catch(() => undefined)

@@ -1,0 +1,105 @@
+{
+  "extName": {
+    "message": "OpenRobin"
+  },
+  "extDescription": {
+    "message": "Lets the OpenRobin app read the page you look at. It clicks, types and opens addresses only after you say yes in the app."
+  },
+  "actionTitle": {
+    "message": "OpenRobin"
+  },
+  "popupTitle": {
+    "message": "OpenRobin"
+  },
+  "statePairedConnected": {
+    "message": "Paired and connected to OpenRobin."
+  },
+  "statePairedOffline": {
+    "message": "Paired. OpenRobin is not running or the link is not set up."
+  },
+  "stateNotPaired": {
+    "message": "Not paired."
+  },
+  "step1": {
+    "message": "Step 1: let OpenRobin use pages. The browser asks once."
+  },
+  "allowButton": {
+    "message": "Allow access to pages"
+  },
+  "pairHelp": {
+    "message": "In OpenRobin, open Settings › Browser and press <b>Pair</b>. Type the 6 digits here.",
+    "description": "The word Pair is bold. Keep the b tags."
+  },
+  "codeLabel": {
+    "message": "Pairing code"
+  },
+  "pairButton": {
+    "message": "Pair"
+  },
+  "unpairButton": {
+    "message": "Unpair this browser"
+  },
+  "needRight": {
+    "message": "Without this right, OpenRobin cannot use pages."
+  },
+  "typeDigits": {
+    "message": "Type the 6 digits."
+  },
+  "pairing": {
+    "message": "Pairing…"
+  },
+  "paired": {
+    "message": "Paired."
+  },
+  "pairFailed": {
+    "message": "Pairing failed."
+  },
+  "unpaired": {
+    "message": "Unpaired. Also press Unpair in OpenRobin Settings."
+  },
+  "errGone": {
+    "message": "The element is gone. Read the page again."
+  },
+  "errPageChanged": {
+    "message": "The page changed. Read the page again."
+  },
+  "errElementChanged": {
+    "message": "The element changed. Read the page again."
+  },
+  "errSecret": {
+    "message": "This is a secret field. The agent never types there."
+  },
+  "errNoType": {
+    "message": "You cannot type into this element."
+  },
+  "errFocus": {
+    "message": "The page moved the focus. Read the page again."
+  },
+  "errNotHttp": {
+    "message": "The active tab is not an http or https page."
+  },
+  "errAllow": {
+    "message": "Allow OpenRobin to use pages: open the OpenRobin popup and press Pair or Allow."
+  },
+  "errNoAnswer": {
+    "message": "The page gave no answer."
+  },
+  "errOnlyHttp": {
+    "message": "Only http and https addresses."
+  },
+  "errTabChanged": {
+    "message": "The active tab changed. Read the page again."
+  },
+  "errUnknownCommand": {
+    "message": "Unknown command."
+  },
+  "errNotPaired": {
+    "message": "Not paired."
+  },
+  "errLinkClosed": {
+    "message": "The link to OpenRobin closed."
+  },
+  "errCodeReplaced": {
+    "message": "A new code replaced this one."
+  }
+}

@@ -30,6 +30,8 @@ import { getSettings } from './settings-store'
 import { SpeechSession } from './speech'
 import { MemoryStore } from './memory-store'
 import { track, trackedIds, untrack } from './tracker'
+import { t, type MessageKey } from '../shared/i18n'
+import { voice } from './voice'
 import {
   advance,
   endWalk,
@@ -84,13 +86,13 @@ let lastTurnAt = 0
 let nextAnnotation = 1
 let openSettings: () => void = () => undefined
 let setStatus: (k: string, v: string) => void = () => undefined
-let onActivity: (label: string) => void = () => undefined
+let onActivity: (label: string | null) => void = () => undefined
 
 export function initLoop(deps: {
   openSettings: () => void
   setStatus: (k: string, v: string) => void
   /** Human-readable activity for the tray ("Ready", "Listening…", …). */
-  onActivity: (label: string) => void
+  onActivity: (label: string | null) => void
 }): void {
   onActivity = deps.onActivity
   openSettings = deps.openSettings
@@ -101,6 +103,7 @@ export function initLoop(deps: {
     capture: () => capture(),
     runReply: (messages, shots, ctl, mode, hooks) => runReply(messages, shots, ctl, mode, hooks),
     memory: (q) => recall(q),
+    language: () => voice().answerLanguage,
     fail: (e) => showError(e)
   })
 }
@@ -148,15 +151,15 @@ export async function summarizeConversation(): Promise<void> {
   }
 }
 
-const ACTIVITY: Record<BuddyState, string> = {
-  idle: 'Ready',
-  listening: 'Listening…',
-  thinking: 'Thinking…',
-  speaking: 'Speaking…'
-}
+const ACTIVITY = {
+  idle: 'activity.idle',
+  listening: 'activity.listening',
+  thinking: 'activity.thinking',
+  speaking: 'activity.speaking'
+} as const satisfies Record<BuddyState, MessageKey>
 const state = (s: BuddyState): void => {
   sendBuddyState(s)
-  onActivity(ACTIVITY[s])
+  onActivity(s === 'idle' ? null : t(ACTIVITY[s]))
 }
 
 /** Forget the conversation so far (tray "New conversation", or after IDLE_RESET_MS). */
@@ -264,16 +267,12 @@ export async function pttUp(): Promise<void> {
     }
     log('loop', 'recorded', `${rec.durationMs}ms peak ${rec.peak.toFixed(4)}`)
     if (rec.peak < SILENCE_PEAK) {
-      throw new AppError(
-        'mic',
-        "I couldn't hear anything. Is your microphone muted or the wrong one selected?",
-        'mic'
-      )
+      throw new AppError('mic', t('mic.silent'), 'mic')
     }
     state('thinking')
     const t0 = Date.now()
     const [transcript, shots] = await Promise.all([
-      client.transcribe(settings.sttModel, rec.wav, signal),
+      client.transcribe(settings.sttModel, rec.wav, signal, voice().sttLanguage),
       capture()
     ])
     if (signal.aborted) return
@@ -281,7 +280,7 @@ export async function pttUp(): Promise<void> {
     if (!transcript) {
       state('idle')
       sendBubble({
-        text: "I didn't catch that. Hold the key and try again.",
+        text: t('loop.noSpeech'),
         kind: 'info',
         ttlMs: 4000
       })
@@ -389,7 +388,8 @@ async function answer(
   const messages = buildMessages(transcript, shots.screens, history, {
     memory: block,
     memoryOn,
-    walk: walkContext()
+    walk: walkContext(),
+    language: voice().answerLanguage
   })
   const out = await runReply(messages, shots, ctl, 'answer', {
     onText: (parser) => {
@@ -448,7 +448,7 @@ async function runReply(
     send: sendClip,
     speak: async (text, sig) => {
       try {
-        return await client.speak(settings.ttsModel, settings.ttsVoice, text, sig)
+        return await client.speak(settings.ttsModel, voice().ttsVoice, text, sig)
       } catch (e) {
         if (sig.aborted) throw e
         throw new Error(userMessage(toAppError(e, 'tts')), { cause: e })

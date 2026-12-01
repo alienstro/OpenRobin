@@ -123,6 +123,20 @@ describe('password fields', () => {
     } as AgentAction
     expect(describeAction(long)).toContain('yEND')
   })
+  it('keeps a {..} marker of the model text as it is in the prompt', () => {
+    const marked = { ...type('text', '{text}'), text: '{target}' } as AgentAction
+    expect(describeAction(marked)).toBe('Type "{target}" into "{text}"')
+    const move = { kind: 'move', x: 1, y: 2, target: '{at}' } as AgentAction
+    expect(describeAction(move)).toContain('{at}')
+    const tool = describeAction({
+      kind: 'tool',
+      server: '{tool}',
+      tool: '{args}',
+      argsText: '{server}'
+    } as AgentAction)
+    expect(tool).toContain('{args}')
+    expect(tool).toContain('{server}')
+  })
   it('rejects a new line or a tab in typed text, and the Escape key', () => {
     for (const text of ['a\nb', 'a\r', 'a\tb']) {
       expect(() => parseAgentReply(reply({ type: 'type', text }))).toThrow(ReplyError)

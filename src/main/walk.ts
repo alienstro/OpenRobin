@@ -16,6 +16,7 @@ import {
 import type { ChatMessage } from './openrouter'
 import type { ModelShots } from './capture'
 import { log } from './log'
+import { t } from '../shared/i18n'
 import { sendAnnotations, sendBubble } from './overlay'
 import { closePanel, showWalkCard, walkCardShown } from './panel'
 import { buildStepMessages, type WalkContext } from './prompt'
@@ -46,6 +47,8 @@ export interface WalkDeps {
     hooks: ReplyHooks
   ): Promise<ReplyOutcome>
   memory(query: string): Promise<string | null>
+  /** The English name of the language of the answer, or undefined for English. */
+  language?(): string | undefined
   fail(e: unknown): void
 }
 
@@ -123,7 +126,7 @@ export function resumeWalk(): void {
 export async function startWalk(plan: Plan): Promise<void> {
   endWalk()
   said = []
-  caption = 'Looking at your screen…'
+  caption = t('walk.lookingAtScreen')
   log('walk', 'start', plan.title, `${plan.goals.length} steps`)
   dispatch({ type: 'start', plan })
   await runStep()
@@ -157,7 +160,8 @@ async function runStep(): Promise<void> {
     if (stale() || state !== s) return
     const memory = await deps.memory(s.plan.title)
     const messages = buildStepMessages({ plan: s.plan, index: s.index, said }, shots.screens, {
-      memory
+      memory,
+      language: deps.language?.()
     })
     await deps.runReply(messages, shots, my, 'step', {
       onItems: (items) => {
@@ -229,7 +233,7 @@ export function stopWalk(): void {
   if (!isActive(state)) return
   dispatch({ type: 'stop' })
   endWalk()
-  sendBubble({ text: 'Okay, I stopped the walkthrough.', kind: 'info', ttlMs: 3000 })
+  sendBubble({ text: t('walk.stopped'), kind: 'info', ttlMs: 3000 })
 }
 
 /** Remove the card and the marker, and forget the walkthrough. `finished` shows a short thanks. */
@@ -238,7 +242,7 @@ export function endWalk(finished = false): void {
   ctl = null
   clearMarkers()
   if (walkCardShown()) closePanel()
-  if (finished) sendBubble({ text: 'All steps done.', kind: 'info', ttlMs: 3500 })
+  if (finished) sendBubble({ text: t('walk.done'), kind: 'info', ttlMs: 3500 })
   state = IDLE
   said = []
   caption = ''

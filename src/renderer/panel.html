@@ -6,7 +6,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
     />
-    <title>openrobin panel</title>
+    <title data-i18n="panel.title">openrobin panel</title>
     <link rel="stylesheet" href="./panel.css" />
   </head>
   <body>
@@ -18,9 +18,13 @@
         autocomplete="off"
         spellcheck="false"
         placeholder="Type a question for OpenRobin"
+        data-i18n-placeholder="panel.askPlaceholder"
         aria-label="Question for OpenRobin"
+        data-i18n-aria-label="panel.askLabel"
       />
-      <button type="submit" aria-label="Ask">Ask</button>
+      <button type="submit" aria-label="Ask" data-i18n-aria-label="panel.ask" data-i18n="panel.ask">
+        Ask
+      </button>
     </form>
     <div id="pills" class="pills" hidden></div>
     <section id="walk" class="walk" aria-live="polite" hidden>
@@ -32,14 +36,14 @@
       <p id="walk-caption" class="walk-caption"></p>
       <div class="walk-bar" aria-hidden="true"><i id="walk-bar"></i></div>
       <div class="walk-buttons">
-        <button id="walk-stop" type="button" class="secondary">Stop</button>
-        <button id="walk-next" type="button">Next</button>
+        <button id="walk-stop" type="button" class="secondary" data-i18n="common.stop">Stop</button>
+        <button id="walk-next" type="button" data-i18n="common.next">Next</button>
       </div>
     </section>
     <section id="agent" class="walk agent" aria-live="polite" hidden>
       <div class="walk-head">
         <span class="live-dot" aria-hidden="true"></span>
-        <span class="walk-title">OpenRobin is in control</span>
+        <span class="walk-title" data-i18n="panel.inControl">OpenRobin is in control</span>
         <span id="agent-count" class="walk-count"></span>
       </div>
       <p id="agent-task" class="agent-task"></p>
@@ -48,13 +52,19 @@
       <div id="agent-approve" class="agent-approve" hidden>
         <p id="agent-action" class="agent-action"></p>
         <div class="walk-buttons">
-          <button id="agent-deny" type="button" class="secondary">Deny</button>
-          <button id="agent-job" type="button" class="secondary">Allow for this job</button>
-          <button id="agent-once" type="button">Allow once</button>
+          <button id="agent-deny" type="button" class="secondary" data-i18n="panel.deny">
+            Deny
+          </button>
+          <button id="agent-job" type="button" class="secondary" data-i18n="panel.allowJob">
+            Allow for this job
+          </button>
+          <button id="agent-once" type="button" data-i18n="panel.allowOnce">Allow once</button>
         </div>
       </div>
       <div id="agent-bar" class="walk-buttons">
-        <button id="agent-stop" type="button" class="secondary">Stop</button>
+        <button id="agent-stop" type="button" class="secondary" data-i18n="common.stop">
+          Stop
+        </button>
       </div>
     </section>
     <script type="module" src="./panel.ts"></script>

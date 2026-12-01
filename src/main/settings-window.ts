@@ -28,6 +28,7 @@ import {
   updateSettingsChanged
 } from './updater'
 import { log } from './log'
+import { t } from '../shared/i18n'
 
 let win: BrowserWindow | null = null
 let onOpenOnboarding: () => void = () => undefined
@@ -38,16 +39,20 @@ export function setOnboardingOpener(fn: () => void): void {
 }
 /** The default push-to-talk keys. A Mac holds Control+Option (see shared/chord.ts). */
 const DEFAULT_LABEL = process.platform === 'darwin' ? 'Ctrl+Option' : 'Ctrl+Alt+Space'
-let hotkeyInfo = { label: DEFAULT_LABEL, status: 'starting…' }
+/** `status` is a function, so the text follows a change of language. */
+let hotkeyInfo: { label: string; status: (() => string) | null } = {
+  label: DEFAULT_LABEL,
+  status: null
+}
 
 /** `label` names the keys when they differ from the default (the Mac fallback shortcut). */
-export function setHotkeyInfo(status: string, label = DEFAULT_LABEL): void {
+export function setHotkeyInfo(status: () => string, label = DEFAULT_LABEL): void {
   hotkeyInfo = { label, status }
 }
 
 export const getHotkeyLabel = (): string => hotkeyInfo.label
 
-export const getHotkeyStatus = (): string => hotkeyInfo.status
+export const getHotkeyStatus = (): string => hotkeyInfo.status?.() || t('hotkey.starting')
 
 export function pushOverlayConfig(): void {
   const s = getSettings()
@@ -89,7 +94,7 @@ export function registerSettingsIpc(): void {
       settings: getSettings(),
       defaults: DEFAULT_SETTINGS,
       key: { source: k.source, backend: k.backend, canStore: k.canStore },
-      hotkey: hotkeyInfo,
+      hotkey: { ...hotkeyInfo, status: getHotkeyStatus() },
       typedStatus: typedStatus()
     }
   })
@@ -118,11 +123,11 @@ export function registerSettingsIpc(): void {
       const info = await client.keyInfo(candidate)
       const left =
         info.limitRemaining !== null
-          ? ` Credit left: $${info.limitRemaining.toFixed(2)}.`
+          ? t('key.creditLeft', { amount: info.limitRemaining.toFixed(2) })
           : info.usage !== null
-            ? ` Spent so far: $${info.usage.toFixed(2)}.`
+            ? t('key.spent', { amount: info.usage.toFixed(2) })
             : ''
-      return { ok: true, message: `Key works.${left}` }
+      return { ok: true, message: t('key.works', { left }) }
     } catch (e) {
       const err = toAppError(e, 'key')
       log('settings', 'key test failed', err.kind, err.status ?? '')
@@ -187,7 +192,7 @@ export function openSettings(): BrowserWindow {
     height: 780,
     minWidth: 480,
     minHeight: 560,
-    title: 'OpenRobin settings',
+    title: t('window.settings'),
     backgroundColor: '#101217',
     autoHideMenuBar: true,
     show: false,

@@ -37,6 +37,8 @@ import { JobRunner, type BrowserBackend } from './job'
 import { McpSession } from '../mcp/manager'
 import { getBrowserLink } from '../browser'
 import { getServers } from '../mcp/store'
+import { t, type MessageKey } from '../../shared/i18n'
+import { voice } from '../voice'
 import { canWatchPointer, startTakeBack, type TakeBack } from './takeback'
 
 const isWayland = process.env['XDG_SESSION_TYPE'] === 'wayland'
@@ -68,7 +70,7 @@ let line = ''
 let hint = ''
 let armTimer: NodeJS.Timeout | undefined
 let pendingDecision: ((d: AgentCardAction) => void) | null = null
-let onActivity: (label: string) => void = () => undefined
+let onActivity: (label: string | null) => void = () => undefined
 let interrupt: () => void = () => undefined
 
 /** No browser link (the server did not start): every page action fails with a clear text. */
@@ -84,7 +86,7 @@ const offlineBrowser: BrowserBackend = {
 export const isJobRunning = (): boolean => runner !== null
 
 export function initAgent(deps: {
-  onActivity: (label: string) => void
+  onActivity: (label: string | null) => void
   /** Stop the voice and the drawings of an answer before a job starts. */
   stopAnswers: () => void
 }): void {
@@ -150,10 +152,10 @@ function makeInput(): InputBackend {
 
 /** The reason why a job cannot start now, or ''. */
 function blockedReason(): string {
-  if (!getApiKey()) return 'Add your OpenRouter key in Settings first.'
-  if (runner) return 'A job runs now. Stop it first.'
+  if (!getApiKey()) return t('agent.needsKey')
+  if (runner) return t('agent.jobRunning')
   if (!canWatchPointer()) {
-    return 'OpenRobin cannot see the mouse pointer on this desktop, so you could not take back control by moving the mouse. The agent does not start without it.'
+    return t('agent.noPointer')
   }
   return ''
 }
@@ -234,9 +236,10 @@ export async function startJob(task: string, routine?: string): Promise<string |
       browser: getBrowserLink() ?? offlineBrowser,
       now: Date.now,
       sleep,
+      language: () => voice().answerLanguage,
       gate: new ApprovalGate((a, signal) => askUser(a, signal)),
       capture: async (signal) => {
-        line = 'Looking at the screen…'
+        line = t('agent.lookingAtScreen')
         card(line)
         // The card and the red frame must not show in the screenshot.
         closePanel()
@@ -280,7 +283,7 @@ export async function startJob(task: string, routine?: string): Promise<string |
         pendingDecision = null
         // The pointer may be on a button of the prompt now. Watch from where it rests.
         armLater()
-        card(allowed ? 'Working…' : 'Waiting for the next step…')
+        card(allowed ? t('agent.working') : t('agent.waitingNext'))
       },
       expectPointer: (p) => watchRef?.watch.expect(p, Date.now()),
       onChange: (rec) => {
@@ -293,7 +296,7 @@ export async function startJob(task: string, routine?: string): Promise<string |
   mcp = session
   current = job.record
   history.put(current)
-  onActivity('Agent: working…')
+  onActivity(t('tray.agentWorking'))
   hideJobsWindow()
 
   // Esc and the mouse watch start before the first action. A new Wayland session may ask once.
@@ -301,13 +304,11 @@ export async function startJob(task: string, routine?: string): Promise<string |
     takeBack = await startTakeBack(isWayland, (why) => stopJob(why))
     watchRef = takeBack
   } catch (e) {
-    return finishEarly(`The take-back watch could not start: ${(e as Error).message}`)
+    return finishEarly(t('agent.watchFailed', { error: (e as Error).message }))
   }
-  hint = takeBack.channels.includes('Esc')
-    ? 'Press Esc or move the mouse to stop.'
-    : 'Move the mouse or press Stop to stop.'
+  hint = takeBack.channels.includes('Esc') ? t('agent.hintEsc') : t('agent.hintMouse')
   sendControl({ on: true, hint })
-  card('Waiting for permission…')
+  card(t('agent.waitingPermission'))
   pushState()
   ended = job
     .run()
@@ -327,7 +328,7 @@ function finishEarly(message: string): string {
   takeBack = null
   sendControl({ on: false, hint: '' })
   closePanel()
-  onActivity('Ready')
+  onActivity(null)
   pushState()
   return message
 }
@@ -345,7 +346,7 @@ function askUser(a: ResolvedAction, signal: AbortSignal): Promise<Decision> {
     const onAbort = (): void => done('deny')
     signal.addEventListener('abort', onAbort, { once: true })
     pendingDecision = done
-    card('Waiting for your answer', a)
+    card(t('agent.waitingAnswer'), a)
   })
 }
 
@@ -362,10 +363,10 @@ function finish(rec: JobRecord): void {
   sendControl({ on: false, hint: '' })
   sendAnnotations(null)
   closePanel()
-  onActivity('Ready')
+  onActivity(null)
   log('agent', 'job ended', rec.status, `${rec.steps.length} steps`, `${rec.tokens} tokens`)
   sendBubble({
-    text: `${LABEL[rec.status]}: ${rec.reason ?? ''}`.trim(),
+    text: `${t(LABEL[rec.status])}: ${rec.reason ?? ''}`.trim(),
     // Only a failure is red. A stop, a limit or a denial is the user's choice.
     kind: rec.status === 'failed' ? 'error' : 'info',
     ttlMs: 7000
@@ -373,11 +374,11 @@ function finish(rec: JobRecord): void {
   pushState()
 }
 
-const LABEL: Record<JobRecord['status'], string> = {
-  starting: 'Starting',
-  running: 'Running',
-  done: 'Job done',
-  failed: 'Job failed',
-  stopped: 'Job stopped',
-  limit: 'Job stopped at a limit'
-}
+const LABEL = {
+  starting: 'agent.status.starting',
+  running: 'agent.status.running',
+  done: 'agent.status.done',
+  failed: 'agent.status.failed',
+  stopped: 'agent.status.stopped',
+  limit: 'agent.status.limit'
+} as const satisfies Record<JobRecord['status'], MessageKey>

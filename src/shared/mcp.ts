@@ -2,6 +2,7 @@
  * MCP app connections: the saved servers, the tools that they offer and the rules about them.
  * This file has no Electron imports, so the unit tests can run it. Design: docs/mcp.md.
  */
+import { t } from './i18n'
 
 export const MCP_AUTH = ['none', 'token', 'oauth'] as const
 export type McpAuth = (typeof MCP_AUTH)[number]
@@ -145,7 +146,7 @@ export function splitCommand(line: string): { command: string; args: string[] } 
 
 /** The prompt text of a tool call: the name, the server and all of the arguments. */
 export function describeToolCall(server: string, tool: string, argsText: string): string {
-  return `Use the tool "${tool}" of "${server}" with ${argsText}`
+  return t('tool.call', { tool, server, args: argsText })
 }
 
 /** The tool list for the prompt of the model. Descriptions are data from a server. */

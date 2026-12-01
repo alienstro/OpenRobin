@@ -29,6 +29,7 @@ import { describeSnapshot, type PageElement, type PageSnapshot } from '../../sha
 import { resultText, type McpToolInfo } from '../../shared/mcp'
 import type { InputBackend } from './input'
 import { buildAgentMessages } from './prompt'
+import { t, type MessageKey } from '../../shared/i18n'
 
 /** The agent waits this long after an action, so the screen can change. */
 const SETTLE_AFTER_ACTION_MS = 600
@@ -71,14 +72,14 @@ type PageAction = Extract<
 >
 const isPage = (a: AgentAction): a is PageAction => a.kind.startsWith('page_')
 
-const STOP_TEXT: Record<StopReason, string> = {
-  button: 'You pressed Stop.',
-  esc: 'You pressed Esc.',
-  mouse: 'You moved the mouse.',
-  tray: 'You stopped it from the tray.',
-  hotkey: 'You used the OpenRobin hotkey.',
-  quit: 'OpenRobin quit.'
-}
+const STOP_KEY = {
+  button: 'job.stop.button',
+  esc: 'job.stop.esc',
+  mouse: 'job.stop.mouse',
+  tray: 'job.stop.tray',
+  hotkey: 'job.stop.hotkey',
+  quit: 'job.stop.quit'
+} as const satisfies Record<StopReason, MessageKey>
 
 /** The connected MCP servers (docs/mcp.md). The tool list comes from the servers, not the model. */
 export interface ToolBackend {
@@ -113,6 +114,8 @@ export interface BrowserBackend {
 const KEEP_RESULTS = 3
 
 export interface JobDeps {
+  /** The English name of the language for the text that the user reads, or undefined. */
+  language?(): string | undefined
   capture(signal: AbortSignal): Promise<{ screens: ScreenShot[] }>
   ask(
     messages: ChatMessage[],
@@ -214,7 +217,7 @@ export class JobRunner {
     for (let n = 1; ; n++) {
       if (signal.aborted) return this.end('stopped', this.stopText())
       if (n > this.limits.maxSteps) {
-        return this.end('limit', `The job reached the limit of ${this.limits.maxSteps} steps.`)
+        return this.end('limit', t('job.limit.steps', { max: this.limits.maxSteps }))
       }
       const over = this.overBudget()
       if (over) return this.end('limit', over)
@@ -222,6 +225,7 @@ export class JobRunner {
       const shots = await this.deps.capture(signal)
       if (signal.aborted) return this.end('stopped', this.stopText())
       const messages = buildAgentMessages({
+        language: this.deps.language?.(),
         task: this.rec.task,
         steps: this.rec.steps,
         screens: shots.screens,
@@ -244,7 +248,7 @@ export class JobRunner {
       } catch (e) {
         if (!(e instanceof ReplyError)) throw e
         if (++badReplies > MAX_BAD_REPLIES) {
-          return this.end('failed', 'The model did not send a valid action.')
+          return this.end('failed', t('job.badReply'))
         }
         note = `${REPLY_HELP} (${e.message})`
         n--
@@ -254,9 +258,9 @@ export class JobRunner {
       if (isEnd(reply.step)) {
         const done = reply.step.kind === 'done'
         const text = reply.step.kind === 'done' ? reply.step.summary : reply.step.reason
-        this.addStep(n, reply.thought, `${done ? 'Done' : 'Give up'}: ${text}`, 'ok')
+        this.addStep(n, reply.thought, t(done ? 'job.stepDone' : 'job.stepGiveUp', { text }), 'ok')
         // The user said no, and the model gave up. That is a choice, not a failure (issue 16).
-        if (!done && denied) return this.end('stopped', `You denied ${denied}.`)
+        if (!done && denied) return this.end('stopped', t('job.denied', { action: denied }))
         return this.end(done ? 'done' : 'failed', text)
       }
       this.step = n
@@ -266,9 +270,9 @@ export class JobRunner {
       denials = outcome === 'denied' ? denials + 1 : 0
       denied = outcome === 'denied' ? describeAction(reply.step) : null
       if (denials >= MAX_DENIALS_IN_A_ROW) {
-        return this.end('stopped', `You said no to ${MAX_DENIALS_IN_A_ROW} actions in a row.`)
+        return this.end('stopped', t('job.deniedRow', { n: MAX_DENIALS_IN_A_ROW }))
       }
-      if (outcome !== 'ok') note = `The last action did not run: ${detail ?? outcome}.`
+      if (outcome !== 'ok') note = t('job.lastFailed', { detail: detail ?? outcome })
       else await this.deps.sleep(SETTLE_AFTER_ACTION_MS, signal).catch(() => undefined)
     }
   }
@@ -280,15 +284,15 @@ export class JobRunner {
     signal: AbortSignal
   ): Promise<{ outcome: StepOutcome; detail?: string }> {
     const blocked = sensitiveReason(action)
-    if (blocked) return { outcome: 'blocked', detail: `${blocked} The agent never types there.` }
+    if (blocked) return { outcome: 'blocked', detail: t('job.neverTypes', { reason: blocked }) }
     const resolved = this.deps.resolve(action, screens)
-    if (!resolved) return { outcome: 'error', detail: 'That screen does not exist.' }
+    if (!resolved) return { outcome: 'error', detail: t('job.noScreen') }
     if (resolved.kind === 'tool') {
       // The app, not the model, says if the tool is read-only. An unknown tool never runs.
       const info = this.deps.tools
         .list()
         .find((t) => t.server === resolved.server && t.name === resolved.tool)
-      if (!info) return { outcome: 'error', detail: 'That tool does not exist.' }
+      if (!info) return { outcome: 'error', detail: t('job.noTool') }
       if (info.readOnly) return this.callTool(resolved, signal)
     }
 
@@ -316,7 +320,7 @@ export class JobRunner {
       if (prompt) this.deps.afterApproval(allowed)
     }
     if (signal.aborted) return { outcome: 'stopped' }
-    if (!allowed) return { outcome: 'denied', detail: 'The user denied it' }
+    if (!allowed) return { outcome: 'denied', detail: t('job.userDenied') }
 
     if (resolved.kind === 'tool') return this.callTool(resolved, signal)
     if (isPage(resolved)) return this.runPage(resolved, signal)
@@ -340,12 +344,12 @@ export class JobRunner {
       const r = await this.deps.tools.call(a.server, a.tool, a.args, signal)
       keep(r.text)
       // The text of the server goes to the model as data only: never into the history.
-      if (r.isError) return { outcome: 'error', detail: 'The tool reported an error.' }
-      return { outcome: 'ok', detail: `The tool returned ${r.text.length} characters.` }
+      if (r.isError) return { outcome: 'error', detail: t('job.toolError') }
+      return { outcome: 'ok', detail: t('job.toolReturned', { n: r.text.length }) }
     } catch (e) {
       if (signal.aborted) return { outcome: 'stopped' }
       keep(`Error: ${(e as Error).message}`)
-      return { outcome: 'error', detail: 'The tool call failed.' }
+      return { outcome: 'error', detail: t('job.toolFailed') }
     }
   }
 
@@ -363,16 +367,16 @@ export class JobRunner {
       outcome: 'error',
       detail
     })
-    if (!this.deps.browser.connected()) return err('The browser extension is not connected.')
+    if (!this.deps.browser.connected()) return err(t('job.noBrowser'))
     if (a.kind === 'page_read' || a.kind === 'page_go') return a
     const found = this.deps.browser.element(a.ref)
-    if (!found) return err('That element is not in the last page read. Read the page again.')
+    if (!found) return err(t('job.noElement'))
     if (a.kind === 'page_type') {
-      if (found.element.role !== 'field') return err('You can type only into a field.')
+      if (found.element.role !== 'field') return err(t('job.onlyField'))
       if (found.element.sensitive) {
         return {
           outcome: 'blocked',
-          detail: 'The field is a password or secret field. The agent never types there.'
+          detail: t('job.secretField')
         }
       }
     }
@@ -403,11 +407,11 @@ export class JobRunner {
       }
       // The page and the extension are outside sources: the text goes to the model as data.
       this.remember(text)
-      return { outcome: 'ok', detail: a.kind === 'page_read' ? 'The page was read.' : undefined }
+      return { outcome: 'ok', detail: a.kind === 'page_read' ? t('job.pageRead') : undefined }
     } catch (e) {
       if (signal.aborted) return { outcome: 'stopped' }
       this.remember(`Error: ${(e as Error).message}`)
-      return { outcome: 'error', detail: 'The browser action failed.' }
+      return { outcome: 'error', detail: t('job.browserFailed') }
     }
   }
 
@@ -444,16 +448,16 @@ export class JobRunner {
 
   private overBudget(): string | null {
     if (this.rec.tokens >= this.limits.maxTokens) {
-      return `The job reached the limit of ${this.limits.maxTokens} tokens.`
+      return t('job.limit.tokens', { max: this.limits.maxTokens })
     }
     if (this.rec.costUsd !== null && this.rec.costUsd >= this.limits.maxCostUsd) {
-      return `The job reached the cost limit of $${this.limits.maxCostUsd}.`
+      return t('job.limit.cost', { max: this.limits.maxCostUsd })
     }
     return null
   }
 
   private stopText(): string {
-    return STOP_TEXT[this.stopReason ?? 'button']
+    return t(STOP_KEY[this.stopReason ?? 'button'])
   }
 
   private addStep(

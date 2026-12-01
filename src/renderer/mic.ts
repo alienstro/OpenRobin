@@ -1,5 +1,6 @@
 import { encodeWav, peakLevel } from '../shared/wav'
 import type { MicResult } from '../shared/ipc'
+import { t } from './i18n'
 
 const SAMPLE_RATE = 16000
 /** Cap one recording so a stuck key can't upload minutes of audio. */
@@ -62,7 +63,7 @@ export class Recorder {
     const chunks = this.chunks
     this.cleanup()
     this.onLevel(0)
-    if (wall < 0) return { ok: false, error: 'Recorder was not started.' }
+    if (wall < 0) return { ok: false, error: t('mic.notStarted') }
     return { ok: true, wav: encodeWav(chunks, SAMPLE_RATE), durationMs, peak: peakLevel(chunks) }
   }
 
@@ -83,12 +84,12 @@ export class Recorder {
 function micErrorMessage(e: unknown): string {
   const name = (e as { name?: string })?.name
   if (name === 'NotAllowedError' || name === 'SecurityError') {
-    return 'Microphone access was denied. Allow it in your system settings.'
+    return t('mic.denied')
   }
   if (name === 'NotFoundError' || name === 'OverconstrainedError') {
-    return 'No microphone found. Plug one in and try again.'
+    return t('mic.notFound')
   }
-  return `Couldn't open the microphone: ${(e as Error)?.message ?? e}`
+  return t('mic.openFailed', { detail: String((e as Error)?.message ?? e) })
 }
 
 /**
@@ -128,7 +129,7 @@ export class ClipPlayer {
           const copy = mp3.buffer.slice(mp3.byteOffset, mp3.byteOffset + mp3.byteLength)
           buffer = await ctx.decodeAudioData(copy as ArrayBuffer)
         } catch (e) {
-          error = `Couldn't play the voice: ${(e as Error).message}`
+          error = t('mic.playFailed', { detail: (e as Error).message })
         }
         if (gen !== this.generation) return
       }

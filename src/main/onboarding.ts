@@ -22,13 +22,13 @@ import { hasAccessibility, openPane, permissions } from './mac-permissions'
 import { applyTypedTrigger, typedStatus } from './key-trigger'
 import { askText } from './loop'
 import { log } from './log'
+import { t, tn } from '../shared/i18n'
 import { allowMicFor } from './overlay'
 import { getSettings, saveSettings } from './settings-store'
 import { getHotkeyLabel, getHotkeyStatus, trustWindow } from './settings-window'
 
 /** The question of the demo: a short answer, about 10 seconds of speech, and a marker. */
-export const DEMO_QUESTION =
-  'In two short sentences, tell me what is on my screen, and point at the most noticeable thing.'
+export const demoQuestion = (): string => t('onboarding.demoQuestion')
 
 let win: BrowserWindow | null = null
 let demoRunning = false
@@ -104,7 +104,11 @@ export function registerOnboardingIpc(): void {
       const sizes = shots.screens.map((s) => `${s.sent.width}x${s.sent.height}`).join(', ')
       return {
         ok: true,
-        message: `Captured ${shots.screens.length} screen${shots.screens.length === 1 ? '' : 's'} (${sizes}) in ${shots.ms} ms. Nothing was saved.`
+        message: t('onboarding.captured', {
+          screens: tn('onboarding.screens', shots.screens.length),
+          sizes,
+          ms: shots.ms
+        })
       }
     } catch (e) {
       return { ok: false, message: (e as Error).message }
@@ -147,7 +151,7 @@ export function registerOnboardingIpc(): void {
     // The tour must not be in the screenshot, or the answer would describe the tour.
     w.hide()
     try {
-      return await askText(DEMO_QUESTION)
+      return await askText(demoQuestion())
     } finally {
       demoRunning = false
       if (alive()) {
@@ -174,7 +178,7 @@ export function openOnboarding(): BrowserWindow {
     height: Math.min(760, Math.max(560, bounds.height - 80)),
     minWidth: 520,
     minHeight: 520,
-    title: 'Welcome to OpenRobin',
+    title: t('window.onboarding'),
     backgroundColor: '#101217',
     autoHideMenuBar: true,
     show: false,

@@ -2,10 +2,14 @@ import type {
   AnnotationItem,
   BubbleMessage,
   BuddyState,
+  ControlState,
   OverlayConfig,
   PointMessage
 } from '../shared/ipc'
 import { ClipPlayer, Recorder } from './mic'
+import { applyI18n, setRich, switchLocale, t } from './i18n'
+
+applyI18n()
 import { Annotations } from './annotations'
 
 // One overlay window covers each display. The primary one also owns the mic and the voice.
@@ -33,6 +37,8 @@ let config: OverlayConfig = {
   hotkeyLabel: 'Ctrl+Alt+Space',
   hud: false
 }
+const drawHint = (): void => setRich($('hint'), t('overlay.hold', { hotkey: config.hotkeyLabel }))
+drawHint()
 /** Where the buddy lives when idle: the cursor tip, or a fixed spot if not following. */
 let home = { x: 0, y: 0 }
 let pos = { x: 0, y: 0 }
@@ -90,10 +96,23 @@ window.openrobin.onBuddyMove((m) => {
   }
 })
 
+let control: ControlState | null = null
+const drawControl = (): void => {
+  if (!control) return
+  $<HTMLDivElement>('control').hidden = !control.on
+  $<HTMLSpanElement>('control-text').textContent = t('overlay.inControl', { hint: control.hint })
+}
 window.openrobin.onControl((c) => {
-  const frame = $<HTMLDivElement>('control')
-  frame.hidden = !c.on
-  $<HTMLSpanElement>('control-text').textContent = `OpenRobin is in control. ${c.hint}`
+  control = c
+  drawControl()
+})
+
+// A language change draws the texts again. The window is not reloaded: it holds the live state.
+window.openrobin.onLocale((code) => {
+  switchLocale(code)
+  applyI18n()
+  drawHint()
+  drawControl()
 })
 
 window.openrobin.onPttState(() => wake())
@@ -112,7 +131,7 @@ window.openrobin.onStatus((lines) => {
 
 window.openrobin.onConfig((c) => {
   config = c
-  $('hotkey').textContent = c.hotkeyLabel
+  drawHint()
   document.body.classList.toggle('hud-on', c.hud)
   const h = homePos()
   if (!pointing && !c.followCursor) place(h.x, h.y)

@@ -3,6 +3,7 @@ import { chmod, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { log } from './log'
+import { t } from '../shared/i18n'
 
 /**
  * Where the OpenRouter key comes from. Stored keys are encrypted with Electron safeStorage,
@@ -92,12 +93,9 @@ export function keyStatus(): KeyStatus {
 
 export async function saveApiKey(key: string): Promise<void> {
   const k = key.trim()
-  if (!k) throw new Error('The key is empty.')
+  if (!k) throw new Error(t('key.empty'))
   if (!secure) {
-    throw new Error(
-      `No system keychain available (backend: ${storageBackend()}). ` +
-        'Start KWallet / GNOME Keyring, or set OPENROUTER_API_KEY in the environment instead.'
-    )
+    throw new Error(t('key.noKeychain', { backend: storageBackend() }))
   }
   await mkdir(dirname(keyFile()), { recursive: true })
   await writeFile(keyFile(), await safeStorage.encryptStringAsync(k), { mode: 0o600 })

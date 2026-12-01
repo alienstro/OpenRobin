@@ -63,7 +63,8 @@ function loadExtension(token: string | null = null): Record<string, any> {
       alarms: { create: () => undefined, onAlarm: noop },
       tabs: {},
       scripting: {},
-      permissions: {}
+      permissions: {},
+      i18n: { getMessage: (key: string) => key }
     },
     setTimeout,
     clearTimeout
@@ -111,7 +112,7 @@ describe('extension page code', () => {
     ctx.__orSensitive = () => false
     ctx.document.activeElement = { tagName: 'INPUT' } // another field
     const r = ctx.actOnPage('type', 1, 'hello', { url: 'https://a.example/', label: 'Note' })
-    expect(r.error).toMatch(/moved the focus/)
+    expect(r.error).toBe('errFocus')
     expect(ctx.document.execCommand).not.toHaveBeenCalled()
   })
 

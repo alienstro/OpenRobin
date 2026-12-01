@@ -5,6 +5,7 @@
 import { dialog, shell, systemPreferences } from 'electron'
 import type { MacPane, MacPermissions } from '../shared/ipc'
 import { log } from './log'
+import { t } from '../shared/i18n'
 
 const isMac = process.platform === 'darwin'
 
@@ -53,10 +54,9 @@ export async function promptScreenAccess(): Promise<void> {
   lastPromptAt = Date.now()
   const r = await dialog.showMessageBox({
     type: 'info',
-    message: 'OpenRobin needs Screen Recording',
-    detail:
-      'OpenRobin cannot see your screen yet. Open System Settings › Privacy & Security › Screen Recording, turn on OpenRobin, then start OpenRobin again.',
-    buttons: ['Open System Settings', 'Not now'],
+    message: t('mac.screenTitle'),
+    detail: t('mac.screenDetail'),
+    buttons: [t('mac.openSettings'), t('mac.notNow')],
     defaultId: 0,
     cancelId: 1
   })

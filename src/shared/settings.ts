@@ -1,5 +1,6 @@
 import { DEFAULT_LIMITS } from './agent-job'
 import { isTime } from './routines'
+import { isLocale } from './i18n'
 
 /** User-editable settings (everything except the API key, which lives in the OS keychain). */
 export interface Settings {
@@ -33,6 +34,8 @@ export interface Settings {
   morningTime: string
   /** Check for a new version at start and once a day (docs/adr/0003). The app never installs one with no yes. */
   updateChecks: boolean
+  /** The language of the app and of the voice answer: "auto" (the system language) or a locale code. */
+  language: string
 }
 
 export const TYPED_TRIGGERS = ['double-ctrl', 'double-alt', 'double-shift', 'off'] as const
@@ -55,7 +58,8 @@ export const DEFAULT_SETTINGS: Settings = {
   agentMaxCostUsd: DEFAULT_LIMITS.maxCostUsd,
   morningEnabled: false,
   morningTime: '09:00',
-  updateChecks: true
+  updateChecks: true,
+  language: 'auto'
 }
 
 /** Merge untrusted stored JSON over the defaults, keeping only known keys of the right type. */
@@ -86,6 +90,7 @@ export function normalizeSettings(raw: unknown): Settings {
   out.agentMaxTokens = Math.round(cap(o['agentMaxTokens'], 10_000, 2_000_000, out.agentMaxTokens))
   out.agentMaxCostUsd = cap(o['agentMaxCostUsd'], 0.05, 20, out.agentMaxCostUsd)
   if (isTime(o['morningTime'])) out.morningTime = o['morningTime']
+  if (o['language'] === 'auto' || isLocale(o['language'])) out.language = o['language']
   const trigger = TYPED_TRIGGERS.find((t) => t === o['typedTrigger'])
   if (trigger) out.typedTrigger = trigger
   return out

@@ -1,0 +1,105 @@
+{
+  "extName": {
+    "message": "OpenRobin"
+  },
+  "extDescription": {
+    "message": "Hinahayaan ang OpenRobin app na basahin ang page na tinitingnan mo. Nagki-click, nagta-type at nagbubukas ito ng address pagkatapos mo lang um-oo sa app."
+  },
+  "actionTitle": {
+    "message": "OpenRobin"
+  },
+  "popupTitle": {
+    "message": "OpenRobin"
+  },
+  "statePairedConnected": {
+    "message": "Naka-pair at nakakonekta sa OpenRobin."
+  },
+  "statePairedOffline": {
+    "message": "Naka-pair. Hindi tumatakbo ang OpenRobin o hindi pa naka-set up ang link."
+  },
+  "stateNotPaired": {
+    "message": "Hindi naka-pair."
+  },
+  "step1": {
+    "message": "Hakbang 1: payagan ang OpenRobin na gumamit ng mga page. Isang beses lang magtatanong ang browser."
+  },
+  "allowButton": {
+    "message": "Payagan ang access sa mga page"
+  },
+  "pairHelp": {
+    "message": "Sa OpenRobin, buksan ang Settings › Browser at pindutin ang <b>Pair</b>. I-type dito ang 6 na digit.",
+    "description": "The word Pair is bold. Keep the b tags."
+  },
+  "codeLabel": {
+    "message": "Pairing code"
+  },
+  "pairButton": {
+    "message": "Pair"
+  },
+  "unpairButton": {
+    "message": "I-unpair ang browser na ito"
+  },
+  "needRight": {
+    "message": "Kung walang pahintulot na ito, hindi magagamit ng OpenRobin ang mga page."
+  },
+  "typeDigits": {
+    "message": "I-type ang 6 na digit."
+  },
+  "pairing": {
+    "message": "Nagpa-pair…"
+  },
+  "paired": {
+    "message": "Naka-pair."
+  },
+  "pairFailed": {
+    "message": "Nabigo ang pag-pair."
+  },
+  "unpaired": {
+    "message": "Na-unpair. Pindutin din ang Unpair sa Settings ng OpenRobin."
+  },
+  "errGone": {
+    "message": "Wala na ang element. Basahin ulit ang page."
+  },
+  "errPageChanged": {
+    "message": "Nagbago ang page. Basahin ulit ang page."
+  },
+  "errElementChanged": {
+    "message": "Nagbago ang element. Basahin ulit ang page."
+  },
+  "errSecret": {
+    "message": "Secret field ito. Hindi kailanman nagta-type ang agent doon."
+  },
+  "errNoType": {
+    "message": "Hindi ka puwedeng mag-type sa element na ito."
+  },
+  "errFocus": {
+    "message": "Inilipat ng page ang focus. Basahin ulit ang page."
+  },
+  "errNotHttp": {
+    "message": "Hindi http o https na page ang aktibong tab."
+  },
+  "errAllow": {
+    "message": "Payagan ang OpenRobin na gumamit ng mga page: buksan ang OpenRobin popup at pindutin ang Pair o Allow."
+  },
+  "errNoAnswer": {
+    "message": "Walang sagot ang page."
+  },
+  "errOnlyHttp": {
+    "message": "http at https na address lang."
+  },
+  "errTabChanged": {
+    "message": "Nagbago ang aktibong tab. Basahin ulit ang page."
+  },
+  "errUnknownCommand": {
+    "message": "Hindi kilalang command."
+  },
+  "errNotPaired": {
+    "message": "Hindi naka-pair."
+  },
+  "errLinkClosed": {
+    "message": "Nagsara ang link papunta sa OpenRobin."
+  },
+  "errCodeReplaced": {
+    "message": "Pinalitan ng bagong code ang code na ito."
+  }
+}

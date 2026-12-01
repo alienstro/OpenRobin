@@ -7,7 +7,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
     />
-    <title>OpenRobin jobs</title>
+    <title data-i18n="jobs.openrobinJobs">OpenRobin jobs</title>
     <link rel="stylesheet" href="./jobs.css" />
   </head>
   <body>
@@ -15,15 +15,15 @@
       <header class="head">
         <img src="./assets/mascot/robin-idle.png" alt="" width="40" height="40" />
         <div>
-          <h1>Agent jobs</h1>
-          <p class="muted">
+          <h1 data-i18n="jobs.agentJobs">Agent jobs</h1>
+          <p class="muted" data-i18n="jobs.askOpenrobinToDo">
             Ask OpenRobin to do a task. It asks you before each click, scroll and key press.
           </p>
         </div>
       </header>
 
       <section class="card" aria-labelledby="h-new">
-        <h2 id="h-new">New job</h2>
+        <h2 id="h-new" data-i18n="jobs.newJob">New job</h2>
         <form id="new" class="new">
           <input
             id="task"
@@ -33,17 +33,19 @@
             spellcheck="false"
             placeholder="For example: rename the files on my desktop"
             aria-label="Task for OpenRobin"
+            data-i18n-placeholder="jobs.forExampleRenameThe"
+            data-i18n-aria-label="jobs.taskForOpenrobin"
           />
-          <button id="start" type="submit">Start</button>
+          <button id="start" type="submit" data-i18n="jobs.start">Start</button>
         </form>
         <p id="blocked" class="notice" role="alert" hidden></p>
       </section>
 
       <section id="current" class="card live" aria-labelledby="h-live" hidden>
         <div class="row">
-          <h2 id="h-live">Now</h2>
+          <h2 id="h-live" data-i18n="jobs.now">Now</h2>
           <span id="live-status" class="badge"></span>
-          <button id="stop" type="button" class="danger">Stop</button>
+          <button id="stop" type="button" class="danger" data-i18n="jobs.stop">Stop</button>
         </div>
         <p id="live-task" class="task"></p>
         <ol id="live-steps" class="steps" aria-live="polite"></ol>
@@ -52,12 +54,16 @@
 
       <section class="card" aria-labelledby="h-hist">
         <div class="row">
-          <h2 id="h-hist">History</h2>
-          <button id="clear" type="button" class="secondary">Clear history</button>
+          <h2 id="h-hist" data-i18n="jobs.history">History</h2>
+          <button id="clear" type="button" class="secondary" data-i18n="jobs.clearHistory">
+            Clear history
+          </button>
         </div>
-        <p class="muted small">Text only. OpenRobin never keeps a screenshot.</p>
+        <p class="muted small" data-i18n="jobs.textOnlyOpenrobinNever">
+          Text only. OpenRobin never keeps a screenshot.
+        </p>
         <ul id="history" class="history"></ul>
-        <p id="empty" class="muted" hidden>No jobs yet.</p>
+        <p id="empty" class="muted" hidden data-i18n="jobs.noJobsYet">No jobs yet.</p>
       </section>
       <p id="foot" class="muted small"></p>
     </main>

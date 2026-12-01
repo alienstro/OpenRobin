@@ -4,6 +4,7 @@
  * that the user reads in Settings), then it shows a token on each connect.
  * All text from the extension is untrusted data. Design: docs/browser-extension.md.
  */
+import { t } from '../../shared/i18n'
 import { createHash } from 'node:crypto'
 import { chmodSync, existsSync, unlinkSync } from 'node:fs'
 import { createServer, type Server, type Socket } from 'node:net'
@@ -117,7 +118,7 @@ export class BrowserServer {
         if (p.conn !== conn) continue
         clearTimeout(p.timer)
         this.pending.delete(id)
-        p.reject(new Error('The browser disconnected.'))
+        p.reject(new Error(t('browser.disconnected')))
       }
     })
   }
@@ -140,7 +141,7 @@ export class BrowserServer {
         log('browser', 'refused: limit', conn.browser)
         this.send(conn, {
           t: 'denied',
-          reason: `OpenRobin pairs at most ${MAX_PAIRED} browsers. Press Unpair all in Settings, then pair again.`
+          reason: t('browser.limit', { max: MAX_PAIRED })
         })
         return void conn.sock.end()
       }
@@ -154,7 +155,7 @@ export class BrowserServer {
         }
       }
       log('browser', 'refused', conn.browser)
-      this.send(conn, { t: 'denied', reason: 'Not paired. Press Pair in OpenRobin Settings.' })
+      this.send(conn, { t: 'denied', reason: t('browser.notPaired') })
       return void conn.sock.end()
     }
     // Every other message needs a paired browser.
@@ -169,7 +170,7 @@ export class BrowserServer {
       clearTimeout(p.timer)
       this.pending.delete(msg.id)
       if (msg.ok) p.resolve(msg.data)
-      else p.reject(new Error(msg.error || 'The browser refused.'))
+      else p.reject(new Error(msg.error || t('browser.refused')))
     }
   }
 
@@ -181,7 +182,7 @@ export class BrowserServer {
     const conn = [...this.conns]
       .filter((c) => c.authed)
       .sort((a, b) => b.lastFocus - a.lastFocus)[0]
-    if (!conn) return Promise.reject(new Error('No paired browser is connected.'))
+    if (!conn) return Promise.reject(new Error(t('browser.noneConnected')))
     if (signal.aborted) return Promise.reject(new Error('stopped'))
     const id = this.nextId++
     return new Promise<unknown>((resolve, reject) => {
@@ -192,7 +193,7 @@ export class BrowserServer {
       }
       const onAbort = (): void => (done(), reject(new Error('stopped')))
       const timer = setTimeout(
-        () => (done(), reject(new Error('The browser did not answer in time.'))),
+        () => (done(), reject(new Error(t('browser.noAnswer')))),
         REQUEST_TIMEOUT_MS
       )
       signal.addEventListener('abort', onAbort, { once: true })

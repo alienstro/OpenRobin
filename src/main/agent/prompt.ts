@@ -61,6 +61,8 @@ export interface AgentPromptInput {
   tools?: McpToolInfo[]
   /** The browser extension is connected: offer the page actions. */
   browser?: boolean
+  /** The English name of the language for the text that the user reads. Not set for English. */
+  language?: string
   /** The latest tool results (not saved in the history). They are untrusted data. */
   results?: { n: number; text: string }[]
 }
@@ -87,7 +89,12 @@ function toolBlock(i: AgentPromptInput): string {
 }
 
 const system = (i: AgentPromptInput): string =>
-  AGENT_SYSTEM + (i.tools?.length ? TOOLS_HELP : '') + (i.browser ? BROWSER_HELP : '')
+  AGENT_SYSTEM +
+  (i.tools?.length ? TOOLS_HELP : '') +
+  (i.browser ? BROWSER_HELP : '') +
+  (i.language
+    ? `\n\nWrite the "thought" and the text of "done" and "give_up" in ${i.language}. Keep the JSON keys and the action names in English.`
+    : '')
 
 export function buildAgentMessages(i: AgentPromptInput): ChatMessage[] {
   const text =

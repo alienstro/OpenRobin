@@ -33,12 +33,15 @@ const api: OverlayApi = {
   },
   sendClipEvent: (e) => ipcRenderer.send(IPC.clipEvent, e),
   onConfig: on(IPC.overlayConfig),
-  onControl: on(IPC.control)
+  onControl: on(IPC.control),
+  onLocale: on(IPC.localeChanged)
 }
 
 // One preload for both windows (sandboxed preloads can't load shared chunks). Each page only
 // gets its own API; the main process also checks which window a settings request came from.
 const page = (globalThis as unknown as { location: { pathname: string } }).location.pathname
+// Each window draws its texts in this locale (src/renderer/i18n.ts).
+contextBridge.exposeInMainWorld('openrobinLocale', ipcRenderer.sendSync(IPC.localeGet) as string)
 if (page.endsWith('panel.html')) {
   const panelApi: PanelApi = {
     onInit: on(IPC.panelInit),

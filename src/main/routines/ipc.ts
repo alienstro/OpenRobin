@@ -1,4 +1,5 @@
 /** The settings window talks to these handlers to add, remove and run routines. */
+import { t } from '../../shared/i18n'
 import type { RoutineDraft } from '../../shared/ipc'
 import { MAX_ROUTINES, newRoutineId, normalizeRoutine, type Routine } from '../../shared/routines'
 import { showMorning } from './morning'
@@ -8,7 +9,7 @@ import { getRoutines, saveRoutines } from './store'
 export const listRoutines = (): Routine[] => getRoutines()
 
 export async function saveRoutine(d: RoutineDraft): Promise<string | null> {
-  if (getRoutines().length >= MAX_ROUTINES) return `You can save up to ${MAX_ROUTINES} routines.`
+  if (getRoutines().length >= MAX_ROUTINES) return t('routine.max', { max: MAX_ROUTINES })
   const r = normalizeRoutine({
     id: newRoutineId(String(d.name ?? ''), new Set(getRoutines().map((x) => x.id))),
     name: d.name,
@@ -16,7 +17,7 @@ export async function saveRoutine(d: RoutineDraft): Promise<string | null> {
     schedule: d.kind === 'startup' ? { kind: 'startup' } : { kind: 'daily', time: d.time },
     enabled: true
   })
-  if (!r) return 'Write a name, a prompt and a time (HH:MM).'
+  if (!r) return t('routine.invalid')
   await saveRoutines([...getRoutines(), r])
   // A routine that the user saves now waits for the next start (review S6).
   if (r.schedule.kind === 'startup') markStartupDone(r.id)
@@ -28,7 +29,7 @@ export const removeRoutine = (id: string): Promise<void> =>
 
 export async function runNow(id: unknown): Promise<string | null> {
   const r = getRoutines().find((x) => x.id === id)
-  return r ? runRoutine(r, { manual: true }) : 'That routine does not exist.'
+  return r ? runRoutine(r, { manual: true }) : t('routine.none')
 }
 
 export const morningNow = (): Promise<number> => showMorning(undefined, screenBusy)
