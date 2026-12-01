@@ -8,7 +8,7 @@ issue: none (phase 6, release)
 ## Context
 
 Every text of the app was a string in the code or in the HTML. A translation needed a change in
-about 40 files. The owner has not picked other languages yet. The voice answer must follow the
+about 40 files. The owner chose English and Filipino. The voice answer must follow the
 language, so the model, the speech-to-text model and the speech model all matter.
 
 ## Decision
