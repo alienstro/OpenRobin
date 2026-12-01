@@ -96,7 +96,8 @@ if (page.endsWith('panel.html')) {
       save: (d) => ipcRenderer.invoke(IPC.mcpSave, d),
       remove: (id) => ipcRenderer.invoke(IPC.mcpRemove, id),
       test: (id) => ipcRenderer.invoke(IPC.mcpTest, id),
-      signIn: (id) => ipcRenderer.invoke(IPC.mcpSignIn, id)
+      signIn: (id) => ipcRenderer.invoke(IPC.mcpSignIn, id),
+      setTrust: (id, trust) => ipcRenderer.invoke(IPC.mcpTrust, { id, trust })
     },
     openOnboarding: () => ipcRenderer.send(IPC.openOnboarding),
     openExternal: (url) => ipcRenderer.send(IPC.openExternal, url),

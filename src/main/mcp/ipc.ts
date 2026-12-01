@@ -72,6 +72,15 @@ export async function saveServer(d: McpServerDraft): Promise<string | null> {
   return null
 }
 
+/** Set "Trust read-only marks" of one server. Off is the safe default. */
+export async function setTrust(id: unknown, trust: unknown): Promise<void> {
+  const s = find(id)
+  if (!s) return
+  await saveServers(
+    getServers().map((o) => (o === s ? { ...o, trustReadOnly: trust === true } : o))
+  )
+}
+
 export async function removeServer(id: string): Promise<void> {
   await saveServers(getServers().filter((s) => s.id !== id))
   await deleteSecrets(`mcp:${id}:`)
@@ -93,7 +102,9 @@ export async function testServer(id: unknown): Promise<KeyTestResult> {
     const ro = tools.filter((t) => t.readOnly).length
     return {
       ok: true,
-      message: `Connected. ${tools.length} tools, ${ro} marked read-only. Only those ${ro} run without a question.`
+      message: s.trustReadOnly
+        ? `Connected. ${tools.length} tools, ${ro} read-only. Those ${ro} run without a question.`
+        : `Connected. ${tools.length} tools. Each call asks you first.`
     }
   } finally {
     await session.close()
@@ -107,6 +118,9 @@ export async function signIn(id: unknown): Promise<KeyTestResult> {
   }
   const catcher = new LoopbackCatcher()
   const clients: { close(): Promise<void> }[] = []
+  // A failed or cancelled sign-in must not remove the tokens that worked (review N1).
+  const backup = await getSecret(oauthKey(s.id))
+  let signedIn = false
   try {
     const redirect = await catcher.listen()
     // The saved client holds the old random port. A new sign-in registers again.
@@ -130,11 +144,13 @@ export async function signIn(id: unknown): Promise<KeyTestResult> {
       const again = open()
       await again.c.connect(again.t)
     }
+    signedIn = true
     return { ok: true, message: 'Signed in.' }
   } catch (e) {
     return { ok: false, message: oneLine((e as Error).message, 200) }
   } finally {
     catcher.close()
+    if (!signedIn && backup !== null) await setSecret(oauthKey(s.id), backup).catch(() => undefined)
     await Promise.all(clients.map((c) => c.close().catch(() => undefined)))
   }
 }

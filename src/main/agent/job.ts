@@ -69,7 +69,8 @@ const STOP_TEXT: Record<StopReason, string> = {
   esc: 'You pressed Esc.',
   mouse: 'You moved the mouse.',
   tray: 'You stopped it from the tray.',
-  hotkey: 'You used the OpenRobin hotkey.'
+  hotkey: 'You used the OpenRobin hotkey.',
+  quit: 'OpenRobin quit.'
 }
 
 /** The connected MCP servers (docs/mcp.md). The tool list comes from the servers, not the model. */

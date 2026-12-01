@@ -11,6 +11,7 @@ import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
 import {
   oneLine,
   resultToText,
+  listAllTools,
   toToolInfos,
   type McpServerConfig,
   type McpToolInfo
@@ -83,10 +84,15 @@ export class McpSession implements ToolBackend {
       client = newClient()
       const transport: Transport = await makeTransport(s)
       await withTimeout(client.connect(transport), CONNECT_TIMEOUT_MS, 'The connection')
-      const { tools } = await withTimeout(client.listTools(), CONNECT_TIMEOUT_MS, 'The tool list')
+      const c = client
+      const tools = await withTimeout(
+        listAllTools((cursor) => c.listTools(cursor ? { cursor } : undefined)),
+        CONNECT_TIMEOUT_MS,
+        'The tool list'
+      )
       if (this.closed) throw new Error('The job ended before the app connected.')
       this.clients.set(s.id, client)
-      this.tools.push(...toToolInfos(s.id, tools))
+      this.tools.push(...toToolInfos(s.id, tools, s.trustReadOnly))
     } catch (e) {
       const why = e instanceof UnauthorizedError ? 'It needs a sign-in.' : (e as Error).message
       this.problems.push(`${s.name}: ${oneLine(why, 160)}`)

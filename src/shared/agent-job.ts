@@ -2,7 +2,7 @@
 
 export type JobStatus = 'starting' | 'running' | 'done' | 'failed' | 'stopped' | 'limit'
 export type StepOutcome = 'ok' | 'denied' | 'blocked' | 'stopped' | 'error'
-export type StopReason = 'button' | 'esc' | 'mouse' | 'tray' | 'hotkey'
+export type StopReason = 'button' | 'esc' | 'mouse' | 'tray' | 'hotkey' | 'quit'
 
 /** A step as the jobs window and the history show it. Text only: never a screenshot. */
 export interface StepRecord {
