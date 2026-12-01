@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { OpenRouterClient } from '../src/main/openrouter'
+import { OpenRouterClient, usageCost } from '../src/main/openrouter'
 import { AppError, userMessage } from '../src/shared/errors'
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}): Response =>
@@ -188,5 +188,34 @@ describe('userMessage', () => {
     expect(msgs[0]).toMatch(/settings/i)
     expect(msgs[2]).toMatch(/credits/i)
     expect(msgs[3]).toMatch(/internet/i)
+  })
+})
+
+describe('usageCost (issue 12)', () => {
+  it('adds the provider charge for a BYOK key, where cost is only the fee', () => {
+    const u = { cost: 0, is_byok: true, cost_details: { upstream_inference_cost: 3.3e-5 } }
+    expect(usageCost(u)).toBeCloseTo(3.3e-5, 9)
+  })
+  it('uses cost alone without BYOK, so the charge is not counted twice', () => {
+    const u = { cost: 0.01, is_byok: false, cost_details: { upstream_inference_cost: 0.009 } }
+    expect(usageCost(u)).toBe(0.01)
+  })
+  it('returns null when OpenRouter reports no cost', () => {
+    expect(usageCost({})).toBeNull()
+  })
+  it('chat() reads the cost from a BYOK reply', async () => {
+    const f = vi.fn(async () =>
+      json(200, {
+        choices: [{ message: { content: 'ok' } }],
+        usage: {
+          total_tokens: 13,
+          cost: 0,
+          is_byok: true,
+          cost_details: { upstream_inference_cost: 1e-4 }
+        }
+      })
+    )
+    const r = await client(f as unknown as typeof fetch).chat('m', [])
+    expect(r.costUsd).toBeCloseTo(1e-4, 9)
   })
 })

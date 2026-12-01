@@ -38,3 +38,26 @@ export interface JobLimits {
 
 /** The default caps of a job. The user can change them in the settings file. */
 export const DEFAULT_LIMITS: JobLimits = { maxSteps: 25, maxTokens: 250_000, maxCostUsd: 1 }
+
+/** The record of a job that failed before its first step: ended, with the reason (issue 7, N4). */
+export const failedEarly = (rec: JobRecord, reason: string, now: number): JobRecord => ({
+  ...rec,
+  status: 'failed',
+  reason,
+  endedAt: now
+})
+
+/** The step number that the job card shows. It uses the limit of the running job (issue 7, N5). */
+export const cardStep = (done: number, maxSteps: number): number => Math.min(done + 1, maxSteps)
+
+/** The name of a job for the user. A routine job says which routine started it (issue 16, N3). */
+export const jobTitle = (j: Pick<JobRecord, 'task' | 'routine'>): string =>
+  j.routine ? `Routine ${j.routine}: ${j.task}` : j.task
+
+/** The record of a job that the app quit stopped, before the job could save its own end. */
+export const stoppedByQuit = (rec: JobRecord, now: number): JobRecord => ({
+  ...rec,
+  status: 'stopped',
+  reason: 'OpenRobin quit.',
+  endedAt: now
+})

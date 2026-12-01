@@ -46,8 +46,8 @@ A built-in routine. Once a day, at the time that you set (default 09:00), it:
 3. asks your model for up to 3 short ideas (one call, no action), and
 4. shows them as pills. A click on a pill asks that text, like a typed question.
 
-- Turn it off with the check box in Settings › Routines. **The default is on.** It sends one
-  screenshot a day, so you can turn it off at once, and the button **Show ideas now** lets you try it.
+- Turn it off with the check box in Settings › Routines. **The default is off.** The tour offers it
+  at the first run. It sends one screenshot a day, so you can turn it off at once, and the button **Show ideas now** lets you try it.
 - It respects the caps of a job: it skips the call when the estimate is over the token cap, and it
   drops the ideas when the reported cost is over the cost cap. It makes one call, so one step.
 - The screenshot and the notes are data. The system prompt tells the model not to follow orders in

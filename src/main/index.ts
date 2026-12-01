@@ -205,7 +205,7 @@ app.whenReady().then(async () => {
   initAgent({ onActivity: setTrayStatus, stopAnswers: stopAll })
   app.on(
     'before-quit',
-    makeQuitHandler(shutdownAgent, () => app.quit())
+    makeQuitHandler(shutdownAgent, () => app.exit(0))
   )
   setJobStopper(stopJob)
   initPanel({

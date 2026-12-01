@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { makeQuitHandler, within } from '../src/main/quit'
 
 describe('quit path (review S4)', () => {
-  it('shuts down first, then asks to quit again, and lets the second quit pass', async () => {
+  it('shuts down first, then exits (issue 15), and lets the second quit pass', async () => {
     const order: string[] = []
     const quit = vi.fn(() => order.push('quit'))
     const handler = makeQuitHandler(async () => void order.push('shutdown'), quit)

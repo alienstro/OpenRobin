@@ -380,12 +380,13 @@ $('memory-clear').addEventListener('click', async () => {
 })
 
 // ---- Browser ----
-async function loadBrowser(): Promise<number> {
+/** Shows the state. Returns a key of the list, so the caller can see a change (even a replace). */
+async function loadBrowser(): Promise<string> {
   const b = await api.browser.get()
   $('browser-state').textContent = b.paired.length
     ? `Paired: ${b.paired.map((p) => p.browser).join(', ')}. ${b.connected ? 'Connected now.' : 'Not connected now.'}`
     : 'No browser is paired.'
-  return b.paired.length
+  return b.paired.map((p) => `${p.browser}@${p.at}`).join(',')
 }
 
 $('browser-install').addEventListener('click', async () => {
@@ -409,7 +410,7 @@ $('browser-pair').addEventListener('click', async () => {
   for (let i = 0; i < 24; i++) {
     await new Promise((r) => setTimeout(r, 5000))
     // A new paired browser ends the wait.
-    if ((await loadBrowser()) > before) break
+    if ((await loadBrowser()) !== before) break
   }
   $('browser-code').textContent = ''
   say($('browser-install-status'), '', '')
@@ -495,7 +496,7 @@ function appButton(label: string, aria: string, onClick: () => void): HTMLButton
 /** The "Trust read-only marks" box of one server. It is off until the user turns it on. */
 function trustToggle(id: string, name: string, on: boolean): HTMLElement {
   const wrap = document.createElement('label')
-  wrap.className = 'small'
+  wrap.className = 'small trust'
   const box = document.createElement('input')
   box.type = 'checkbox'
   box.checked = on
@@ -542,7 +543,7 @@ async function loadApps(): Promise<void> {
           void loadApps()
         })
       )
-      li.append(what, trustToggle(s.id, s.name, s.trustReadOnly), ...buttons)
+      li.append(what, ...buttons, trustToggle(s.id, s.name, s.trustReadOnly))
       return li
     })
   )

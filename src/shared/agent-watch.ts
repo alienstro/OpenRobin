@@ -4,6 +4,8 @@
  * position, and the old one for a short time. Any other position is the user.
  * After `arm`, the watch first waits until the feed is quiet: a late report of an earlier move
  * (for example the click on a system dialog) must not count as a take back.
+ * A new watch is off until `arm`: the user clicks the permission dialogs of the desktop before
+ * the first action, and those clicks must not count (issue 11).
  * This file has no Electron imports, so the unit tests can run it.
  */
 import type { Point } from './pointing'
@@ -19,7 +21,8 @@ export class PointerWatch {
   private home: Point | null = null
   private previous: Point | null = null
   private movedAt = 0
-  private paused = false
+  /** A new watch is off. `arm` turns it on. */
+  private paused = true
   /** False while the watch waits for a quiet feed. */
   private settled = true
   private lastChangeAt = 0

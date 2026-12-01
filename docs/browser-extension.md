@@ -32,8 +32,9 @@ Manifest V3 extension for **Chromium browsers** (Chrome, Brave, Edge, Chromium) 
    - Chromium: open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and
      choose the `extension/` folder (in the macOS app: `OpenRobin.app/Contents/Resources/extension`). The extension ID is fixed by the `key` in the manifest
      (`bhjmjdgkpfihemjipoagpamjjkfjggkh`), so step 1 works for it.
-   - Firefox: open `about:debugging#/runtime/this-firefox`, press **Load Temporary Add-on** and choose
-     `extension/manifest.json`. A temporary add-on goes away when Firefox closes. A permanent install
+   - Firefox: open `about:debugging#/runtime/this-firefox`, run `npm run extension:firefox`
+     (it writes `out/extension-firefox/` with no Chromium `key`, so Firefox shows no manifest
+     warning), press **Load Temporary Add-on** and choose `out/extension-firefox/manifest.json`. A temporary add-on goes away when Firefox closes. A permanent install
      needs a signed build (not in this PR).
 3. **Pair.** In Settings › Browser press **Pair a browser**. A 6-digit code shows for 2 minutes. Click
    the OpenRobin icon of the browser, type the code and press **Pair**. The browser asks once for the
@@ -83,6 +84,8 @@ agent job ─► app ──Unix socket──► native messaging host ──stdi
   old, and the agent must read the page again.
 - **Only `http:` and `https:`.** The agent cannot open `javascript:`, `file:`, `data:` or an address
   with a user name and password. A non-ASCII host shows as `xn--…` in the prompt.
+- **Pair limit.** The app pairs at most 5 browsers. A 6th browser gets a clear message, and the
+  code stays valid. A browser with the same name replaces its old entry. See ADR 0001.
 - **Limits.** The text of a read has at most 6000 characters and 80 elements. The extension reads the
   top frame only (not `iframe`s) and no shadow DOM.
 - The extension asks for the rights to use pages only when you press **Pair**

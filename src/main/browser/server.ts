@@ -15,7 +15,7 @@ import {
   type ToExtension
 } from '../../shared/browser'
 import { log } from '../log'
-import type { PairingBook } from './pairing'
+import { MAX_PAIRED, type PairingBook } from './pairing'
 
 const HELLO_WAIT_MS = 5000
 const REQUEST_TIMEOUT_MS = 30_000
@@ -135,6 +135,14 @@ export class BrowserServer {
         conn.lastFocus = this.now()
         log('browser', 'connected', conn.browser)
         return this.send(conn, { t: 'welcome' })
+      }
+      if (msg.pair && this.book.isFull(msg.browser)) {
+        log('browser', 'refused: limit', conn.browser)
+        this.send(conn, {
+          t: 'denied',
+          reason: `OpenRobin pairs at most ${MAX_PAIRED} browsers. Press Unpair all in Settings, then pair again.`
+        })
+        return void conn.sock.end()
       }
       if (msg.pair) {
         const token = this.book.pair(msg.pair, msg.browser, this.now())

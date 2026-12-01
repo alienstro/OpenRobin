@@ -244,6 +244,14 @@ describe('PointerWatch', () => {
     expect(w.sample({ x: 50, y: 52 }, 1000)).toBe(false)
     expect(w.sample({ x: 300, y: 50 }, 1001)).toBe(true)
   })
+  it('does not judge before arm, so a click on a permission dialog is not a take back', () => {
+    const w = new PointerWatch()
+    expect(w.sample({ x: 640, y: 400 }, 0)).toBe(false)
+    expect(w.sample({ x: 751, y: 659 }, 30)).toBe(false) // the click on the dialog
+    w.arm({ x: 751, y: 659 }, 2000)
+    expect(w.sample({ x: 751, y: 659 }, 3000)).toBe(false) // quiet
+    expect(w.sample({ x: 300, y: 300 }, 3030)).toBe(true) // a real move stops the job
+  })
   it('ignores a missing sample', () => {
     const w = new PointerWatch()
     w.arm({ x: 1, y: 1 }, 0)
@@ -390,6 +398,13 @@ describe('job loop', () => {
     expect(i('after true')).toBeLessThan(i('move 20,40'))
     expect(r.calls).toContain('click left 1')
     expect(r.calls.at(-1)).toBe('close')
+  })
+
+  it('ends as stopped, not failed, when the user denies and the model gives up (issue 16)', async () => {
+    const r = rig([click, reply({ type: 'fail', reason: 'The user said no' })], ['deny'])
+    const rec = await run(r).run()
+    expect(rec.status).toBe('stopped')
+    expect(rec.reason).toMatch(/^You denied /)
   })
 
   it('never acts without approval (deny)', async () => {

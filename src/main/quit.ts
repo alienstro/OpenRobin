@@ -18,12 +18,13 @@ export function within(p: Promise<unknown>, ms: number): Promise<void> {
 }
 
 /**
- * The handler of `before-quit`. The first quit waits for `shutdown`, then asks to quit again.
- * The second quit goes through.
+ * The handler of `before-quit`. The first quit waits for `shutdown`, then calls `exit`.
+ * A quit that Chromium starts for SIGTERM or SIGINT ignores a second `app.quit()` and stalls for
+ * 40 s or more, so the app must exit and not ask again (issue 15). A second quit goes through.
  */
 export function makeQuitHandler(
   shutdown: () => Promise<void>,
-  quit: () => void
+  exit: () => void
 ): (e: { preventDefault(): void }) => void {
   let started = false
   return (e) => {
@@ -32,6 +33,6 @@ export function makeQuitHandler(
     e.preventDefault()
     void shutdown()
       .catch(() => undefined)
-      .finally(quit)
+      .finally(exit)
   }
 }

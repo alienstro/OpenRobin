@@ -39,6 +39,9 @@ export function normalizeJobs(raw: unknown): JobRecord[] {
     out.push({
       id: o['id'],
       task: str(o['task'], 500),
+      ...(typeof o['routine'] === 'string' && o['routine']
+        ? { routine: str(o['routine'], 100) }
+        : {}),
       startedAt: o['startedAt'],
       ...(typeof o['endedAt'] === 'number' ? { endedAt: o['endedAt'] } : {}),
       status: o['endedAt'] === undefined ? 'stopped' : status,

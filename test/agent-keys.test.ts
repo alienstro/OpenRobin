@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { charKeysym, comboKeysyms, toStreamPoint } from '../src/shared/agent-keys'
 import { DEFAULT_SETTINGS, normalizeSettings } from '../src/shared/settings'
+import {
+  cardStep,
+  failedEarly,
+  jobTitle,
+  stoppedByQuit,
+  type JobRecord
+} from '../src/shared/agent-job'
 import { normalizeJobs } from '../src/main/agent/history'
 import { parseTaskCommand } from '../src/shared/agent-command'
 
@@ -82,8 +89,47 @@ describe('job history file', () => {
     expect(JSON.stringify(jobs)).not.toContain('screenshot')
     expect(JSON.stringify(jobs)).not.toContain('extra')
   })
+  it('keeps the routine name, and adds none to a job that the user started', () => {
+    const base = { task: 't', startedAt: 1, endedAt: 2, status: 'done', steps: [], tokens: 0 }
+    const jobs = normalizeJobs([
+      { ...base, id: 'r', routine: 'QA daily' },
+      { ...base, id: 'm' },
+      { ...base, id: 'bad', routine: 5 }
+    ])
+    expect(jobs[0]?.routine).toBe('QA daily')
+    expect(jobs[1]).not.toHaveProperty('routine')
+    expect(jobs[2]).not.toHaveProperty('routine')
+  })
   it('returns nothing for a wrong file', () => {
     expect(normalizeJobs({})).toEqual([])
+  })
+})
+
+describe('job record helpers (issue 7)', () => {
+  const rec: JobRecord = {
+    id: 'a',
+    task: 't',
+    startedAt: 1,
+    status: 'starting',
+    steps: [],
+    tokens: 0,
+    costUsd: null
+  }
+  it('failedEarly ends the record with the reason', () => {
+    const r = failedEarly(rec, 'no watch', 9)
+    expect(r).toMatchObject({ status: 'failed', reason: 'no watch', endedAt: 9, id: 'a' })
+  })
+  it('stoppedByQuit ends the record as stopped', () => {
+    expect(stoppedByQuit(rec, 7)).toMatchObject({ status: 'stopped', endedAt: 7, id: 'a' })
+  })
+  it('jobTitle names the routine, and only for a routine job', () => {
+    expect(jobTitle({ task: 'tidy', routine: 'QA daily' })).toBe('Routine QA daily: tidy')
+    expect(jobTitle({ task: 'tidy' })).toBe('tidy')
+  })
+  it('cardStep uses the limit that it gets, and never passes it', () => {
+    expect(cardStep(0, 20)).toBe(1)
+    expect(cardStep(5, 20)).toBe(6)
+    expect(cardStep(20, 20)).toBe(20)
   })
 })
 

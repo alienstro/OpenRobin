@@ -208,6 +208,8 @@ export class JobRunner {
   private async loop(signal: AbortSignal): Promise<JobRecord> {
     let badReplies = 0
     let denials = 0
+    /** The action that the user denied in the last step, or null. */
+    let denied: string | null = null
     let note: string | undefined
     for (let n = 1; ; n++) {
       if (signal.aborted) return this.end('stopped', this.stopText())
@@ -253,6 +255,8 @@ export class JobRunner {
         const done = reply.step.kind === 'done'
         const text = reply.step.kind === 'done' ? reply.step.summary : reply.step.reason
         this.addStep(n, reply.thought, `${done ? 'Done' : 'Give up'}: ${text}`, 'ok')
+        // The user said no, and the model gave up. That is a choice, not a failure (issue 16).
+        if (!done && denied) return this.end('stopped', `You denied ${denied}.`)
         return this.end(done ? 'done' : 'failed', text)
       }
       this.step = n
@@ -260,6 +264,7 @@ export class JobRunner {
       this.addStep(n, reply.thought, describeAction(reply.step), outcome, detail)
       if (outcome === 'stopped') return this.end('stopped', this.stopText())
       denials = outcome === 'denied' ? denials + 1 : 0
+      denied = outcome === 'denied' ? describeAction(reply.step) : null
       if (denials >= MAX_DENIALS_IN_A_ROW) {
         return this.end('stopped', `You said no to ${MAX_DENIALS_IN_A_ROW} actions in a row.`)
       }
