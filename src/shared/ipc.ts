@@ -65,6 +65,9 @@ export const IPC = {
   onboardConfigure: 'onboard:configure',
   onboardTyped: 'onboard:typed',
   onboardDemo: 'onboard:demo',
+  onboardPerms: 'onboard:perms',
+  onboardPane: 'onboard:pane',
+  onboardAccessPrompt: 'onboard:access-prompt',
   /** onboarding -> main: the number of the step on the screen. */
   onboardStep: 'onboard:step',
   onboardFinish: 'onboard:finish',
@@ -85,7 +88,7 @@ export interface BuddyMove {
 
 export interface PttState {
   down: boolean
-  source: 'portal' | 'globalShortcut'
+  source: 'portal' | 'globalShortcut' | 'keyhook'
 }
 
 export type BuddyState = 'idle' | 'listening' | 'thinking' | 'speaking'
@@ -267,6 +270,17 @@ export interface PortalShortcutInfo {
   trigger: string
 }
 
+/** A macOS privacy page of System Settings. */
+export type MacPane = 'screen' | 'accessibility' | 'microphone' | 'inputMonitoring'
+
+/** The macOS privacy state. Off macOS every value says granted. */
+export interface MacPermissions {
+  /** 'granted', 'denied', 'restricted' or 'not-determined' (Electron media access status). */
+  screen: string
+  accessibility: boolean
+  microphone: string
+}
+
 export type MicAccess = 'granted' | 'denied' | 'not-determined' | 'unknown'
 
 export interface OnboardingApi {
@@ -275,6 +289,12 @@ export interface OnboardingApi {
   testKey(key: string): Promise<KeyTestResult>
   /** macOS asks the user. Other systems answer 'granted' and the page tests the real mic. */
   micAccess(): Promise<MicAccess>
+  /** macOS: the state of the three privacy permissions. */
+  macPermissions(): Promise<MacPermissions>
+  /** macOS: open a page of System Settings. */
+  openMacPane(pane: MacPane): Promise<void>
+  /** macOS: show the system Accessibility dialog. Resolves to true when already allowed. */
+  promptAccessibility(): Promise<boolean>
   /** Takes one screenshot and reports its size. The image is dropped at once. */
   testCapture(): Promise<KeyTestResult>
   shortcuts(): Promise<PortalShortcutInfo[]>

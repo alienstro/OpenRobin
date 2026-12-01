@@ -55,6 +55,11 @@
           <div class="meter" aria-hidden="true"><i id="meter"></i></div>
         </div>
         <p id="mic-status" class="status" role="status"></p>
+        <div id="mac-mic" hidden>
+          <button id="open-mic-pane" type="button" class="secondary">
+            Open Microphone settings
+          </button>
+        </div>
       </section>
 
       <section class="card step" id="step-screen" aria-labelledby="h-screen" hidden>
@@ -65,6 +70,11 @@
         </p>
         <button id="test-screen" type="button" class="secondary">Test screen capture</button>
         <p id="screen-status" class="status" role="status"></p>
+        <div id="mac-screen" hidden>
+          <button id="open-screen-pane" type="button" class="secondary">
+            Open Screen Recording settings
+          </button>
+        </div>
       </section>
 
       <section class="card step" id="step-keys" aria-labelledby="h-keys" hidden>
@@ -74,6 +84,20 @@
           <kbd id="ptt-label">Ctrl+Alt+Space</kbd>
         </div>
         <p id="ptt-live" class="status" role="status">Hold the shortcut now to test it.</p>
+        <div id="mac-access" hidden>
+          <p class="muted small">
+            On a Mac, the shortcuts need the Accessibility permission. OpenRobin only reads the
+            Control, Option and Shift keys and the clicks. It does not save them. If macOS also asks
+            for Input Monitoring, allow it.
+          </p>
+          <div class="row">
+            <button id="ask-access" type="button" class="secondary">Allow Accessibility…</button>
+            <button id="open-access-pane" type="button" class="secondary">
+              Open Accessibility settings
+            </button>
+          </div>
+          <p id="access-status" class="status" role="status"></p>
+        </div>
         <div id="portal" hidden>
           <p class="muted small">
             Your desktop keeps these shortcuts. Change them in System Settings › Shortcuts.

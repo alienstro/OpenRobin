@@ -3,7 +3,7 @@ import dbus from 'dbus-next'
 import { log } from './log'
 import { getBus, registerAppId, type DBusIface } from './dbus-types'
 
-export type PttSource = 'portal' | 'globalShortcut'
+export type PttSource = 'portal' | 'globalShortcut' | 'keyhook'
 export interface PttHandlers {
   onDown(source: PttSource): void
   onUp(source: PttSource): void

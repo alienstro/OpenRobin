@@ -4,8 +4,10 @@
  * module. That module sees all keys on X11 and macOS. A native Wayland session gives apps no
  * global key events, so the portal shortcut is the way to open the box there.
  */
-import { DoubleTapDetector, type KeyEvent, type Modifier } from '../shared/double-tap'
+import { DoubleTapDetector, type Modifier } from '../shared/double-tap'
+import { subscribeKeys } from './key-hook'
 import { openTyped } from './loop'
+import { hasAccessibility } from './mac-permissions'
 import { log } from './log'
 import { getSettings } from './settings-store'
 import { noteClick } from './tracker'
@@ -20,25 +22,11 @@ const CODES: Record<number, Modifier> = {
   54: 'shift'
 }
 
-interface Hook {
-  on(event: 'keydown' | 'keyup', cb: (e: { keycode: number }) => void): void
-  on(event: 'click', cb: () => void): void
-  removeAllListeners(): void
-  start(): void
-  stop(): void
-}
-
-let hook: Hook | null = null
+let unsubscribe: (() => void) | null = null
 
 export function stopKeyTrigger(): void {
-  if (!hook) return
-  try {
-    hook.removeAllListeners()
-    hook.stop()
-  } catch (e) {
-    log('key-trigger', 'stop failed:', (e as Error).message)
-  }
-  hook = null
+  unsubscribe?.()
+  unsubscribe = null
 }
 
 /** Start the listener. Returns a short status line for the settings window. */
@@ -47,20 +35,18 @@ export async function startKeyTrigger(modifier: Modifier, onFire: () => void): P
   if (process.env['XDG_SESSION_TYPE'] === 'wayland') {
     return 'Not available on native Wayland. Use the "type a question" shortcut instead.'
   }
+  if (process.platform === 'darwin' && !hasAccessibility()) {
+    return 'Needs the Accessibility permission. Allow OpenRobin in System Settings › Privacy & Security › Accessibility.'
+  }
   try {
-    const mod = (await import('uiohook-napi')) as unknown as { uIOhook: Hook }
     const detector = new DoubleTapDetector(modifier)
-    const feed =
-      (type: KeyEvent['type']) =>
-      (e: { keycode: number }): void => {
-        if (detector.handle({ type, key: CODES[e.keycode] ?? 'other', t: Date.now() })) onFire()
-      }
-    mod.uIOhook.on('keydown', feed('down'))
-    mod.uIOhook.on('keyup', feed('up'))
-    // A real click: a walkthrough step advances if the pointer is on its target (X11, macOS).
-    mod.uIOhook.on('click', () => noteClick())
-    mod.uIOhook.start()
-    hook = mod.uIOhook
+    unsubscribe = await subscribeKeys({
+      onKey: (type, keycode) => {
+        if (detector.handle({ type, key: CODES[keycode] ?? 'other', t: Date.now() })) onFire()
+      },
+      // A real click: a walkthrough step advances if the pointer is on its target (X11, macOS).
+      onClick: () => noteClick()
+    })
     return `Active (double-tap ${modifier})`
   } catch (e) {
     log('key-trigger', 'unavailable:', (e as Error).message)

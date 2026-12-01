@@ -17,7 +17,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "npm run lint && npm run typecheck && npm run format:check && npm test",
-    "test": "vitest run"
+    "test": "vitest run",
+    "dist:mac": "electron-vite build && electron-builder --mac --publish never"
   },
   "dependencies": {
     "dbus-next": "^0.10.2"
@@ -26,6 +27,7 @@
     "@eslint/js": "^10.0.0",
     "@types/node": "^24.0.0",
     "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
     "eslint": "^10.0.0",
     "prettier": "^3.6.0",

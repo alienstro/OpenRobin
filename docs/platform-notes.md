@@ -100,26 +100,46 @@ bottom-right corner (`fixed-corner`). Ideas: GNOME Shell extension, wlroots
 
 On X11 and macOS the app polls `screen.getCursorScreenPoint()`.
 
-## Plan for macOS (not built yet)
+## macOS (phase 4)
 
-- **Overlay**: `BrowserWindow` with `setAlwaysOnTop(true, 'screen-saver')`,
-  `setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })`, transparent,
-  `setIgnoreMouseEvents(true)`. This all works natively on macOS; ensure the app is an
-  agent/accessory app (`LSUIElement`, `app.dock.hide()`).
-- **Cursor**: `screen.getCursorScreenPoint()` (no permission needed).
-- **Screen capture**: ScreenCaptureKit (Electron's `desktopCapturer` uses it on macOS 14+).
-  Requires the **Screen Recording** permission (TCC); the first call prompts, the user then has
-  to enable it in System Settings and restart the app. Prefer `systemPreferences.getMediaAccessStatus('screen')`
-  to detect and guide the user. Ship a stable code-signing identity, otherwise TCC resets grants
-  on every rebuild.
-- **Hotkey with key-up**: `globalShortcut` has no key-up. Use a native module (e.g. a small
-  `CGEventTap` / `NSEvent.addGlobalMonitorForEvents` addon, or `uiohook-napi`) which needs the
-  **Input Monitoring** (and for taps, Accessibility) permission. A modifier-only chord
-  (e.g. hold Right Option) is the best UX, as in Clicky.
-- **Microphone**: `NSMicrophoneUsageDescription` in Info.plist and
-  `systemPreferences.askForMediaAccess('microphone')`.
-- **Packaging**: electron-builder, hardened runtime + notarization with the entitlements for
-  audio-input and (if needed) JIT.
+**Status: nothing here ran on a Mac. CI checks the build and the unit tests. Items marked
+_unverified_ need a test by the owner.**
+
+| Part              | How it works on macOS                                                                                                                                                                 | State      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| Overlay           | `type: 'panel'`, `enableLargerThanScreen`, `setAlwaysOnTop(true, 'screen-saver')`, `setVisibleOnAllWorkspaces(..., { visibleOnFullScreen, skipTransformProcessType })`, click-through | unverified |
+| Several displays  | One overlay per display. Bounds are in DIPs, so Retina needs no change.                                                                                                               | unverified |
+| Cursor            | `screen.getCursorScreenPoint()`, polled every 16 ms. No KWin script.                                                                                                                  | unverified |
+| Screen capture    | `desktopCapturer` (ScreenCaptureKit on macOS 14+), one image for each display                                                                                                         | unverified |
+| Screen permission | `getMediaAccessStatus('screen')` before and after the capture. A dialog offers **Open System Settings** (one per 30 s).                                                               | unverified |
+| Push-to-talk      | Hold **Ctrl+Option** (key down and key up) through `uiohook-napi`. A 150 ms gate and a "no other key" rule keep Ctrl+Option+Arrow from starting it.                                   | unverified |
+| Hotkey fallback   | Without Accessibility: `globalShortcut` Ctrl+Option+Space (down only, release is a 600 ms guess). The app switches to the key hook when you allow Accessibility.                      | unverified |
+| Typed question    | Double-tap Ctrl (or Alt, Shift) through the same key hook. Needs Accessibility.                                                                                                       | unverified |
+| Microphone        | `askForMediaAccess('microphone')` in the tour, and at start when macOS was never asked                                                                                                | unverified |
+| Tray              | `trayTemplate.png` and `@2x` (a template image that the menu bar tints). No Dock icon: `app.dock.hide()` and `LSUIElement`.                                                           | unverified |
+| Packaging         | `electron-builder.yml`: one `.dmg` for `arm64` and one for `x64`. Built by the `check-mac` CI job.                                                                                    | CI builds  |
+
+**Why Ctrl+Option and not Ctrl+Option+Space.** macOS binds Ctrl+Option+Space to "select the next
+input source" when the user has more than one keyboard layout. A modifier-only chord has no such
+conflict.
+
+**Permissions.** macOS keeps them by app signature. The unsigned build has an ad-hoc signature
+that changes with each build, so macOS may ask again after an update. Screen Recording needs an
+app restart after the user allows it. The key hook may also need **Input Monitoring**
+(_unverified_: the tour tells the user to allow it if macOS asks).
+
+**Why per-architecture `.dmg` files and not a universal one.** `uiohook-napi` ships both Mac
+binaries in one folder. A universal merge of two builds that hold the same native files is a
+known source of errors, and two `.dmg` files are simple.
+
+**Hardened runtime.** The entitlements are in `build/entitlements.mac.plist`: JIT and unsigned
+memory (Electron), audio input, and `disable-library-validation` (the native key hook has another
+signer than the app, and an ad-hoc build has none).
+
+**Signing later.** Add the secrets `CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_ID`,
+`APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID`. Remove `CSC_IDENTITY_AUTO_DISCOVERY` from the
+`check-mac` job. Add `notarize: true` under `mac` in `electron-builder.yml`.
+`scripts/mac-adhoc-sign.cjs` then does nothing, because `CSC_LINK` is set.
 
 ## Phase 2: voice + AI loop (what was and wasn't verified)
 

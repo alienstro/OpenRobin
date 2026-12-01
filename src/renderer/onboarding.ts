@@ -127,6 +127,47 @@ $('test-mic').addEventListener('click', async () => {
   }, 80)
 })
 
+// ---- macOS permissions (the buttons show only on a Mac) ----
+
+const OFF = ['denied', 'restricted']
+
+/** Show the state of Microphone, Screen Recording and Accessibility. */
+async function showMacState(): Promise<void> {
+  const p = await api.macPermissions()
+  if (OFF.includes(p.microphone)) {
+    say(
+      $('mic-status'),
+      'The microphone is off for OpenRobin. Open the settings and turn it on.',
+      'bad'
+    )
+  }
+  if (OFF.includes(p.screen)) {
+    say(
+      $('screen-status'),
+      'Screen Recording is off for OpenRobin. Turn it on, then start OpenRobin again.',
+      'bad'
+    )
+  }
+  say(
+    $('access-status'),
+    p.accessibility
+      ? 'Accessibility is on.'
+      : 'Accessibility is off. Until you turn it on, push-to-talk needs a longer press and the double tap does not work.',
+    p.accessibility ? 'ok' : 'bad'
+  )
+}
+
+$('open-mic-pane').addEventListener('click', () => void api.openMacPane('microphone'))
+$('open-screen-pane').addEventListener('click', () => void api.openMacPane('screen'))
+$('open-access-pane').addEventListener('click', () => void api.openMacPane('accessibility'))
+$('ask-access').addEventListener('click', async () => {
+  await api.promptAccessibility()
+  await showMacState()
+})
+window.addEventListener('focus', () => {
+  if (snap?.platform === 'darwin') void showMacState()
+})
+
 // ---- 3. screen ----
 
 $('test-screen').addEventListener('click', async () => {
@@ -231,6 +272,8 @@ async function init(): Promise<void> {
   if (snap.platform === 'darwin') {
     $('screen-help').textContent +=
       ' macOS asks for Screen Recording permission. Turn it on, then start OpenRobin again.'
+    for (const id of ['mac-mic', 'mac-screen', 'mac-access']) $(id).hidden = false
+    void showMacState()
   } else if (snap.wayland) {
     $('screen-help').textContent +=
       ' On KDE no prompt appears. On other Wayland desktops, the system asks which screen to share.'

@@ -32,7 +32,10 @@ export function setTrayStatus(label: string): void {
 }
 
 export function createTray(): void {
-  const icon = nativeImage.createFromPath(join(import.meta.dirname, '../../resources/tray.png'))
+  // macOS reads the "Template" file name: a black shape that the menu bar tints. It loads
+  // trayTemplate@2x.png for Retina by itself.
+  const file = process.platform === 'darwin' ? 'trayTemplate.png' : 'tray.png'
+  const icon = nativeImage.createFromPath(join(import.meta.dirname, '../../resources', file))
   tray = new Tray(icon.isEmpty() ? nativeImage.createEmpty() : icon)
   tray.setToolTip('OpenRobin')
   tray.setContextMenu(buildMenu())
