@@ -30,8 +30,8 @@ import { getSettings } from './settings-store'
 import { SpeechSession } from './speech'
 import { MemoryStore } from './memory-store'
 import { track, trackedIds, untrack } from './tracker'
-import { getLocale, t, type MessageKey } from '../shared/i18n'
-import { voiceLanguage, type VoiceLanguage } from '../shared/voice-language'
+import { t, type MessageKey } from '../shared/i18n'
+import { voice } from './voice'
 import {
   advance,
   endWalk,
@@ -86,13 +86,13 @@ let lastTurnAt = 0
 let nextAnnotation = 1
 let openSettings: () => void = () => undefined
 let setStatus: (k: string, v: string) => void = () => undefined
-let onActivity: (label: string) => void = () => undefined
+let onActivity: (label: string | null) => void = () => undefined
 
 export function initLoop(deps: {
   openSettings: () => void
   setStatus: (k: string, v: string) => void
   /** Human-readable activity for the tray ("Ready", "Listening…", …). */
-  onActivity: (label: string) => void
+  onActivity: (label: string | null) => void
 }): void {
   onActivity = deps.onActivity
   openSettings = deps.openSettings
@@ -103,6 +103,7 @@ export function initLoop(deps: {
     capture: () => capture(),
     runReply: (messages, shots, ctl, mode, hooks) => runReply(messages, shots, ctl, mode, hooks),
     memory: (q) => recall(q),
+    language: () => voice().answerLanguage,
     fail: (e) => showError(e)
   })
 }
@@ -150,10 +151,6 @@ export async function summarizeConversation(): Promise<void> {
   }
 }
 
-/** The language setting applied to the voice path: the answer language, the STT hint, the voice. */
-const voice = (): VoiceLanguage =>
-  voiceLanguage(getSettings().language, getLocale(), getSettings().ttsVoice)
-
 const ACTIVITY = {
   idle: 'activity.idle',
   listening: 'activity.listening',
@@ -162,7 +159,7 @@ const ACTIVITY = {
 } as const satisfies Record<BuddyState, MessageKey>
 const state = (s: BuddyState): void => {
   sendBuddyState(s)
-  onActivity(t(ACTIVITY[s]))
+  onActivity(s === 'idle' ? null : t(ACTIVITY[s]))
 }
 
 /** Forget the conversation so far (tray "New conversation", or after IDLE_RESET_MS). */

@@ -12,6 +12,7 @@ import { log } from '../log'
 import { client, getMemory } from '../loop'
 import { showPills } from '../panel'
 import { getSettings } from '../settings-store'
+import { voice } from '../voice'
 import { estimateStepTokens } from '../agent/job'
 import type { ChatMessage } from '../openrouter'
 
@@ -38,7 +39,7 @@ export async function suggestNow(signal?: AbortSignal): Promise<string[]> {
       parts.push({ type: 'image_url', image_url: { url: s.dataUrl } })
     }
     const messages: ChatMessage[] = [
-      { role: 'system', content: MORNING_SYSTEM },
+      { role: 'system', content: morningSystem() },
       { role: 'user', content: parts }
     ]
     // The same caps as a job (docs/agent.md): the call must fit the token cap and the cost cap.
@@ -70,4 +71,10 @@ export async function showMorning(
   const list = await suggestNow(signal)
   if (list.length > 0 && !busy()) showPills(list)
   return list.length
+}
+
+/** The instruction for the suggestions, with the language of the user (docs/adr/0004). */
+function morningSystem(): string {
+  const language = voice().answerLanguage
+  return language ? `${MORNING_SYSTEM}\nWrite each suggestion in ${language}.` : MORNING_SYSTEM
 }

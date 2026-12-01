@@ -114,6 +114,8 @@ export interface BrowserBackend {
 const KEEP_RESULTS = 3
 
 export interface JobDeps {
+  /** The English name of the language for the text that the user reads, or undefined. */
+  language?(): string | undefined
   capture(signal: AbortSignal): Promise<{ screens: ScreenShot[] }>
   ask(
     messages: ChatMessage[],
@@ -223,6 +225,7 @@ export class JobRunner {
       const shots = await this.deps.capture(signal)
       if (signal.aborted) return this.end('stopped', this.stopText())
       const messages = buildAgentMessages({
+        language: this.deps.language?.(),
         task: this.rec.task,
         steps: this.rec.steps,
         screens: shots.screens,

@@ -5,7 +5,8 @@ import { LOCALES, getLocale, isLocale, resolveLocale, setLocale, t, tn } from '.
 import { catalogProblems, type LocaleInfo } from '../src/shared/locales'
 import { en } from '../src/shared/locales/en'
 import { voiceLanguage } from '../src/shared/voice-language'
-import { buildSystemPrompt } from '../src/main/prompt'
+import { buildStepMessages, buildSystemPrompt } from '../src/main/prompt'
+import { buildAgentMessages } from '../src/main/agent/prompt'
 import { DEFAULT_SETTINGS, normalizeSettings } from '../src/shared/settings'
 import { AppError, userMessage } from '../src/shared/errors'
 
@@ -107,6 +108,16 @@ describe('the voice path', () => {
   it('the system prompt names the language only when one is set', () => {
     expect(buildSystemPrompt({})).not.toMatch(/Answer in /)
     expect(buildSystemPrompt({ language: 'Spanish' })).toMatch(/Answer in Spanish\./)
+  })
+  it('the walkthrough step and the agent follow the language, too', () => {
+    const plan = { title: 'T', goals: ['a', 'b'] }
+    const step = { plan, index: 0, said: [] }
+    const sys = (m: { role: string; content: unknown }[]): string => String(m[0]!.content)
+    expect(sys(buildStepMessages(step, [], { language: 'Spanish' }))).toMatch(/Answer in Spanish/)
+    expect(sys(buildStepMessages(step, []))).not.toMatch(/Answer in/)
+    const agent = { task: 'x', steps: [], screens: [], step: 1, maxSteps: 5 }
+    expect(sys(buildAgentMessages({ ...agent, language: 'Spanish' }))).toMatch(/in Spanish/)
+    expect(sys(buildAgentMessages(agent))).not.toMatch(/in Spanish/)
   })
 })
 

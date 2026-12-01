@@ -46,6 +46,10 @@ export interface PromptOptions {
   language?: string
 }
 
+/** The instruction for a language other than English (docs/adr/0004). */
+export const languageRule = (language: string): string =>
+  `Answer in ${language}. Write each spoken sentence in ${language}, even when the screen shows another language. The tags keep the format above. If the user asks for another language, use that one.`
+
 /** The system prompt, with the memory block and the walkthrough context when they exist. */
 export function buildSystemPrompt(o: PromptOptions = {}): string {
   const parts = [o.memoryOn ? `${SYSTEM_PROMPT}${REMEMBER_RULE}` : SYSTEM_PROMPT]
@@ -55,11 +59,7 @@ export function buildSystemPrompt(o: PromptOptions = {}): string {
       `A walkthrough is running: "${o.walk.title}", step ${o.walk.step} of ${o.walk.total} (${o.walk.goal}). The user asks something else now. Answer it in 1 or 2 sentences. Do not start a new walkthrough. The walkthrough goes on after your answer.`
     )
   }
-  if (o.language) {
-    parts.push(
-      `Answer in ${o.language}. Write each spoken sentence in ${o.language}, even when the screen shows another language. The tags keep the format above. If the user asks for another language, use that one.`
-    )
-  }
+  if (o.language) parts.push(languageRule(o.language))
   return parts.join('\n\n')
 }
 
@@ -129,12 +129,14 @@ export interface StepContext {
 export function buildStepMessages(
   step: StepContext,
   screens: ScreenShot[],
-  options: Pick<PromptOptions, 'memory'> = {}
+  options: Pick<PromptOptions, 'memory' | 'language'> = {}
 ): ChatMessage[] {
   const { plan, index } = step
   const goals = plan.goals.map((g, i) => `${i + 1}. ${g}`).join('\n')
   const doneLines = step.said.map((t, i) => `${i + 1}. ${t}`).join('\n')
-  const system = [STEP_PROMPT, options.memory].filter(Boolean).join('\n\n')
+  const system = [STEP_PROMPT, options.memory, options.language && languageRule(options.language)]
+    .filter(Boolean)
+    .join('\n\n')
   const text = [
     `Task: ${plan.title}`,
     `Plan:\n${goals}`,

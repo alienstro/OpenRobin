@@ -9,16 +9,15 @@ import { t } from '../shared/i18n'
 import { updateMenuItems } from './updater'
 
 let tray: Tray | null = null
-/** The marker of an idle app. The tray shows the translated text. */
-const READY = 'Ready'
-let activity = READY
+/** What the app does now, in words of the user. Null when it is idle. */
+let activity: string | null = null
 
 function buildMenu(): Menu {
-  const busy = activity !== READY
+  const busy = activity !== null
   return Menu.buildFromTemplate([
     {
       label: getApiKey()
-        ? t('tray.status', { activity: busy ? activity : t('tray.status.ready') })
+        ? t('tray.status', { activity: activity ?? t('tray.status.ready') })
         : t('tray.needsKey'),
       enabled: false
     },
@@ -40,7 +39,7 @@ export function refreshTrayMenu(): void {
   tray?.setContextMenu(buildMenu())
 }
 
-export function setTrayStatus(label: string): void {
+export function setTrayStatus(label: string | null): void {
   activity = label
   tray?.setContextMenu(buildMenu())
 }

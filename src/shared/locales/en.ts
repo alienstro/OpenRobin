@@ -468,7 +468,8 @@ export const en = {
   'browser.refused': 'The browser refused.',
   'browser.noneConnected': 'No paired browser is connected.',
   'browser.noAnswer': 'The browser did not answer in time.',
-  'stream.failed': 'The model stream failed.'
+  'stream.failed': 'The model stream failed.',
+  'tray.agentWorking': 'Agent: working…'
 } as const
 
 export type MessageKey = keyof typeof en

@@ -47,6 +47,8 @@ export interface WalkDeps {
     hooks: ReplyHooks
   ): Promise<ReplyOutcome>
   memory(query: string): Promise<string | null>
+  /** The English name of the language of the answer, or undefined for English. */
+  language?(): string | undefined
   fail(e: unknown): void
 }
 
@@ -158,7 +160,8 @@ async function runStep(): Promise<void> {
     if (stale() || state !== s) return
     const memory = await deps.memory(s.plan.title)
     const messages = buildStepMessages({ plan: s.plan, index: s.index, said }, shots.screens, {
-      memory
+      memory,
+      language: deps.language?.()
     })
     await deps.runReply(messages, shots, my, 'step', {
       onItems: (items) => {

@@ -38,6 +38,7 @@ import { McpSession } from '../mcp/manager'
 import { getBrowserLink } from '../browser'
 import { getServers } from '../mcp/store'
 import { t, type MessageKey } from '../../shared/i18n'
+import { voice } from '../voice'
 import { canWatchPointer, startTakeBack, type TakeBack } from './takeback'
 
 const isWayland = process.env['XDG_SESSION_TYPE'] === 'wayland'
@@ -69,7 +70,7 @@ let line = ''
 let hint = ''
 let armTimer: NodeJS.Timeout | undefined
 let pendingDecision: ((d: AgentCardAction) => void) | null = null
-let onActivity: (label: string) => void = () => undefined
+let onActivity: (label: string | null) => void = () => undefined
 let interrupt: () => void = () => undefined
 
 /** No browser link (the server did not start): every page action fails with a clear text. */
@@ -85,7 +86,7 @@ const offlineBrowser: BrowserBackend = {
 export const isJobRunning = (): boolean => runner !== null
 
 export function initAgent(deps: {
-  onActivity: (label: string) => void
+  onActivity: (label: string | null) => void
   /** Stop the voice and the drawings of an answer before a job starts. */
   stopAnswers: () => void
 }): void {
@@ -235,6 +236,7 @@ export async function startJob(task: string, routine?: string): Promise<string |
       browser: getBrowserLink() ?? offlineBrowser,
       now: Date.now,
       sleep,
+      language: () => voice().answerLanguage,
       gate: new ApprovalGate((a, signal) => askUser(a, signal)),
       capture: async (signal) => {
         line = t('agent.lookingAtScreen')
@@ -294,7 +296,7 @@ export async function startJob(task: string, routine?: string): Promise<string |
   mcp = session
   current = job.record
   history.put(current)
-  onActivity('Agent: working…')
+  onActivity(t('tray.agentWorking'))
   hideJobsWindow()
 
   // Esc and the mouse watch start before the first action. A new Wayland session may ask once.
@@ -326,7 +328,7 @@ function finishEarly(message: string): string {
   takeBack = null
   sendControl({ on: false, hint: '' })
   closePanel()
-  onActivity('Ready')
+  onActivity(null)
   pushState()
   return message
 }
@@ -361,7 +363,7 @@ function finish(rec: JobRecord): void {
   sendControl({ on: false, hint: '' })
   sendAnnotations(null)
   closePanel()
-  onActivity('Ready')
+  onActivity(null)
   log('agent', 'job ended', rec.status, `${rec.steps.length} steps`, `${rec.tokens} tokens`)
   sendBubble({
     text: `${t(LABEL[rec.status])}: ${rec.reason ?? ''}`.trim(),
