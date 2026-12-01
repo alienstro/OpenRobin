@@ -56,6 +56,10 @@ voice reaches them. Press the hotkey again while it talks: it stops at once and 
   with no question, and click, type and open addresses only after your yes. It connects through
   native messaging (a private file, no open port), needs a pairing code, and never reads or fills
   a password field. See [docs/browser-extension.md](docs/browser-extension.md).
+- **Updates.** The Linux AppImage checks for a new version at start and once a day, loads it in the
+  background and asks before it restarts. The Mac app has no Apple signature, so it only shows a
+  link to the new release. Turn the checks off in Settings › Updates. See
+  [docs/install.md](docs/install.md#updates).
 - **First-run tour.** On the first start a short tour checks the key, the microphone, screen
   capture and the shortcuts, and asks a demo question. Skip it any time. Tray › Welcome tour…
   opens it again.
