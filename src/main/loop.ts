@@ -167,6 +167,9 @@ export function newConversation(): void {
   log('loop', 'new conversation')
 }
 
+/** True while an answer runs or the microphone records. A routine waits for it. */
+export const answerActive = (): boolean => run !== null || recording
+
 /** Stop whatever the buddy is doing right now (tray "Stop"). */
 export function stopAll(): void {
   stopJob('tray')

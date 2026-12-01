@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   dailyDue,
   dayKey,
+  dueDay,
+  newRoutineId,
   normalizeRoutines,
   parseSuggestions,
   pickDue,
@@ -31,6 +33,34 @@ describe('daily schedule', () => {
   })
 })
 
+describe('daily schedule across midnight (S9)', () => {
+  it('runs a missed late-evening slot after midnight, for the day before', () => {
+    const now = at(0, 20, 2)
+    expect(dailyDue('23:30', now, undefined)).toBe(true)
+    expect(dueDay('23:30', now, undefined)).toBe(dayKey(at(23, 30, 1)))
+  })
+  it('does not run it twice, and not when it is too late', () => {
+    expect(dailyDue('23:30', at(0, 20, 2), dayKey(at(23, 30, 1)))).toBe(false)
+    expect(dailyDue('23:30', at(3, 0, 2), undefined)).toBe(false)
+  })
+  it('a clock that goes back does not run a day again', () => {
+    // It ran for day 2. The clock goes back to day 1 after the slot.
+    expect(dailyDue('09:00', at(9, 30, 1), dayKey(at(9, 0, 2)))).toBe(false)
+  })
+})
+
+describe('routine ids (S8)', () => {
+  it('never gives the id of the morning suggestions', () => {
+    expect(newRoutineId('Morning', new Set())).toBe('morning-2')
+    expect(newRoutineId('Check mail', new Set(['check-mail']))).toBe('check-mail-2')
+  })
+  it('drops a saved routine with the id morning', () => {
+    expect(
+      normalizeRoutines([{ id: 'morning', name: 'M', prompt: 'p', schedule: { kind: 'startup' } }])
+    ).toEqual([])
+  })
+})
+
 describe('what runs now', () => {
   const base = {
     morning: { enabled: true, time: '09:00' },
@@ -43,7 +73,7 @@ describe('what runs now', () => {
       now: at(9, 1),
       routines: [r('a', { kind: 'daily', time: '09:00' })]
     })
-    expect(due).toEqual({ kind: 'morning' })
+    expect(due).toMatchObject({ kind: 'morning', day: dayKey(at(9, 1)) })
   })
   it('skips the morning suggestions when they are off', () => {
     const due = pickDue({
