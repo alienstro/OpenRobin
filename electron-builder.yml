@@ -20,6 +20,12 @@ files:
 extraResources:
   - from: extension
     to: extension
+# electron-updater reads this at run time (Linux AppImage). It also writes latest*.yml next to each build.
+publish:
+  provider: github
+  owner: alienstro
+  repo: OpenRobin
+  releaseType: release
 asarUnpack:
   - '**/*.node'
 # The native modules (uiohook-napi, libnut-darwin) ship prebuilt binaries for both Mac architectures.

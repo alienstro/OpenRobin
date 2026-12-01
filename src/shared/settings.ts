@@ -31,6 +31,8 @@ export interface Settings {
   morningEnabled: boolean
   /** Local time of the morning suggestions, "HH:MM". */
   morningTime: string
+  /** Check for a new version at start and once a day (docs/adr/0003). The app never installs one with no yes. */
+  updateChecks: boolean
 }
 
 export const TYPED_TRIGGERS = ['double-ctrl', 'double-alt', 'double-shift', 'off'] as const
@@ -52,7 +54,8 @@ export const DEFAULT_SETTINGS: Settings = {
   agentMaxTokens: DEFAULT_LIMITS.maxTokens,
   agentMaxCostUsd: DEFAULT_LIMITS.maxCostUsd,
   morningEnabled: false,
-  morningTime: '09:00'
+  morningTime: '09:00',
+  updateChecks: true
 }
 
 /** Merge untrusted stored JSON over the defaults, keeping only known keys of the right type. */
@@ -71,7 +74,8 @@ export function normalizeSettings(raw: unknown): Settings {
     'memoryEnabled',
     'pinAnnotations',
     'onboardingDone',
-    'morningEnabled'
+    'morningEnabled',
+    'updateChecks'
   ] as const) {
     if (typeof o[k] === 'boolean') out[k] = o[k]
   }

@@ -19,6 +19,14 @@ import { client, getMemory } from './loop'
 import { listModels, listVoices } from './models'
 import { getSettings, saveSettings } from './settings-store'
 import { sendConfig } from './overlay'
+import {
+  checkForUpdateNow,
+  getUpdateState,
+  onUpdateState,
+  openReleasePage,
+  restartToUpdate,
+  updateSettingsChanged
+} from './updater'
 import { log } from './log'
 
 let win: BrowserWindow | null = null
@@ -89,6 +97,7 @@ export function registerSettingsIpc(): void {
     const saved = await saveSettings(s)
     pushOverlayConfig()
     await applyTypedTrigger()
+    updateSettingsChanged()
     return saved
   })
   handle(IPC.keySave, async (key: unknown): Promise<string | null> => {
@@ -155,6 +164,13 @@ export function registerSettingsIpc(): void {
   ipcMain.on(IPC.openExternal, (e, url: unknown) => {
     if (!trusted(e)) return
     if (typeof url === 'string' && URL_ALLOWED.test(url)) void shell.openExternal(url)
+  })
+  handle(IPC.updateGet, () => getUpdateState())
+  handle(IPC.updateCheck, () => checkForUpdateNow())
+  ipcMain.on(IPC.updateRestart, (e) => trusted(e) && restartToUpdate())
+  ipcMain.on(IPC.updateOpenRelease, (e) => trusted(e) && openReleasePage())
+  onUpdateState((s) => {
+    if (win && !win.isDestroyed()) win.webContents.send(IPC.updateState, s)
   })
   ipcMain.on(IPC.openOnboarding, (e) => trusted(e) && onOpenOnboarding())
   ipcMain.on(IPC.closeSettings, (e) => trusted(e) && win?.close())

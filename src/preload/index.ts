@@ -7,6 +7,7 @@ import {
   type JobsApi,
   type SettingsApi
 } from '../shared/ipc'
+import type { UpdateState } from '../shared/update'
 
 const on =
   <T>(channel: string) =>
@@ -97,6 +98,15 @@ if (page.endsWith('panel.html')) {
       pair: () => ipcRenderer.invoke(IPC.browserPair),
       unpair: () => ipcRenderer.invoke(IPC.browserUnpair),
       install: () => ipcRenderer.invoke(IPC.browserInstall)
+    },
+    update: {
+      get: () => ipcRenderer.invoke(IPC.updateGet),
+      check: () => ipcRenderer.invoke(IPC.updateCheck),
+      restart: () => ipcRenderer.send(IPC.updateRestart),
+      openRelease: () => ipcRenderer.send(IPC.updateOpenRelease),
+      onState: (cb) => {
+        ipcRenderer.on(IPC.updateState, (_e, s: UpdateState) => cb(s))
+      }
     },
     routines: {
       list: () => ipcRenderer.invoke(IPC.routinesList),

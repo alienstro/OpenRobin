@@ -47,7 +47,8 @@ import {
   setHotkeyInfo,
   setOnboardingOpener
 } from './settings-window'
-import { createTray, setTrayStatus } from './tray'
+import { createTray, refreshTrayMenu, setTrayStatus } from './tray'
+import { initUpdater } from './updater'
 import { fixedCorner, setPointerSource, startKwinCursor, toBuddyMove } from './cursor'
 import { startGlobalShortcutHotkey, startPortalHotkey, type PttSource } from './hotkey'
 import { startMacHotkey } from './mac-hotkey'
@@ -244,6 +245,7 @@ app.whenReady().then(async () => {
     }
     if (process.env['OPENROBIN_OPEN_JOBS'] === '1') openJobsWindow()
     startScheduler()
+    initUpdater(refreshTrayMenu)
   })
   setStatus('session', `${process.env['XDG_SESSION_TYPE']} / ${process.env['XDG_CURRENT_DESKTOP']}`)
   void win
