@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -29,5 +29,14 @@ describe('extension zips', () => {
       execFileSync('python3', ['-m', 'zipfile', '-l', join(out, name)], { encoding: 'utf8' })
     expect(list('OpenRobin-extension-chromium-vTEST.zip')).toMatch(/^manifest\.json/m)
     expect(list('OpenRobin-extension-firefox-vTEST.zip')).toMatch(/^manifest\.json/m)
+  })
+})
+
+describe('electron-builder files', () => {
+  it('starts each files list with a positive pattern, so src, docs and tests stay out of the app', () => {
+    const yml = readFileSync('electron-builder.yml', 'utf8')
+    const lists = [...yml.matchAll(/^ *files:\n( *- .*\n)/gm)]
+    expect(lists.length).toBeGreaterThanOrEqual(3)
+    for (const m of lists) expect(m[1]).not.toMatch(/- '?!/)
   })
 })
