@@ -15,7 +15,7 @@ looks at your screen, answers out loud and points at things. Inspired by
 > key** (no server in between). See [docs/platform-notes.md](docs/platform-notes.md) for what is
 > verified where, and [docs/architecture.md](docs/architecture.md) for how it fits together.
 
-![overlay](docs/shots/overlay-listening.png)
+![The OpenRobin overlay marks a field, a button, a word and a path on the screen](docs/shots/ui-annotations.png)
 
 ## How it works
 
