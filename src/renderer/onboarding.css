@@ -390,3 +390,17 @@ kbd {
     align-items: center;
   }
 }
+.app-drag {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  cursor: grab;
+  user-select: none;
+}
+.app-drag[hidden] {
+  display: none;
+}

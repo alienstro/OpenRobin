@@ -69,6 +69,7 @@ if (page.endsWith('panel.html')) {
     micAccess: () => ipcRenderer.invoke(IPC.onboardMic),
     macPermissions: () => ipcRenderer.invoke(IPC.onboardPerms),
     openMacPane: (pane) => ipcRenderer.invoke(IPC.onboardPane, pane),
+    startAppDrag: () => ipcRenderer.invoke(IPC.onboardDragApp),
     promptAccessibility: () => ipcRenderer.invoke(IPC.onboardAccessPrompt),
     testCapture: () => ipcRenderer.invoke(IPC.onboardCapture),
     shortcuts: () => ipcRenderer.invoke(IPC.onboardShortcuts),

@@ -2,7 +2,7 @@
  * The first-run tour: key, microphone, screen capture, shortcuts, morning suggestions and a short demo. It opens on
  * the first start, and the tray reopens it. The user can skip it at any step.
  */
-import { BrowserWindow, app, ipcMain, screen, systemPreferences } from 'electron'
+import { BrowserWindow, app, ipcMain, nativeImage, screen, systemPreferences } from 'electron'
 import { join } from 'node:path'
 import {
   IPC,
@@ -14,6 +14,7 @@ import {
   type PortalShortcutInfo
 } from '../shared/ipc'
 import { TYPED_TRIGGERS } from '../shared/settings'
+import { draggableApp, startAppDrag } from './app-drag'
 import { captureForModel } from './capture'
 import { getLastPointer } from './cursor'
 import { configurePortalShortcuts, listPortalShortcuts } from './hotkey'
@@ -41,6 +42,13 @@ const PANES: MacPane[] = ['screen', 'accessibility', 'microphone', 'inputMonitor
 const SHORTCUT_STEP = 3
 
 const alive = (): BrowserWindow | null => (win && !win.isDestroyed() ? win : null)
+
+const appToDrag = (): string | null =>
+  draggableApp({ platform: process.platform, packaged: app.isPackaged, execPath: process.execPath })
+
+// The package holds resources/, not build/. So the tray picture is the drag icon.
+const dragIcon = (): Electron.NativeImage =>
+  nativeImage.createFromPath(join(import.meta.dirname, '../../resources/tray.png'))
 
 /** True while the tour shows the shortcut step. Push-to-talk then only reports to the tour. */
 export const isOnboardingOpen = (): boolean => alive() !== null && onShortcutStep && !demoRunning
@@ -77,6 +85,7 @@ export function registerOnboardingIpc(): void {
       key: { source: k.source, backend: k.backend, canStore: k.canStore },
       platform: process.platform,
       wayland: process.env['XDG_SESSION_TYPE'] === 'wayland',
+      appDrag: appToDrag() !== null,
       hotkeyLabel: getHotkeyLabel(),
       hotkeyStatus: getHotkeyStatus(),
       typedTrigger: getSettings().typedTrigger,
@@ -119,6 +128,11 @@ export function registerOnboardingIpc(): void {
     const known = PANES.find((p) => p === pane)
     if (!known) throw new Error('bad pane')
     return openPane(known)
+  })
+  // The page sends no path: the main process drags only its own app file.
+  handle(IPC.onboardDragApp, (): boolean => {
+    const w = alive()
+    return !!w && startAppDrag(appToDrag(), dragIcon, (item) => w.webContents.startDrag(item))
   })
   handle(IPC.onboardAccessPrompt, (): boolean => hasAccessibility(true))
   handle(IPC.onboardShortcuts, async (): Promise<PortalShortcutInfo[]> => {
@@ -182,6 +196,8 @@ export function openOnboarding(): BrowserWindow {
     backgroundColor: '#ffffff',
     autoHideMenuBar: true,
     show: false,
+    // macOS: the app drag must start while System Settings is in front (ADR 0005).
+    acceptFirstMouse: true,
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.cjs'),
       sandbox: true,

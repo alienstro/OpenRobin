@@ -143,6 +143,7 @@ async function showMacState(): Promise<void> {
   if (OFF.includes(p.microphone)) {
     say($('mic-status'), t('onboarding.macMicOff'), 'bad')
   }
+  $('app-drag').hidden = !snap.appDrag || p.screen === 'granted'
   if (OFF.includes(p.screen)) {
     say($('screen-status'), t('onboarding.macScreenOff'), 'bad')
   }
@@ -165,6 +166,13 @@ window.addEventListener('focus', () => {
 })
 
 // ---- 3. screen ----
+
+// The main process starts a file drag in place of the drag of the page.
+$('app-drag').addEventListener('dragstart', async (e) => {
+  e.preventDefault()
+  const started = await api.startAppDrag().catch(() => false)
+  if (!started) say($('screen-status'), t('onboarding.dragFailed'), 'bad')
+})
 
 $('test-screen').addEventListener('click', async () => {
   const btn = $<HTMLButtonElement>('test-screen')
