@@ -234,6 +234,7 @@ export const en = {
     'OpenRobin takes a screenshot only when you ask a question. It sends the screenshot to the model and deletes it. It never saves it.',
   'onboarding.testScreenCapture': 'Test screen capture',
   'onboarding.openScreenRecordingSettings': 'Open Screen Recording settings',
+  'onboarding.dragIntoList': 'Drag OpenRobin into the Screen Recording list.',
   'onboarding.4Shortcuts': '4. Shortcuts',
   'onboarding.pushToTalkHold': 'Push-to-talk: hold to speak, release to send',
   'onboarding.holdTheShortcutNow': 'Hold the shortcut now to test it.',
@@ -369,6 +370,8 @@ export const en = {
   'onboarding.macMicOff': 'The microphone is off for OpenRobin. Open the settings and turn it on.',
   'onboarding.macScreenOff':
     'Screen Recording is off for OpenRobin. Turn it on, then start OpenRobin again.',
+  'onboarding.dragFailed':
+    'OpenRobin could not start the drag. Use Open Screen Recording settings.',
   'onboarding.accessOn': 'Accessibility is on.',
   'onboarding.accessOff':
     'Accessibility is off. Until you turn it on, push-to-talk needs a longer press and the double tap does not work.',
