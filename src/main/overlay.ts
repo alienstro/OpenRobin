@@ -35,9 +35,13 @@ export function allowMicFor(getter: () => Electron.WebContents | null): void {
 }
 let onReady: (() => void) | null = null
 
+// A destroyed window throws on each use. Use these helpers before you call a window (issue 24).
+const usable = (o: Overlay): boolean => !o.win.isDestroyed() && !o.win.webContents.isDestroyed()
+const live = (): Overlay[] => [...overlays.values()].filter(usable)
+
 /** The overlay that owns the microphone and the audio. */
 function primary(): Overlay | undefined {
-  return [...overlays.values()].find((o) => o.primary)
+  return live().find((o) => o.primary)
 }
 
 function createOne(display: Display, isPrimary: boolean): Overlay {
@@ -76,6 +80,12 @@ function createOne(display: Display, isPrimary: boolean): Overlay {
     skipTransformProcessType: true
   })
   win.once('ready-to-show', () => win.showInactive())
+  // A late event of a replaced window must not remove the new one (issue 24).
+  win.on('closed', () => {
+    if (overlays.get(display.id)?.win !== win) return
+    overlays.delete(display.id)
+    log('overlay', 'closed', { id: display.id })
+  })
 
   const query = { display: String(display.id), primary: isPrimary ? '1' : '0' }
   if (process.env['ELECTRON_RENDERER_URL']) {
@@ -95,11 +105,13 @@ function reconcile(): void {
     displays.length === overlays.size &&
     displays.every((d) => {
       const o = overlays.get(d.id)
-      return o && o.primary === (d.id === primaryId)
+      return o && usable(o) && o.primary === (d.id === primaryId)
     })
   if (!same) {
-    for (const o of overlays.values()) o.win.destroy()
+    const old = [...overlays.values()]
+    // Clear first, so that the `closed` handler does not log a replaced window as closed (issue 24).
     overlays.clear()
+    for (const o of old) if (!o.win.isDestroyed()) o.win.destroy()
     for (const d of displays) overlays.set(d.id, createOne(d, d.id === primaryId))
     primary()?.win.webContents.once('did-finish-load', () => onReady?.())
     return
@@ -154,7 +166,7 @@ export function getOverlay(): BrowserWindow | null {
 }
 
 const send = (channel: string, payload?: unknown): void => {
-  for (const o of overlays.values()) o.win.webContents.send(channel, payload)
+  for (const o of live()) o.win.webContents.send(channel, payload)
 }
 const sendPrimary = (channel: string, payload?: unknown): void =>
   primary()?.win.webContents.send(channel, payload)
@@ -174,8 +186,9 @@ export const sendStopAudio = (): void => sendPrimary(IPC.stopAudio)
 
 /** Draw annotations. Each overlay gets only the items of its own display. */
 export function sendAnnotations(items: AnnotationItem[] | null): void {
-  for (const [id, o] of overlays) {
-    o.win.webContents.send(IPC.annotate, items && items.filter((i) => i.displayId === id))
+  for (const o of live()) {
+    const own = items && items.filter((i) => i.displayId === o.display.id)
+    o.win.webContents.send(IPC.annotate, own)
   }
 }
 
@@ -193,6 +206,9 @@ export function onClipEvent(cb: (e: ClipEvent) => void): void {
 
 /** Ask the primary overlay to stop recording and hand back the WAV. */
 export function stopMic(): Promise<MicResult> {
+  const noReply = (): MicResult => ({ ok: false, error: t('mic.noResponse') })
+  // With no primary overlay, no window can reply, so do not wait (issue 24).
+  if (!primary()) return Promise.resolve(noReply())
   const result = new Promise<MicResult>((resolve, reject) => {
     const timer = setTimeout(() => {
       ipcMain.removeListener(IPC.micResult, onMsg)
@@ -207,5 +223,5 @@ export function stopMic(): Promise<MicResult> {
     ipcMain.on(IPC.micResult, onMsg)
   })
   sendMic({ cmd: 'stop' })
-  return result.catch(() => ({ ok: false as const, error: t('mic.noResponse') }))
+  return result.catch(noReply)
 }
