@@ -14,14 +14,14 @@
   flex: 1;
   height: 4px;
   border-radius: 4px;
-  background: var(--border-strong);
+  background: var(--field-border);
 }
 .dots li.done {
-  background: var(--accent);
+  background: var(--pen);
   opacity: 0.55;
 }
 .dots li.now {
-  background: var(--accent);
+  background: var(--pen);
 }
 .step[hidden] {
   display: none;
@@ -37,8 +37,8 @@
   flex: 1;
   height: 10px;
   border-radius: 10px;
-  background: var(--bg);
-  border: 1px solid var(--border-strong);
+  background: var(--paper);
+  border: 1px solid var(--field-border);
   overflow: hidden;
 }
 .meter i {

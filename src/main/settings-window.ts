@@ -193,7 +193,7 @@ export function openSettings(): BrowserWindow {
     minWidth: 480,
     minHeight: 560,
     title: t('window.settings'),
-    backgroundColor: '#101217',
+    backgroundColor: '#ffffff',
     autoHideMenuBar: true,
     show: false,
     webPreferences: {

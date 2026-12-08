@@ -54,6 +54,8 @@
   `history.json`). `src/main/prompt.ts` builds the prompts, with the memory block. See
   [memory.md](memory.md).
 - `src/main/onboarding.ts` + `src/renderer/onboarding.*`: the first-run tour.
+- `src/renderer/tokens.css`: the Marker colours, fonts, radius and type scale for every window. Each
+  window links it first. The fonts ship in `src/renderer/assets/fonts/`. See ADR 0006.
 - `src/main/agent/` + `src/shared/agent-*.ts`: agent jobs. `job.ts` is the step loop (no Electron
   imports). `shared/agent-gate.ts` is the approval gate. `takeback.ts` and `shared/agent-watch.ts`
   stop a job on Esc or a mouse move. `input-portal.ts` (Wayland) and `input-nut.ts` (macOS, X11)

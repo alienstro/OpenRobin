@@ -1,0 +1,54 @@
+---
+title: Keep the design values of all windows in one shared file, and ship the fonts with the app
+status: accepted
+date: 2026-12-09
+issue: '#28 (part of #27)'
+---
+
+## Context
+
+Each window (settings, tour, jobs, panel, overlay) declared its own colours and fonts in its own
+`:root` block. A change to the look had to be made five times, and the windows drifted apart. The
+app shipped no font file, so each desktop showed a different system font. The new "Marker" design
+gives all windows one look. Each window has a Content-Security-Policy, and the app must work
+with no network.
+
+## Decision
+
+- `src/renderer/tokens.css` holds all the design values: the colours, the fonts, the radius, the
+  focus ring and the type scale. Each window HTML links it before its own CSS file.
+- A window CSS file uses these values and declares none of them again. A value that only one
+  window needs, such as the dark glass of the panel, stays in that window file.
+- Pen blue (`--pen`) is the only action colour. The highlighter (`--highlighter`) marks only the
+  current choice.
+- Atkinson Hyperlegible (400, 700) is the font of all text. Kalam (400, 700) is only for the short
+  handwritten notes of the robin.
+- The fonts ship as local `woff2` files in `src/renderer/assets/fonts/`, with their OFL licence
+  files. They are the Latin and Latin Extended subsets from Google Fonts, with the
+  `unicode-range` of each subset. No window loads a font from the network, and no npm package
+  holds the fonts.
+- The type scale keeps the sizes that the windows used before (12, 14, 16 and 22 px). The design
+  canvas gave no other numbers.
+- `test/design-tokens.test.ts` checks the links, the values, the font files, the licences and the
+  CSP of each window.
+
+## Consequences
+
+- A change to a colour or a font is one change in `tokens.css`.
+- The CSP stays `default-src 'self'`. Vite emits each font file next to the CSS, because each file
+  is larger than its inline limit of 4 KB. A font file under 4 KB becomes a `data:` URL, and the
+  CSP then blocks it.
+- Some values have no user yet: `--radius`, `--desk`, `--highlighter`, `--text-small` and Kalam
+  (`--font-note`). Sub-issues #29 to #33 restyle each window with them. Until then, the windows keep
+  their own radii.
+- The fonts add about 80 KB to the app.
+- A character outside the two subsets uses the system font.
+
+## Other options considered
+
+- A `:root` block in each window CSS file. Rejected: the windows drift apart again, which is the
+  problem of #27.
+- Load the fonts from Google Fonts. Rejected: the CSP blocks remote content, and the app must
+  work offline.
+- An npm package such as `@fontsource/atkinson-hyperlegible`. Rejected: it adds a dependency for
+  four small files.

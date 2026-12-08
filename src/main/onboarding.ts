@@ -179,7 +179,7 @@ export function openOnboarding(): BrowserWindow {
     minWidth: 520,
     minHeight: 520,
     title: t('window.onboarding'),
-    backgroundColor: '#101217',
+    backgroundColor: '#ffffff',
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
