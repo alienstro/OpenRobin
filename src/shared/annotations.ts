@@ -46,6 +46,13 @@ export interface ResolvedTag {
 }
 
 export const HOLD_MS = 6000
+/** A doodle clears this long after the speech of its answer ends (ADR 0012). */
+export const DOODLE_GRACE_MS = 1500
+
+/** The ids of the shapes that clear when the speech ends: the doodles and sketches. */
+export function speechTiedIds(items: Array<{ id: number; shape: Shape }>): number[] {
+  return items.filter((i) => i.shape.kind === 'doodle').map((i) => i.id)
+}
 const MIN_BOX = 8
 
 /**

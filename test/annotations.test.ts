@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { resolveTag, type ScreenInfo } from '../src/shared/annotations'
+import {
+  DOODLE_GRACE_MS,
+  resolveTag,
+  speechTiedIds,
+  type ScreenInfo
+} from '../src/shared/annotations'
 import { parseTag, type ShapeTag } from '../src/shared/tags'
 
 // Screen 1: 2560x1600 physical at scale 1.25 -> 2048x1280 logical, sent as 1568x980.
@@ -101,5 +106,25 @@ describe('resolveTag', () => {
   it('clamps a point outside of the image', () => {
     const r = resolveTag(tag('RING', '-50,99999'), screens)
     expect(r?.annotation.shape).toEqual({ kind: 'ring', x: 0, y: 1279 })
+  })
+})
+
+describe('speechTiedIds', () => {
+  const ring = { id: 1, shape: { kind: 'ring' as const, x: 1, y: 2 } }
+  const doodle = {
+    id: 2,
+    shape: { kind: 'doodle' as const, x: 0, y: 0, w: 10, h: 10, strokes: [] }
+  }
+
+  it('lists only the doodle ids for the speech end', () => {
+    expect(speechTiedIds([ring, doodle, { ...doodle, id: 5 }])).toEqual([2, 5])
+  })
+
+  it('lists no ids when the answer has no doodle', () => {
+    expect(speechTiedIds([ring])).toEqual([])
+  })
+
+  it('waits about 1.5 s after the speech before the doodles clear', () => {
+    expect(DOODLE_GRACE_MS).toBe(1500)
   })
 })
