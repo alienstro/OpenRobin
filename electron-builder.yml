@@ -33,7 +33,7 @@ npmRebuild: false
 afterSign: scripts/mac-adhoc-sign.cjs
 linux:
   category: Utility
-  icon: build/icon.png
+  icon: build/icons # 512x512.png, made by scripts/make-app-icon.py (ADR 0011)
   target:
     - target: AppImage
       arch: [x64, arm64]
@@ -55,7 +55,7 @@ linux:
       StartupWMClass: OpenRobin
 mac:
   category: public.app-category.productivity
-  icon: build/icon.png
+  icon: build/icon.png # made by scripts/make-app-icon.py (ADR 0011)
   # Keep only the macOS key-hook and input binaries.
   files:
     - out/**
