@@ -83,17 +83,41 @@ describe('overlay pen marks', () => {
     expect(css).not.toMatch(/\.ann-(ring|box|arrow|line)[^{]*{[^}]*stroke-width/)
   })
 
-  it('dashes only the box (10 8)', () => {
-    has('.ann-layer .box', 'stroke-dasharray: 10 8;')
+  it('draws no dashed marks', () => {
     const ann = css.slice(css.indexOf('.ann-layer {'), css.indexOf('.ann-labels {'))
-    // The box halo has its own dashes, so its round caps do not close the gaps.
-    expect(ann.match(/stroke-dasharray/g)).toHaveLength(2)
-    has('.ann-layer .box.halo', 'stroke-linecap: butt;')
-    has('.ann-layer .box.halo', 'stroke-dasharray: 14 4;')
+    expect(ann).not.toContain('10 8')
+    expect(ann).not.toContain('.box.halo')
   })
 
   it('keeps the light halo under each mark', () => {
     has('.ann-layer .halo', 'stroke: var(--paper);')
+    has('.ann-layer .halo', 'stroke-width: 9;')
+    has('.ann-layer .halo', 'stroke-opacity: 0.9;')
+  })
+
+  it('draws the marks on with a dash animation', () => {
+    has('.ann-layer .halo, .ann-layer .main', 'stroke-dasharray: 1;')
+    has('.ann-layer .halo, .ann-layer .main', 'animation: ann-draw')
+    expect(css).toMatch(/@keyframes ann-draw\s*{[^}]*stroke-dashoffset: 1/)
+  })
+
+  it('shows the marks at once for reduced motion', () => {
+    expect(css.replace(/\s+/g, ' ')).toMatch(
+      /@media \(prefers-reduced-motion: reduce\) { [^@]*\.ann-layer \.main[^{]*{[^}]*animation: none/
+    )
+  })
+
+  it('writes the labels in Kalam, pen blue on paper', () => {
+    has('.ann-label', 'font-family: var(--font-note);')
+    has('.ann-label', 'color: var(--pen);')
+    has('.ann-label', 'background: var(--paper);')
+    expect(contrast(token('--pen'), token('--paper'))).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('wraps a long label inside its note', () => {
+    has('.ann-label', 'max-width: 260px;')
+    has('.ann-label', 'white-space: normal;')
+    expect(rule('.ann-label')).not.toContain('nowrap')
   })
 
   it('uses no raw colour in the restyled rules', () => {
@@ -105,7 +129,7 @@ describe('overlay pen marks', () => {
       '.hint kbd',
       '.ann-layer .halo',
       '.ann-layer .main',
-      '.ann-layer .box.main'
+      '.ann-label'
     ]) {
       expect(rule(s), s).not.toMatch(raw)
     }

@@ -125,7 +125,14 @@ export class OpenRouterClient {
         'chat',
         'POST',
         '/chat/completions',
-        { model, messages, max_tokens: opts.maxTokens ?? 700, stream: true },
+        // Reasoning shares max_tokens with the answer, so keep it low and leave room (ADR 0016).
+        {
+          model,
+          messages,
+          max_tokens: opts.maxTokens ?? 2000,
+          reasoning: { effort: 'low' },
+          stream: true
+        },
         opts.signal,
         undefined,
         guard

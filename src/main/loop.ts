@@ -2,7 +2,7 @@ import { app } from 'electron'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { AppError, toAppError, userMessage } from '../shared/errors'
-import { resolveTag, type ScreenInfo } from '../shared/annotations'
+import { DOODLE_GRACE_MS, resolveTag, speechTiedIds, type ScreenInfo } from '../shared/annotations'
 import type { Gray } from '../shared/locate'
 import { ReplyParser, type SpokenUnit } from '../shared/reply'
 import { walkIntent } from '../shared/walkthrough'
@@ -15,6 +15,7 @@ import { OpenRouterClient, type ChatMessage } from './openrouter'
 import {
   getOverlay,
   onClipEvent,
+  sendAnnotationDrops,
   sendAnnotations,
   sendBubble,
   sendBuddyState,
@@ -500,6 +501,7 @@ async function runReply(
     session.finish()
     speechCtl.abort()
     sendStopAudio()
+    clearDoodlesLater(items, mode)
     throw e
   }
   session.finish()
@@ -512,6 +514,8 @@ async function runReply(
   hooks.onText?.(parser)
 
   const result = await session.done
+  // Done, error or abort: the doodles of this answer clear (ADR 0014).
+  clearDoodlesLater(items, mode)
   if (signal.aborted) return { parser, problem: null, items }
   state('idle')
   if (result.problem) {
@@ -525,6 +529,12 @@ async function runReply(
     showPills(parser.suggestions)
   }
   return { parser, problem: result.problem ?? null, items }
+}
+
+/** Clear the doodles of an answer a short time after its speech ends. A step keeps them. */
+function clearDoodlesLater(items: AnnotationItem[], mode: 'answer' | 'step'): void {
+  const ids = mode === 'answer' ? speechTiedIds(items) : []
+  if (ids.length > 0) setTimeout(() => sendAnnotationDrops(ids), DOODLE_GRACE_MS)
 }
 
 /**
@@ -546,6 +556,9 @@ function runTags(unit: SpokenUnit, shots: ModelShots, mode: 'answer' | 'step'): 
     const item: AnnotationItem = { ...r.annotation, id: nextAnnotation++ }
     if (mode === 'step') {
       track(item, screens, frames, true)
+      item.holdMs = null
+    } else if (item.shape.kind === 'doodle') {
+      // A doodle stays while the robin speaks, with no pin (ADR 0014).
       item.holdMs = null
     } else if (pin && track(item, screens, frames)) {
       item.holdMs = null

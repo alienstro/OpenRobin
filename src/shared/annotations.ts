@@ -5,6 +5,7 @@
  */
 import { mapToOverlay, type Size } from './pointing'
 import type { ShapeTag } from './tags'
+import type { Strokes } from './doodles'
 
 /** One screen image that was sent to the model. `index` starts at 1, as in the tags. */
 export interface ScreenInfo {
@@ -26,6 +27,8 @@ export type Shape =
   | { kind: 'ring'; x: number; y: number }
   | { kind: 'box'; x: number; y: number; w: number; h: number }
   | { kind: 'arrow' | 'line'; x1: number; y1: number; x2: number; y2: number }
+  /** A doodle or a sketch: strokes in a 0..100 box, drawn into the box x,y,w,h (ADR 0014). */
+  | { kind: 'doodle'; x: number; y: number; w: number; h: number; strokes: Strokes }
 
 /** A shape in overlay CSS px of one display. */
 export interface Annotation {
@@ -43,6 +46,13 @@ export interface ResolvedTag {
 }
 
 export const HOLD_MS = 6000
+/** A doodle clears this long after the speech of its answer ends (ADR 0014). */
+export const DOODLE_GRACE_MS = 1500
+
+/** The ids of the shapes that clear when the speech ends: the doodles and sketches. */
+export function speechTiedIds(items: Array<{ id: number; shape: Shape }>): number[] {
+  return items.filter((i) => i.shape.kind === 'doodle').map((i) => i.id)
+}
 const MIN_BOX = 8
 
 /**
@@ -78,6 +88,18 @@ export function resolveTag(
         w: Math.max(MIN_BOX, Math.abs(b.x - a.x)),
         h: Math.max(MIN_BOX, Math.abs(b.y - a.y))
       })
+    }
+    case 'doodle': {
+      // Keep the size of a doodle and move it inside the screen, so it does not squash.
+      const sx = screen.display.width / screen.sent.width
+      const sy = screen.display.height / screen.sent.height
+      const w = Math.max(MIN_BOX, Math.round(Math.abs(tag.w) * sx))
+      const h = Math.max(MIN_BOX, Math.round(Math.abs(tag.h) * sy))
+      const x0 = Math.min(tag.x, tag.x + tag.w) * sx
+      const y0 = Math.min(tag.y, tag.y + tag.h) * sy
+      const x = Math.round(Math.min(Math.max(0, x0), Math.max(0, screen.display.width - w)))
+      const y = Math.round(Math.min(Math.max(0, y0), Math.max(0, screen.display.height - h)))
+      return make({ kind: 'doodle', x, y, w, h, strokes: tag.strokes })
     }
     case 'arrow':
     case 'line': {

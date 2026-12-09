@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { resolveTag, type ScreenInfo } from '../src/shared/annotations'
+import {
+  DOODLE_GRACE_MS,
+  resolveTag,
+  speechTiedIds,
+  type ScreenInfo
+} from '../src/shared/annotations'
 import { parseTag, type ShapeTag } from '../src/shared/tags'
 
 // Screen 1: 2560x1600 physical at scale 1.25 -> 2048x1280 logical, sent as 1568x980.
@@ -20,7 +25,7 @@ const screens: ScreenInfo[] = [
 ]
 const tag = (name: Parameters<typeof parseTag>[0], body: string) => {
   const t = parseTag(name, body)
-  if (!t || !['point', 'ring', 'box', 'arrow', 'line'].includes(t.kind)) {
+  if (!t || !['point', 'ring', 'box', 'arrow', 'line', 'doodle'].includes(t.kind)) {
     throw new Error('bad tag in test')
   }
   return t as ShapeTag
@@ -69,6 +74,24 @@ describe('resolveTag', () => {
     expect(s.y + s.h).toBeLessThanOrEqual(1280)
   })
 
+  it('maps a doodle box with scale and downscale', () => {
+    const r = resolveTag(tag('DOODLE', 'star:784,490,98'), screens)
+    expect(r?.annotation.shape).toMatchObject({ kind: 'doodle', x: 960, y: 576, w: 128, h: 128 })
+  })
+
+  it('keeps a doodle at the edge inside the screen, at its size', () => {
+    const top = resolveTag(tag('DOODLE', 'star:0,0,80'), screens)?.annotation.shape
+    expect(top).toMatchObject({ x: 0, y: 0, w: 104, h: 104 })
+    const end = resolveTag(tag('DOODLE', 'star:1568,980,80'), screens)?.annotation.shape
+    if (end?.kind !== 'doodle') throw new Error('not a doodle')
+    expect(end.x + end.w).toBeLessThanOrEqual(2048)
+    expect(end.y + end.h).toBeLessThanOrEqual(1280)
+  })
+
+  it('does not fly to a doodle', () => {
+    expect(resolveTag(tag('DOODLE', 'star:100,100,80'), screens)?.fly).toBe(false)
+  })
+
   it('maps both ends of an arrow and of a line', () => {
     const a = resolveTag(tag('ARROW', '0,0,1568,980'), screens)
     expect(a?.annotation.shape).toEqual({ kind: 'arrow', x1: 0, y1: 0, x2: 2047, y2: 1279 })
@@ -83,5 +106,25 @@ describe('resolveTag', () => {
   it('clamps a point outside of the image', () => {
     const r = resolveTag(tag('RING', '-50,99999'), screens)
     expect(r?.annotation.shape).toEqual({ kind: 'ring', x: 0, y: 1279 })
+  })
+})
+
+describe('speechTiedIds', () => {
+  const ring = { id: 1, shape: { kind: 'ring' as const, x: 1, y: 2 } }
+  const doodle = {
+    id: 2,
+    shape: { kind: 'doodle' as const, x: 0, y: 0, w: 10, h: 10, strokes: [] }
+  }
+
+  it('lists only the doodle ids for the speech end', () => {
+    expect(speechTiedIds([ring, doodle, { ...doodle, id: 5 }])).toEqual([2, 5])
+  })
+
+  it('lists no ids when the answer has no doodle', () => {
+    expect(speechTiedIds([ring])).toEqual([])
+  })
+
+  it('waits about 1.5 s after the speech before the doodles clear', () => {
+    expect(DOODLE_GRACE_MS).toBe(1500)
   })
 })

@@ -15,6 +15,7 @@ import {
 import { closePanel, getPanelWindow, openAskBox, showPills } from './panel'
 import { openSettings } from './settings-window'
 import { log } from './log'
+import { DOODLES } from '../shared/doodles'
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
@@ -109,6 +110,20 @@ export async function runSelfShot(prefix: string): Promise<void> {
         y2: b.height * 0.2
       },
       label: 'This word',
+      holdMs: hold
+    },
+    {
+      id: 5,
+      displayId,
+      shape: {
+        kind: 'doodle',
+        x: b.width * 0.62,
+        y: b.height * 0.55,
+        w: 160,
+        h: 160,
+        strokes: DOODLES.apple
+      },
+      label: 'An apple',
       holdMs: hold
     }
   ])

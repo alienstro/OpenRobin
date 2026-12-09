@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { DOODLES } from '../src/shared/doodles'
 import { TagStream, parseTag, type Segment } from '../src/shared/tags'
 
 /** Feed the chunks and return the joined segments. */
@@ -155,5 +156,120 @@ describe('TagStream', () => {
       .filter((s) => s.type === 'tag')
       .map((s) => (s.type === 'tag' ? s.tag.kind : ''))
     expect(kinds).toEqual(['ring', 'box', 'arrow'])
+  })
+})
+
+describe('DOODLE and SKETCH tags', () => {
+  it('parses a doodle by name', () => {
+    expect(parseTag('DOODLE', 'apple:100,100,80:An apple')).toEqual({
+      kind: 'doodle',
+      x: 60,
+      y: 60,
+      w: 80,
+      h: 80,
+      strokes: DOODLES.apple,
+      label: 'An apple',
+      screen: null
+    })
+  })
+
+  it('clamps the doodle size to 24..400', () => {
+    expect(parseTag('DOODLE', 'star:500,500,4')).toMatchObject({ w: 24, h: 24, x: 488 })
+    expect(parseTag('DOODLE', 'star:500,500,9000')).toMatchObject({ w: 400, h: 400, x: 300 })
+  })
+
+  it('drops a doodle with an unknown name', () => {
+    expect(parseTag('DOODLE', 'dragon:100,100,80')).toBeNull()
+    expect(parseTag('DOODLE', 'star:100,100')).toBeNull()
+  })
+
+  it('reads a doodle name without regard to case', () => {
+    expect(parseTag('DOODLE', 'Star:100,100,80')).toMatchObject({ strokes: DOODLES.star })
+  })
+
+  it('parses a sketch', () => {
+    expect(parseTag('SKETCH', '10,20,300,200:0 0 50 50 100 0;20 80 80 80:A roof:screen2')).toEqual({
+      kind: 'doodle',
+      x: 10,
+      y: 20,
+      w: 300,
+      h: 200,
+      strokes: [
+        [
+          [0, 0],
+          [50, 50],
+          [100, 0]
+        ],
+        [
+          [20, 80],
+          [80, 80]
+        ]
+      ],
+      label: 'A roof',
+      screen: 2
+    })
+  })
+
+  it('clamps sketch values to 0..100', () => {
+    expect(parseTag('SKETCH', '0,0,100,100:-5 50 120 50')).toMatchObject({
+      strokes: [
+        [
+          [0, 50],
+          [100, 50]
+        ]
+      ]
+    })
+  })
+
+  it('drops a sketch with a bad number', () => {
+    for (const body of [
+      '0,0,100,100:NaN 1 2 3',
+      '0,0,100,100:1e3 1 2 3',
+      '0,0,100,100:1 2 3 4;;5 6 7 8',
+      '0,0,100,100:1 2',
+      '0,0,100,100:1 2 3',
+      '0,0,100,100:',
+      '0,0,100:1 2 3 4'
+    ]) {
+      expect(parseTag('SKETCH', body), body).toBeNull()
+    }
+  })
+
+  it('drops a sketch with too many strokes or points', () => {
+    const stroke = '1 2 3 4'
+    expect(parseTag('SKETCH', `0,0,9,9:${Array(8).fill(stroke).join(';')}`)).not.toBeNull()
+    expect(parseTag('SKETCH', `0,0,9,9:${Array(9).fill(stroke).join(';')}`)).toBeNull()
+    const pts = (n: number): string => Array(n).fill('5 5').join(' ')
+    expect(parseTag('SKETCH', `0,0,9,9:${pts(48)}`)).not.toBeNull()
+    expect(parseTag('SKETCH', `0,0,9,9:${pts(49)}`)).toBeNull()
+  })
+
+  it('keeps a sketch up to 1200 characters through the stream', () => {
+    const strokes = Array(8).fill(Array(20).fill('50 50').join(' ')).join(';')
+    const text = `Look [SKETCH:0,0,9,9:${strokes}] here.`
+    expect(text.length).toBeGreaterThan(240)
+    expect(text.length).toBeLessThan(1200)
+    const chunks = text.match(/.{1,37}/gs) ?? []
+    const segs = run(chunks)
+    expect(segs.filter((s) => s.type === 'tag')).toHaveLength(1)
+    expect(
+      segs
+        .filter((s) => s.type === 'text')
+        .map((s) => s.text)
+        .join('')
+    ).toBe('Look  here.')
+  })
+
+  it('drops a sketch over 1200 characters and never speaks its numbers', () => {
+    const text = `Look [SKETCH:0,0,9,9:${'50 50 '.repeat(260)}] here.`
+    const chunks = text.match(/.{1,37}/gs) ?? []
+    const segs = run(chunks)
+    expect(segs.filter((s) => s.type === 'tag')).toHaveLength(0)
+    expect(
+      segs
+        .filter((s) => s.type === 'text')
+        .map((s) => s.text)
+        .join('')
+    ).toBe('Look  here.')
   })
 })
