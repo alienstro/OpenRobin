@@ -9,7 +9,7 @@ issue: '#51'
 
 The follow-up pills stay on the screen for 60 seconds. The pills window does not take the
 keyboard focus, so `Escape` cannot close it. The only way to turn the pills off was the
-Settings checkbox "Show follow-up questions after an answer" (`showSuggestions`).
+Settings checkbox "Show follow-up question bubbles after an answer" (`showSuggestions`).
 
 Only the Settings window can call `IPC.settingsSave`. The panel window can only ask, close, and
 press the buttons of the walkthrough and agent cards.

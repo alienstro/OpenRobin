@@ -311,7 +311,8 @@ export const fil: Record<MessageKey, string> = {
     'Pindutin ito para magsalita, pindutin ulit para ipadala. Para pindutin ito nang matagal habang nagsasalita, payagan ang OpenRobin sa Accessibility.',
   'settings.followMyCursor': 'Sundan ang cursor ko',
   'settings.showCaptionsWhileSpeaking': 'Ipakita ang caption habang nagsasalita',
-  'settings.showFollowUpQuestions': 'Ipakita ang mga follow-up na tanong pagkatapos ng sagot',
+  'settings.showFollowUpQuestions':
+    'Ipakita ang mga bubble ng follow-up na tanong pagkatapos ng sagot',
   'settings.keepRingsAndArrows':
     'Panatilihin ang mga bilog at arrow sa target nila kapag nag-scroll ako',
   'settings.typing': 'Pag-type',

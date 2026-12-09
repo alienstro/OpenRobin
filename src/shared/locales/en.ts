@@ -300,7 +300,7 @@ export const en = {
     'Press it to speak, press it again to send. To hold it while you speak, allow OpenRobin in Accessibility.',
   'settings.followMyCursor': 'Follow my cursor',
   'settings.showCaptionsWhileSpeaking': 'Show captions while speaking',
-  'settings.showFollowUpQuestions': 'Show follow-up questions after an answer',
+  'settings.showFollowUpQuestions': 'Show follow-up question bubbles after an answer',
   'settings.keepRingsAndArrows': 'Keep rings and arrows on their target when I scroll',
   'settings.typing': 'Typing',
   'settings.tapTwiceToType': 'Tap twice to type a question',
