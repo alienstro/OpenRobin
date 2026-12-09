@@ -111,6 +111,7 @@ export const IPC = {
   onboardDemo: 'onboard:demo',
   onboardPerms: 'onboard:perms',
   onboardPane: 'onboard:pane',
+  onboardDragApp: 'onboard:drag-app',
   onboardAccessPrompt: 'onboard:access-prompt',
   /** onboarding -> main: the number of the step on the screen. */
   onboardStep: 'onboard:step',
@@ -440,6 +441,8 @@ export interface OnboardingSnapshot {
   platform: string
   /** Wayland session: the shortcuts come from the portal. */
   wayland: boolean
+  /** A packaged Mac app: this run has an .app file that the user can drag. */
+  appDrag: boolean
   hotkeyLabel: string
   hotkeyStatus: string
   typedTrigger: Settings['typedTrigger']
@@ -477,6 +480,8 @@ export interface OnboardingApi {
   macPermissions(): Promise<MacPermissions>
   /** macOS: open a page of System Settings. */
   openMacPane(pane: MacPane): Promise<void>
+  /** macOS: start a file drag of the OpenRobin app. Resolves to false if it cannot start. */
+  startAppDrag(): Promise<boolean>
   /** macOS: show the system Accessibility dialog. Resolves to true when already allowed. */
   promptAccessibility(): Promise<boolean>
   /** Takes one screenshot and reports its size. The image is dropped at once. */

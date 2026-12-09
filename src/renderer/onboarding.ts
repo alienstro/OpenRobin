@@ -1,4 +1,5 @@
 import type { OnboardingSnapshot } from '../shared/ipc'
+import type { MessageKey } from '../shared/i18n'
 import { applyI18n, onExternalLink, setRich, t } from './i18n'
 
 applyI18n()
@@ -143,6 +144,8 @@ async function showMacState(): Promise<void> {
   if (OFF.includes(p.microphone)) {
     say($('mic-status'), t('onboarding.macMicOff'), 'bad')
   }
+  $('app-drag').hidden = !snap.appDrag || p.screen === 'granted'
+  $('app-drag-access').hidden = !snap.appDrag || p.accessibility
   if (OFF.includes(p.screen)) {
     say($('screen-status'), t('onboarding.macScreenOff'), 'bad')
   }
@@ -163,6 +166,17 @@ $('ask-access').addEventListener('click', async () => {
 window.addEventListener('focus', () => {
   if (snap?.platform === 'darwin') void showMacState()
 })
+
+// The main process starts a file drag in place of the drag of the page (ADR 0005).
+function onAppDrag(id: string, statusId: string, failed: MessageKey): void {
+  $(id).addEventListener('dragstart', async (e) => {
+    e.preventDefault()
+    const started = await api.startAppDrag().catch(() => false)
+    if (!started) say($(statusId), t(failed), 'bad')
+  })
+}
+onAppDrag('app-drag', 'screen-status', 'onboarding.dragFailed')
+onAppDrag('app-drag-access', 'access-status', 'onboarding.dragFailedAccess')
 
 // ---- 3. screen ----
 
