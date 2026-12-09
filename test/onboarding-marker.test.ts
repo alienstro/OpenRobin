@@ -21,7 +21,7 @@ const STEPS = [
 ] as const
 
 const NOTES: Record<string, string> = {
-  'onboarding.note.key': 'paste it once. I keep it in the keychain, never in a file.',
+  'onboarding.note.key': 'paste it once. I keep it encrypted on this computer.',
   'onboarding.note.mic': 'say hi! I only listen while you hold the key.',
   'onboarding.note.screen': 'one picture per question, then I throw it away.',
   'onboarding.note.keys': 'Alt is a good pick: you rarely press it alone.',

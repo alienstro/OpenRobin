@@ -269,7 +269,7 @@ async function init(): Promise<void> {
     $('key-status'),
     snap.key.source === 'none'
       ? t('onboarding.noKey')
-      : snap.key.source === 'keychain'
+      : snap.key.source === 'stored'
         ? t('onboarding.keyInKeychain')
         : t('onboarding.keyFromEnv'),
     snap.key.source === 'none' ? '' : 'ok'

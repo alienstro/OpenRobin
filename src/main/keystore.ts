@@ -1,41 +1,57 @@
-import { app, safeStorage } from 'electron'
+import { app } from 'electron'
 import { chmod, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { log } from './log'
 import { t } from '../shared/i18n'
+import { loadOrCreateKey, open, seal } from './file-cipher'
 
 /**
- * Where the OpenRouter key comes from. Stored keys are encrypted with Electron safeStorage,
- * which uses the OS keychain (KWallet / GNOME libsecret on Linux, Keychain on macOS) to hold
- * the encryption key. The key never leaves the main process: the UI only learns "set / not set".
+ * Where the OpenRouter key comes from. A stored key is encrypted with the app's own key file,
+ * never with the OS keychain, so no system prompt appears (ADR 0008). The key never leaves the
+ * main process: the UI only learns "set / not set".
  */
-export type KeySource = 'keychain' | 'env' | 'none'
+export type KeySource = 'stored' | 'env' | 'none'
 
 export interface KeyStatus {
   source: KeySource
-  /** Backend name: kwallet6, gnome_libsecret, keychain, basic_text (unsafe), ... */
+  /** Where secrets are kept: always 'file' (ADR 0008). */
   backend: string
-  /** False when the OS offers no real keychain, in which case we refuse to store the key. */
+  /** False only when the secret key file cannot be read or made. */
   canStore: boolean
 }
 
-/** Loaded once at startup (the safeStorage async API needs the app to be ready). */
+/** Loaded once at startup, after app.getPath works. */
 let cached: string | null = null
 let hasStored = false
 let secure = false
 
-const keyFile = (): string => join(app.getPath('userData'), 'openrobin.key')
+// A new name: a read of the old keychain-encrypted 'openrobin.key' would prompt (ADR 0008).
+const keyFile = (): string => join(app.getPath('userData'), 'openrouter-key.bin')
+const oldKeychainFile = (): string => join(app.getPath('userData'), 'openrobin.key')
+/** The key that encrypts every stored secret (this file and secret-store.ts). */
+export const secretKeyPath = (): string => join(app.getPath('userData'), 'secret.key')
+const mcpSecretsFile = (): string => join(app.getPath('userData'), 'mcp-secrets.json')
 
 export function storageBackend(): string {
-  if (process.platform === 'linux') {
-    try {
-      return safeStorage.getSelectedStorageBackend()
-    } catch {
-      return 'unknown'
-    }
+  return 'file'
+}
+
+let secretKeyCache: Buffer | null = null
+
+/** The secret key, read once, or null when the file cannot be read or made (ADR 0008). */
+export function secretKey(): Buffer | null {
+  if (secretKeyCache) return secretKeyCache
+  if (!existsSync(secretKeyPath()) && (existsSync(keyFile()) || existsSync(mcpSecretsFile()))) {
+    log('key', 'secret.key is missing: the stored secrets cannot be read and must be entered again')
   }
-  return process.platform === 'darwin' ? 'keychain' : 'dpapi'
+  try {
+    secretKeyCache = loadOrCreateKey(secretKeyPath())
+  } catch (e) {
+    log('key', 'secret key file unusable:', (e as Error).message)
+  }
+  secure = secretKeyCache !== null
+  return secretKeyCache
 }
 
 /** Dev only: OPENROUTER_API_KEY from the environment or a git-ignored .env next to package.json. */
@@ -51,31 +67,22 @@ function devEnvKey(): string | null {
   return m?.[1]?.trim() || null
 }
 
-async function readStored(): Promise<string | null> {
+async function readStored(key: Buffer): Promise<string | null> {
   try {
     if (!existsSync(keyFile())) return null
-    const { result } = await safeStorage.decryptStringAsync(await readFile(keyFile()))
-    return result
+    return open(key, await readFile(keyFile()))
   } catch (e) {
     log('key', 'could not decrypt stored key:', (e as Error).message)
     return null
   }
 }
 
-/** The keychain can hang (no wallet service, no prompt). The app must still start. */
-const KEYCHAIN_WAIT_MS = 4000
-
 export async function initKeystore(): Promise<void> {
-  const b = storageBackend()
-  const available = await Promise.race([
-    safeStorage.isAsyncEncryptionAvailable(),
-    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), KEYCHAIN_WAIT_MS))
-  ])
-  secure = available && b !== 'basic_text' && b !== 'unknown'
-  const stored = secure ? await readStored() : null
+  const key = secretKey()
+  const stored = key ? await readStored(key) : null
   hasStored = stored !== null
   cached = stored ?? devEnvKey()
-  log('key', 'backend', b, 'secure', secure, 'source', keyStatus().source)
+  log('key', 'backend', storageBackend(), 'secure', secure, 'source', keyStatus().source)
 }
 
 /** The key to use right now (stored key wins over the dev env key). Main process only. */
@@ -85,7 +92,7 @@ export function getApiKey(): string | null {
 
 export function keyStatus(): KeyStatus {
   return {
-    source: hasStored ? 'keychain' : cached ? 'env' : 'none',
+    source: hasStored ? 'stored' : cached ? 'env' : 'none',
     backend: storageBackend(),
     canStore: secure
   }
@@ -94,18 +101,20 @@ export function keyStatus(): KeyStatus {
 export async function saveApiKey(key: string): Promise<void> {
   const k = key.trim()
   if (!k) throw new Error(t('key.empty'))
-  if (!secure) {
-    throw new Error(t('key.noKeychain', { backend: storageBackend() }))
-  }
+  const secret = secretKey()
+  if (!secret) throw new Error(t('key.noKeychain', { backend: storageBackend() }))
   await mkdir(dirname(keyFile()), { recursive: true })
-  await writeFile(keyFile(), await safeStorage.encryptStringAsync(k), { mode: 0o600 })
+  await writeFile(keyFile(), seal(secret, k), { mode: 0o600 })
   await chmod(keyFile(), 0o600).catch(() => undefined)
   cached = k
   hasStored = true
+  // Best effort: the old file can only be read with a keychain prompt (ADR 0008).
+  await rm(oldKeychainFile(), { force: true }).catch(() => undefined)
 }
 
 export async function clearApiKey(): Promise<void> {
   await rm(keyFile(), { force: true })
+  await rm(oldKeychainFile(), { force: true }).catch(() => undefined)
   hasStored = false
   cached = devEnvKey()
 }

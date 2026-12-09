@@ -160,7 +160,7 @@ export const fil: Record<MessageKey, string> = {
   'key.spent': ' Nagastos na: ${amount}.',
   'key.empty': 'Walang laman ang key.',
   'key.noKeychain':
-    'Walang system keychain (backend: {backend}). Simulan ang KWallet / GNOME Keyring, o i-set na lang ang OPENROUTER_API_KEY sa environment.',
+    'Hindi mabasa o magawa ng OpenRobin ang secret.key sa app data folder nito. Tingnan kung puwedeng sumulat doon ang user account mo. Kung sira ang secret.key, ilipat ito at i-paste ulit ang key mo, o i-set ang OPENROUTER_API_KEY.',
   'mcp.maxServers': 'Hanggang {max} app ang puwede mong idagdag.',
   'mcp.needHttps': 'Gumamit ng https:// address. Sa localhost lang gumagana ang http://.',
   'mcp.needCommand': 'Magsulat ng command o address.',
@@ -378,7 +378,7 @@ export const fil: Record<MessageKey, string> = {
   'onboarding.finish': 'Tapusin',
   'onboarding.testing': 'Sinusubukan…',
   'onboarding.keyNotStored': '{message} Hindi ito na-store: {error}',
-  'onboarding.keyStored': '{message} Naka-store sa system keychain mo.',
+  'onboarding.keyStored': '{message} Naka-store nang naka-encrypt sa computer na ito.',
   'onboarding.micBlocked':
     'Hinarang ng system ang mikropono. Payagan ang OpenRobin sa system privacy settings mo, tapos subukan ulit.',
   'onboarding.micOpenFailed': 'Walang mikropono na nabuksan: {error}',
@@ -408,7 +408,7 @@ export const fil: Record<MessageKey, string> = {
   'onboarding.demoFailed':
     'Hindi natapos ang demo. Tingnan ang key mo (hakbang 1) at ang koneksyon mo, tapos subukan ulit.',
   'onboarding.noKey': 'Wala pang key.',
-  'onboarding.keyInKeychain': 'May key na naka-store sa system keychain mo.',
+  'onboarding.keyInKeychain': 'May key na naka-store nang naka-encrypt sa computer na ito.',
   'onboarding.keyFromEnv': 'Ginagamit ang OPENROUTER_API_KEY mula sa environment (dev).',
   'onboarding.screenHelpMac':
     'Hihingi ang macOS ng Screen Recording permission. I-on ito, tapos simulan ulit ang OpenRobin.',
@@ -422,7 +422,7 @@ export const fil: Record<MessageKey, string> = {
   'onboarding.progress.demo': '6. Subukan',
   'onboarding.stepOf': 'Hakbang {n} ng {total}',
   'onboarding.note.key':
-    'i-paste mo lang nang isang beses. Itatago ko ito sa keychain, hindi sa file.',
+    'i-paste mo lang nang isang beses. Itatago ko ito nang naka-encrypt sa computer na ito.',
   'onboarding.note.mic': 'mag-hi ka! Nakikinig lang ako habang pinipindot mo ang key.',
   'onboarding.note.screen': 'isang larawan bawat tanong, tapos itatapon ko na.',
   'onboarding.note.keys': 'Magandang piliin ang Alt: bihira mo itong pindutin nang mag-isa.',
@@ -432,15 +432,15 @@ export const fil: Record<MessageKey, string> = {
   'settings.suggested': 'Iminumungkahi',
   'settings.recommended': 'Inirerekomenda',
   'settings.noMatch': "Walang tugma. Pindutin ang Enter para gamitin ang '{query}' bilang model ID",
-  'settings.keyInKeychain': 'May key na naka-store sa system keychain mo.',
+  'settings.keyInKeychain': 'May key na naka-store nang naka-encrypt sa computer na ito.',
   'settings.keyFromEnv':
     'Ginagamit ang OPENROUTER_API_KEY mula sa environment (dev). Mag-paste ng key para palitan ito.',
   'settings.noKey': 'Wala pang key.',
   'settings.noKeychain':
-    'Walang nakitang system keychain (backend: {backend}). Simulan ang KWallet o GNOME Keyring, o i-set ang OPENROUTER_API_KEY.',
+    'Hindi mabasa o magawa ng OpenRobin ang secret.key sa app data folder nito. Tingnan kung puwedeng sumulat doon ang user account mo. Kung sira ang secret.key, ilipat ito at i-paste ulit ang key mo, o i-set ang OPENROUTER_API_KEY.',
   'settings.testing': 'Sinusubukan…',
   'settings.keyStored':
-    '{message} Naka-store sa system keychain mo, at hindi ipinapadala kahit saan maliban sa OpenRouter.',
+    '{message} Naka-store nang naka-encrypt sa computer na ito, at hindi ipinapadala kahit saan maliban sa OpenRouter.',
   'settings.saving': 'Sine-save…',
   'settings.keyNotSaved': 'Hindi na-save ang key.',
   'settings.saved': 'Na-save.',
