@@ -221,11 +221,11 @@ async function recordingResult(): Promise<MicResult> {
 /** Dev: OPENROBIN_SHOT_AFTER_ANSWER=<file.png> saves the overlay after the first drawing. */
 function debugShotOverlay(delayMs = 1800): void {
   const file = process.env['OPENROBIN_SHOT_AFTER_ANSWER']
-  const win = getOverlay()
-  if (!file || !win) return
+  if (!file) return
   setTimeout(() => {
-    void win.webContents
-      .capturePage()
+    // Get the overlay at the time of the shot, because the window can be gone by then (issue 24).
+    void getOverlay()
+      ?.webContents.capturePage()
       .then((img) => writeFile(file, img.toPNG()))
       .catch(() => undefined)
   }, delayMs)
