@@ -117,9 +117,18 @@ _unverified_ need a test by the owner.**
 | Hotkey fallback   | Without Accessibility: `globalShortcut` Ctrl+Option+Space as a toggle: press to start, press again to send (ADR 0010). The app switches to the key hook when you allow Accessibility.              | unverified          |
 | Typed question    | Double-tap Ctrl (or Alt, Shift) through the same key hook. Needs Accessibility.                                                                                                                    | unverified          |
 | Microphone        | `askForMediaAccess('microphone')` in the tour, and at start when macOS was never asked                                                                                                             | unverified          |
-| Tray              | `trayTemplate.png` and `@2x` (a template image that the menu bar tints). No Dock icon: `app.dock.hide()` and `LSUIElement`.                                                                        | unverified          |
+| Tray              | `trayTemplate.png` and `@2x`: the robin line art, black with alpha, at the full icon height, so the menu bar tints it (ADR 0011). No Dock icon: `app.dock.hide()` and `LSUIElement`.               | unverified          |
 | App icon          | `build/icon.png`: the robin on a Marker navy tile, 1024 px on the Apple icon grid, so macOS 26 adds no gray tile (ADR 0011). Make it again with `python3 scripts/make-app-icon.py` (needs Pillow). | checked on macOS 26 |
 | Packaging         | `electron-builder.yml`: one `.dmg` for `arm64` and one for `x64`. Built by the `check-mac` CI job.                                                                                                 | CI builds           |
+
+**A gray tile in a privacy list.** System Settings finds the app of each Accessibility, Screen
+Recording or Microphone entry by its bundle ID, `dev.openrobin.OpenRobin`, through LaunchServices.
+Each build, a mounted dmg and a copy in the Trash register the same ID and version. An old copy
+with the pre-ADR 0011 icon then shows a small robin on a gray tile (#50). To find the copies, run
+`lsregister -dump | awk '/^path:/{p=$0} /^identifier: *dev\.openrobin\.OpenRobin$/{print p}'` (in
+`/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/`).
+Empty the Trash, eject old dmgs, or run `lsregister -u <path>` for each old copy. Then quit and
+open System Settings again.
 
 **Why Ctrl+Option and not Ctrl+Option+Space.** macOS binds Ctrl+Option+Space to "select the next
 input source" when the user has more than one keyboard layout. A modifier-only chord has no such

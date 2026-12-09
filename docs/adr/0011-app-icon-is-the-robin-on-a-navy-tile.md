@@ -26,6 +26,12 @@ and a newer electron-builder.
   `build/icons/512x512.png`. The `hicolor` icon theme has no 1024 px folder, and
   `packaging/aur/PKGBUILD` installs the 512 px file from the AppImage.
 - An Icon Composer `.icon` file comes only if the plain PNG gets the gray tile again.
+- The tray pictures come from the same script and drawing (#50). The macOS menu bar uses
+  `resources/trayTemplate.png` (18 px) and `@2x` (36 px): the dark lines of the robin, black with
+  alpha, so the menu bar tints them. The robin fills the full height. The lines grow before the
+  shrink, so each line stays 1 to 1.5 px wide.
+- `resources/tray.png` is the color robin at the full 64 px. The Linux tray and the onboarding
+  drag icon use it.
 
 ## Consequences
 
@@ -36,6 +42,11 @@ and a newer electron-builder.
   styles of macOS 26.
 - The Linux app menu shows the same tile, with the clear 100 px inset around it.
 - A change to the icon size of the Linux build also needs a change to `packaging/aur/PKGBUILD`.
+- The privacy lists in System Settings (Accessibility, Screen Recording, Microphone) find the app
+  by its bundle ID through LaunchServices. An old copy of the app with the same ID and version,
+  for example in the Trash, can supply the old icon, and that icon gets the gray tile (#50). The
+  build is not the cause. `docs/platform-notes.md` tells how to remove the old copies.
+- At 18 px, the 1x menu bar picture shows only the main lines of the robin.
 
 ## Other options considered
 
