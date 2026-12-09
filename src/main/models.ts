@@ -45,7 +45,12 @@ export async function listModels(base = DEFAULT_BASE_URL): Promise<ModelLists> {
 
 /** Voices are model-specific; the speech catalog lists them per model. */
 export async function listVoices(ttsModel: string, base = DEFAULT_BASE_URL): Promise<string[]> {
-  const body = (await fetchJson(`${base}/audio/speech/models/${ttsModel}`)) as unknown as {
+  const url = `${base}/audio/speech/models/${ttsModel}`
+  // A 404 means the model has no voice list (see docs/adr/0009).
+  const body = (await fetchJson(url).catch((e: Error) => {
+    if (e.message === 'HTTP 404') return {}
+    throw e
+  })) as unknown as {
     data?: {
       output_modalities?: Array<{ supported_parameters?: { voice?: { values?: string[] } } }>
     }

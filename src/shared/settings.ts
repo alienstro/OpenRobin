@@ -71,6 +71,8 @@ export function normalizeSettings(raw: unknown): Settings {
     const v = o[k]
     if (typeof v === 'string' && v.trim()) out[k] = v.trim()
   }
+  // An empty voice means the model default (see docs/adr/0009).
+  if (o.ttsVoice === '') out.ttsVoice = ''
   for (const k of [
     'followCursor',
     'showCaptions',

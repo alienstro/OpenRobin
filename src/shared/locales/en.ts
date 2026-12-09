@@ -284,6 +284,7 @@ export const en = {
   'settings.hearsYou': 'Hears you',
   'settings.voice': 'Voice',
   'settings.voiceStyle': 'Voice style',
+  'settings.voiceDefault': 'Model default',
   'settings.talking': 'Talking',
   'settings.pushToTalk': 'Push-to-talk',
   'settings.holdItWhileYou':

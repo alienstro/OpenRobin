@@ -294,6 +294,7 @@ export const fil: Record<MessageKey, string> = {
   'settings.hearsYou': 'Nakakarinig sa iyo',
   'settings.voice': 'Boses',
   'settings.voiceStyle': 'Istilo ng boses',
+  'settings.voiceDefault': 'Default ng model',
   'settings.talking': 'Pagsasalita',
   'settings.pushToTalk': 'Push-to-talk',
   'settings.holdItWhileYou':

@@ -107,7 +107,17 @@
         </div>
         <div class="model-row">
           <label for="voice" data-i18n="settings.voiceStyle">Voice style</label>
-          <select id="voice"></select>
+          <select id="voice" hidden></select>
+          <input
+            id="voice-id"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            data-i18n-aria-label="settings.voiceStyle"
+            aria-label="Voice style"
+            data-i18n-placeholder="settings.voiceDefault"
+            placeholder="Model default"
+          />
         </div>
         <p id="models-note" class="muted small"></p>
       </section>

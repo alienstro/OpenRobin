@@ -210,7 +210,7 @@ export class OpenRouterClient {
       'tts',
       'POST',
       '/audio/speech',
-      { model, input: text, voice, response_format: 'mp3' },
+      { model, input: text, ...(voice ? { voice } : {}), response_format: 'mp3' },
       signal
     )
     const type = res.headers.get('content-type') ?? ''
