@@ -47,6 +47,7 @@ if (page.endsWith('panel.html')) {
     onInit: on(IPC.panelInit),
     ask: (text) => ipcRenderer.send(IPC.panelAsk, text),
     close: () => ipcRenderer.send(IPC.panelClose),
+    hideSuggestions: () => ipcRenderer.send(IPC.panelHideSuggestions),
     walk: (action) => ipcRenderer.send(IPC.panelWalk, action),
     agent: (action) => ipcRenderer.send(IPC.panelAgent, action)
   }
@@ -89,6 +90,7 @@ if (page.endsWith('panel.html')) {
   const settingsApi: SettingsApi = {
     get: () => ipcRenderer.invoke(IPC.settingsGet),
     save: (s) => ipcRenderer.invoke(IPC.settingsSave, s),
+    onChanged: on(IPC.settingsChanged),
     saveKey: (key) => ipcRenderer.invoke(IPC.keySave, key),
     clearKey: () => ipcRenderer.invoke(IPC.keyClear),
     testKey: (key) => ipcRenderer.invoke(IPC.keyTest, key),

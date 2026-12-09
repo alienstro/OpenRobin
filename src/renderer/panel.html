@@ -42,7 +42,23 @@
         <span data-i18n="panel.escCloses"><kbd>Esc</kbd> closes</span>
       </p>
     </form>
-    <div id="pills" class="pills" hidden></div>
+    <div id="pills" class="pills" hidden>
+      <div id="pill-list" class="pill-list"></div>
+      <div class="pills-bar">
+        <button id="pills-off" type="button" class="small" data-i18n="panel.hidePills">
+          Don't show these
+        </button>
+        <button
+          id="pills-close"
+          type="button"
+          class="small close"
+          aria-label="Close"
+          data-i18n-aria-label="panel.close"
+        >
+          ×
+        </button>
+      </div>
+    </div>
     <section id="walk" class="card walk" aria-live="polite" hidden>
       <div class="head">
         <img src="./assets/mascot/robin-pointing.png" alt="" width="40" height="40" />

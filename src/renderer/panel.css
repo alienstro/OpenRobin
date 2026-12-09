@@ -153,6 +153,28 @@ kbd {
   gap: 8px;
   padding: 6px 16px;
 }
+.pill-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 100%;
+}
+/* × and "Don't show these" in their own row: a long pill cannot cover them (issue 51). */
+.pills-bar {
+  display: flex;
+  gap: 8px;
+}
+.pills-bar button {
+  min-height: 28px;
+  padding: 0 10px;
+}
+.pills-bar .close {
+  width: 28px;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1;
+}
 .pill {
   max-width: 100%;
   min-height: 36px;

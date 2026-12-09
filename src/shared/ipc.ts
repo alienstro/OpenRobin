@@ -50,6 +50,8 @@ export const IPC = {
   panelWalk: 'panel:walk',
   /** panel -> main: a button of the agent card (Stop, or an answer to the approval prompt). */
   panelAgent: 'panel:agent',
+  /** panel -> main: "Don't show these" on the follow-up pills (issue 51). */
+  panelHideSuggestions: 'panel:hide-suggestions',
   /** main -> overlay: show or hide the "OpenRobin is in control" frame. */
   control: 'overlay:control',
 
@@ -66,6 +68,8 @@ export const IPC = {
   // Settings window (renderer -> main, invoke/handle)
   settingsGet: 'settings:get',
   settingsSave: 'settings:save',
+  /** main -> settings window: the app saved the settings (the pills turned them off). */
+  settingsChanged: 'settings:changed',
   keySave: 'key:save',
   keyClear: 'key:clear',
   keyTest: 'key:test',
@@ -262,6 +266,8 @@ export interface PanelInit {
   /** 'ask' shows a text box. 'pills' shows follow-up questions. 'walk' shows the step card. */
   mode: 'ask' | 'pills' | 'walk' | 'agent'
   suggestions: string[]
+  /** Pills that follow an answer: they offer "Don't show these". The morning ideas do not. */
+  followUp?: boolean
   walk?: WalkCard
   agent?: AgentCard
 }
@@ -270,6 +276,8 @@ export interface PanelApi {
   onInit(cb: (i: PanelInit) => void): void
   ask(text: string): void
   close(): void
+  /** Turn the follow-up pills off (showSuggestions: false) and close them. */
+  hideSuggestions(): void
   walk(action: WalkAction): void
   agent(action: AgentCardAction): void
 }
@@ -419,6 +427,8 @@ export interface SettingsApi {
   mcp: McpApi
   get(): Promise<SettingsSnapshot>
   save(s: Settings): Promise<Settings>
+  /** The app saved the settings without this window. */
+  onChanged(cb: (s: Settings) => void): void
   /** Stores the key (main process only keeps it). Resolves to an error message or null. */
   saveKey(key: string): Promise<string | null>
   clearKey(): Promise<void>

@@ -313,6 +313,10 @@ $('save').addEventListener('click', async () => {
   say(saveStatus, t('settings.saved'), 'ok')
   keyHelp()
 })
+// The pills can turn themselves off while this window is open (issue 51). Save then keeps it.
+api.onChanged((s) => {
+  $<HTMLInputElement>('suggestions').checked = s.showSuggestions
+})
 
 function showUpdate(u: UpdateState): void {
   const status = $('update-status')

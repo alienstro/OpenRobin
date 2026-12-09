@@ -69,7 +69,7 @@ export async function showMorning(
   busy: () => boolean = () => false
 ): Promise<number> {
   const list = await suggestNow(signal)
-  if (list.length > 0 && !busy()) showPills(list)
+  if (list.length > 0 && !busy()) showPills(list, false)
   return list.length
 }
 

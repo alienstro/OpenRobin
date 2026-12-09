@@ -7,6 +7,8 @@ applyI18n()
 const ask = document.getElementById('ask') as HTMLFormElement
 const text = document.getElementById('text') as HTMLInputElement
 const pills = document.getElementById('pills') as HTMLDivElement
+const pillList = document.getElementById('pill-list') as HTMLDivElement
+const pillsOff = document.getElementById('pills-off') as HTMLButtonElement
 const send = ask.querySelector('button') as HTMLButtonElement
 
 function showAsk(): void {
@@ -20,8 +22,9 @@ function showAsk(): void {
   text.focus()
 }
 
-function showPills(list: string[]): void {
+function showPills(list: string[], followUp: boolean): void {
   pills.hidden = false
+  pillsOff.hidden = !followUp
   for (const q of list) {
     const b = document.createElement('button')
     b.type = 'button'
@@ -29,9 +32,14 @@ function showPills(list: string[]): void {
     b.textContent = q
     b.title = q
     b.addEventListener('click', () => window.openrobinPanel.ask(q))
-    pills.append(b)
+    pillList.append(b)
   }
 }
+// The pills never get the keyboard focus, so Escape cannot close them: these buttons do (issue 51).
+;(document.getElementById('pills-close') as HTMLButtonElement).addEventListener('click', () =>
+  window.openrobinPanel.close()
+)
+pillsOff.addEventListener('click', () => window.openrobinPanel.hideSuggestions())
 
 const walk = document.getElementById('walk') as HTMLElement
 const walkNext = document.getElementById('walk-next') as HTMLButtonElement
@@ -80,7 +88,7 @@ window.openrobinPanel.onInit((i: PanelInit) => {
   if (i.mode === 'ask') showAsk()
   else if (i.mode === 'agent' && i.agent) showAgent(i.agent)
   else if (i.mode === 'walk' && i.walk) showWalk(i.walk)
-  else showPills(i.suggestions)
+  else showPills(i.suggestions, !!i.followUp)
 })
 
 document.addEventListener('keydown', (e) => {
