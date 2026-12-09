@@ -60,6 +60,16 @@ describe('OpenRouterClient', () => {
     expect(body.response_format).toBeUndefined()
   })
 
+  it('asks for low reasoning effort and leaves room for the answer after it', async () => {
+    const f = vi.fn(async () => sse([delta('Hi'), 'data: [DONE]\n\n']))
+    await collect(client(f as unknown as typeof fetch).chatStream('anthropic/x', []))
+    const [, init] = f.mock.calls[0] as unknown as [string, RequestInit]
+    const body = JSON.parse(init.body as string)
+    // Reasoning shares max_tokens with the answer, so a low cap gave an empty answer.
+    expect(body.reasoning).toEqual({ effort: 'low' })
+    expect(body.max_tokens).toBe(2000)
+  })
+
   it('yields text while the stream is still open', async () => {
     const enc = new TextEncoder()
     let close: () => void = () => undefined
