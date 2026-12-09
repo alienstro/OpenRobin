@@ -39,7 +39,7 @@
 - `src/main/panel.ts` + `src/renderer/panel.*`: a small separate window for the typed question
   and the pills. The overlay is click-through and cannot take focus, so it cannot do this. On
   Wayland the KWin script places the window and gives it focus (`/place` in `cursor.ts`). The
-  pills window takes no focus, so its × and "Don't show these" buttons close it (ADR 0012).
+  pills window takes no focus, so its × and "Don't show these" buttons close it (ADR 0013).
 - `src/main/key-trigger.ts`: double tap of Ctrl, Alt or Shift (optional `uiohook-napi`;
   X11 and macOS). On Wayland a second portal shortcut opens the box.
 - `src/main/keystore.ts`: key storage, encrypted with the app's own key file (`src/main/file-cipher.ts`, ADR 0008). No OS keychain. The renderer never sees the key.

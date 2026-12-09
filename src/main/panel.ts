@@ -197,7 +197,7 @@ export function openAskBox(): void {
 }
 
 /** Show follow-up questions as pills. A click on a pill asks it. The morning ideas pass
- * `followUp` false: morningEnabled turns them off, so they get no "Don't show these" (ADR 0012). */
+ * `followUp` false: morningEnabled turns them off, so they get no "Don't show these" (ADR 0013). */
 export function showPills(suggestions: string[], followUp = true): void {
   if (suggestions.length === 0) return
   open(
