@@ -46,7 +46,7 @@ export type Tag =
   | { kind: 'finish' }
   /** The user stated a lasting preference (see docs/memory.md). */
   | { kind: 'remember'; text: string }
-  /** The user asked OpenRobin to do a task: start an agent job (ADR 0012). */
+  /** The user asked OpenRobin to do a task: start an agent job (ADR 0015). */
   | { kind: 'do'; text: string }
 
 /** A tag that marks a place on the screen. */

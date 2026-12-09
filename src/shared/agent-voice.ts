@@ -1,5 +1,5 @@
 /**
- * A spoken answer to the approval prompt of an agent job (ADR 0012). Only the whole phrase
+ * A spoken answer to the approval prompt of an agent job (ADR 0015). Only the whole phrase
  * counts, so "allow me to ask something" stays a question and never allows an action.
  */
 import type { AgentCardAction } from './ipc'

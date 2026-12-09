@@ -133,7 +133,7 @@ let jobs: JobControl = {
 export function setJobControl(control: JobControl): void {
   jobs = control
 }
-/** This key press answers the approval prompt of a job. It is not a new question (ADR 0013). */
+/** This key press answers the approval prompt of a job. It is not a new question (ADR 0015). */
 let answering = false
 
 /** The memory block for this question, or null (memory off, or nothing known). */
