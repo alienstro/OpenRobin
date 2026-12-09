@@ -188,9 +188,10 @@ export function openSettings(): BrowserWindow {
     return win
   }
   win = new BrowserWindow({
-    width: 560,
+    // The side menu takes 240px of the width (issue 29).
+    width: 880,
     height: 780,
-    minWidth: 480,
+    minWidth: 760,
     minHeight: 560,
     title: t('window.settings'),
     backgroundColor: '#ffffff',

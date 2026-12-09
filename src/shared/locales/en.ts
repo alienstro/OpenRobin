@@ -268,7 +268,6 @@ export const en = {
   'settings.getKeyHelp':
     '<a>Get one at openrouter.ai</a>. Bring your own key: there is no server in between.',
   'settings.openrobinSettings': 'OpenRobin settings',
-  'settings.yourAiBuddyNext': 'Your AI buddy next to the cursor.',
   'settings.apiKey': 'API key',
   'settings.testKey': 'Test key',
   'settings.models': 'Models',
@@ -474,7 +473,12 @@ export const en = {
   'browser.noneConnected': 'No paired browser is connected.',
   'browser.noAnswer': 'The browser did not answer in time.',
   'stream.failed': 'The model stream failed.',
-  'tray.agentWorking': 'Agent: working…'
+  'tray.agentWorking': 'Agent: working…',
+  // Settings window side menu (issue 29).
+  'settings.groupBasics': 'Basics',
+  'settings.groupYouAndApp': 'You and the app',
+  'settings.groupAgent': 'Agent',
+  'settings.robinNote': 'I need the key first. The rest has good defaults.'
 } as const
 
 export type MessageKey = keyof typeof en

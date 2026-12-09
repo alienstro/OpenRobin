@@ -11,19 +11,64 @@
     <link rel="stylesheet" href="./tokens.css" />
     <link rel="stylesheet" href="./settings.css" />
   </head>
-  <body>
+  <body class="settings">
+    <nav
+      class="menu"
+      aria-label="OpenRobin settings"
+      data-i18n-aria-label="settings.openrobinSettings"
+    >
+      <h1 class="brand">
+        <img src="./assets/mascot/robin-idle.png" alt="" width="40" height="40" />
+        OpenRobin
+      </h1>
+      <p class="group" id="g-basics" data-i18n="settings.groupBasics">Basics</p>
+      <ul aria-labelledby="g-basics">
+        <li>
+          <a href="#h-key"><span>OpenRouter</span></a>
+        </li>
+        <li>
+          <a href="#h-models"><span data-i18n="settings.models">Models</span></a>
+        </li>
+        <li>
+          <a href="#h-talk"><span data-i18n="settings.talking">Talking</span></a>
+        </li>
+      </ul>
+      <p class="group" id="g-you" data-i18n="settings.groupYouAndApp">You and the app</p>
+      <ul aria-labelledby="g-you">
+        <li>
+          <a href="#h-type"><span data-i18n="settings.typing">Typing</span></a>
+        </li>
+        <li>
+          <a href="#h-memory"><span data-i18n="settings.memory">Memory</span></a>
+        </li>
+        <li>
+          <a href="#h-language"><span data-i18n="settings.language">Language</span></a>
+        </li>
+        <li>
+          <a href="#h-updates"><span data-i18n="settings.updates">Updates</span></a>
+        </li>
+      </ul>
+      <p class="group" id="g-agent" data-i18n="settings.groupAgent">Agent</p>
+      <ul aria-labelledby="g-agent">
+        <li>
+          <a href="#h-routines"><span data-i18n="settings.routines">Routines</span></a>
+        </li>
+        <li>
+          <a href="#h-browser"><span data-i18n="settings.browser">Browser</span></a>
+        </li>
+        <li>
+          <a href="#h-apps"><span data-i18n="settings.appsMcp">Apps (MCP)</span></a>
+        </li>
+        <li>
+          <a href="#h-tour"><span data-i18n="settings.welcomeTour">Welcome tour</span></a>
+        </li>
+      </ul>
+      <p class="note" data-i18n="settings.robinNote">
+        I need the key first. The rest has good defaults.
+      </p>
+    </nav>
     <main>
-      <header class="head">
-        <img src="./assets/mascot/robin-idle.png" alt="" width="48" height="48" />
-        <div>
-          <h1>OpenRobin</h1>
-          <p class="muted" data-i18n="settings.yourAiBuddyNext">
-            Your AI buddy next to the cursor.
-          </p>
-        </div>
-      </header>
-
-      <section class="card" aria-labelledby="h-key">
+      <section aria-labelledby="h-key">
         <h2 id="h-key">OpenRouter</h2>
         <label for="key" data-i18n="settings.apiKey">API key</label>
         <div class="row">
@@ -46,20 +91,28 @@
         ></p>
       </section>
 
-      <section class="card" aria-labelledby="h-models">
+      <section aria-labelledby="h-models">
         <h2 id="h-models" data-i18n="settings.models">Models</h2>
-        <label for="chat" data-i18n="settings.seesAndAnswers">Sees and answers</label>
-        <div class="combo" id="combo-chat"></div>
-        <label for="stt" data-i18n="settings.hearsYou">Hears you</label>
-        <div class="combo" id="combo-stt"></div>
-        <label for="tts" data-i18n="settings.voice">Voice</label>
-        <div class="combo" id="combo-tts"></div>
-        <label for="voice" data-i18n="settings.voiceStyle">Voice style</label>
-        <select id="voice"></select>
+        <div class="model-row">
+          <label for="chat" data-i18n="settings.seesAndAnswers">Sees and answers</label>
+          <div class="combo" id="combo-chat"></div>
+        </div>
+        <div class="model-row">
+          <label for="stt" data-i18n="settings.hearsYou">Hears you</label>
+          <div class="combo" id="combo-stt"></div>
+        </div>
+        <div class="model-row">
+          <label for="tts" data-i18n="settings.voice">Voice</label>
+          <div class="combo" id="combo-tts"></div>
+        </div>
+        <div class="model-row">
+          <label for="voice" data-i18n="settings.voiceStyle">Voice style</label>
+          <select id="voice"></select>
+        </div>
         <p id="models-note" class="muted small"></p>
       </section>
 
-      <section class="card" aria-labelledby="h-talk">
+      <section aria-labelledby="h-talk">
         <h2 id="h-talk" data-i18n="settings.talking">Talking</h2>
         <div class="row between">
           <span data-i18n="settings.pushToTalk">Push-to-talk</span>
@@ -94,7 +147,7 @@
         >
       </section>
 
-      <section class="card" aria-labelledby="h-type">
+      <section aria-labelledby="h-type">
         <h2 id="h-type" data-i18n="settings.typing">Typing</h2>
         <label for="typed" data-i18n="settings.tapTwiceToType">Tap twice to type a question</label>
         <select id="typed">
@@ -110,7 +163,7 @@
         </p>
       </section>
 
-      <section class="card" aria-labelledby="h-memory">
+      <section aria-labelledby="h-memory">
         <h2 id="h-memory" data-i18n="settings.memory">Memory</h2>
         <label class="check"
           ><input id="memory-on" type="checkbox" />
@@ -157,7 +210,7 @@
         </div>
       </section>
 
-      <section class="card" aria-labelledby="h-language">
+      <section aria-labelledby="h-language">
         <h2 id="h-language" data-i18n="settings.language">Language</h2>
         <label for="language" data-i18n="settings.languageSelect">Language of OpenRobin</label>
         <select id="language"></select>
@@ -175,7 +228,7 @@
         </p>
       </section>
 
-      <section class="card" aria-labelledby="h-updates">
+      <section aria-labelledby="h-updates">
         <h2 id="h-updates" data-i18n="settings.updates">Updates</h2>
         <label class="check"
           ><input id="update-on" type="checkbox" />
@@ -206,7 +259,7 @@
         </div>
       </section>
 
-      <section class="card" aria-labelledby="h-routines">
+      <section aria-labelledby="h-routines">
         <h2 id="h-routines" data-i18n="settings.routines">Routines</h2>
         <label class="check"
           ><input id="morning-on" type="checkbox" />
@@ -279,7 +332,7 @@
         </div>
       </section>
 
-      <section class="card" aria-labelledby="h-browser">
+      <section aria-labelledby="h-browser">
         <h2 id="h-browser" data-i18n="settings.browser">Browser</h2>
         <p class="muted small" data-i18n="settings.letTheAgentUse">
           Let the agent use your browser through the OpenRobin extension (Chrome, Brave, Edge and
@@ -320,7 +373,7 @@
         </div>
       </section>
 
-      <section class="card" aria-labelledby="h-apps">
+      <section aria-labelledby="h-apps">
         <h2 id="h-apps" data-i18n="settings.appsMcp">Apps (MCP)</h2>
         <p class="muted small" data-i18n="settings.letTheAgentUse2">
           Let the agent use the tools of an app. Each tool call shows its name and all of its
@@ -373,7 +426,7 @@
         </div>
       </section>
 
-      <section class="card" aria-labelledby="h-tour">
+      <section aria-labelledby="h-tour">
         <h2 id="h-tour" data-i18n="settings.welcomeTour">Welcome tour</h2>
         <p class="muted small" data-i18n="settings.setUpTheKey">
           Set up the key, the microphone and the shortcuts again.

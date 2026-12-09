@@ -1,3 +1,5 @@
+/* The Marker settings window: a side menu and one scroll area of sections (issue 29).
+   The tour (onboarding.html) also loads this file, so the layout of each window has its own scope. */
 * {
   box-sizing: border-box;
 }
@@ -8,59 +10,156 @@ body {
   color: var(--ink);
   font: var(--text-body)/1.45 var(--font-body);
 }
-main {
-  max-width: 560px;
-  margin: 0 auto;
-  padding: 20px 20px 96px;
+body.settings {
   display: grid;
-  gap: 16px;
+  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100vh;
+  overflow: hidden;
 }
-.head {
+
+/* ---- side menu ---- */
+.menu {
+  grid-row: 1 / 3;
   display: flex;
-  gap: 12px;
+  flex-direction: column;
+  padding: 24px 16px;
+  overflow-y: auto;
+  background: var(--panel);
+  border-right: 1px solid var(--rule);
+}
+.brand {
+  display: flex;
+  gap: 10px;
   align-items: center;
+  margin: 0 0 8px;
+  font-size: var(--text-brand);
+  font-weight: 700;
+}
+.group {
+  margin: 20px 0 4px;
+  padding: 0 8px;
+  font-size: var(--text-caption);
+  font-weight: 700;
+  color: var(--muted);
+}
+.menu ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.menu a {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 8px;
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-size: var(--text-control);
+  text-decoration: none;
+}
+.menu a:hover {
+  background: var(--paper);
+}
+.menu a[aria-current='true'] {
+  font-weight: 700;
+}
+.menu a[aria-current='true'] span {
+  background: var(--highlighter-mark);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* The robin's own voice: the only Kalam text of this window (ADR 0006). */
+.note {
+  margin: auto 0 0;
+  padding: 24px 8px 0;
+  font: var(--text-note)/1.3 var(--font-note);
+  color: var(--pen);
+  transform: rotate(-2deg);
+}
+
+/* ---- sections ---- */
+.settings main {
+  overflow-y: auto;
+  /* The space under the last section lets each section reach the top, so the menu marks it (issue 29). */
+  padding: 0 40px calc(100vh - 200px);
+}
+.settings main > section {
+  max-width: 640px;
+  padding: 26px 0;
+}
+.settings section + section {
+  border-top: 1px solid var(--rule);
+}
+.settings section > button {
+  margin-top: 12px;
 }
 h1,
 h2 {
   font-family: var(--font-body);
   margin: 0;
-  letter-spacing: -0.01em;
 }
-h1 {
-  font-size: var(--text-title);
+.settings h2 {
+  margin-bottom: 14px;
+  font-size: var(--text-heading);
+  /* A menu link scrolls the h2 into view, with the rule line of its section (issue 29). */
+  scroll-margin-top: 26px;
 }
-h2 {
-  font-size: var(--text-lead);
-  margin-bottom: 12px;
-}
-.card {
-  background: var(--panel);
-  border: 1px solid var(--rule);
-  border-radius: 14px;
-  padding: 16px;
+h3 {
+  margin: 20px 0 8px;
+  font-size: var(--text-control);
+  font-weight: 700;
 }
 label {
   display: block;
-  margin: 12px 0 6px;
-  font-weight: 500;
+  margin: 16px 0 6px;
+  font-size: var(--text-control);
+  font-weight: 700;
 }
 label:first-of-type {
   margin-top: 0;
 }
+.model-row {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  margin-top: 12px;
+}
+.model-row label {
+  margin: 0;
+}
 input[type='password'],
 input[type='text'],
+input[type='time'],
 select {
   width: 100%;
   min-height: 44px;
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: var(--radius);
   border: 1px solid var(--field-border);
   background: var(--paper);
   color: var(--ink);
   font: inherit;
+  font-size: var(--text-control);
+}
+textarea {
+  width: 100%;
+  min-height: 120px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--field-border);
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    var(--text-caption) / 1.5 ui-monospace,
+    'JetBrains Mono',
+    monospace;
+  resize: vertical;
 }
 input:focus-visible,
 select:focus-visible,
+textarea:focus-visible,
 button:focus-visible,
 a:focus-visible {
   outline: var(--focus-ring);
@@ -68,8 +167,16 @@ a:focus-visible {
 }
 .row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
+}
+.settings .row {
+  margin-top: 12px;
+}
+.row > input {
+  flex: 1 1 200px;
+  min-width: 0;
 }
 .row.between {
   justify-content: space-between;
@@ -77,17 +184,22 @@ a:focus-visible {
 button {
   min-height: 44px;
   padding: 0 18px;
-  border-radius: 10px;
+  border-radius: var(--radius);
   border: 1px solid var(--field-border);
-  background: transparent;
+  background: var(--paper);
   color: var(--ink);
-  font: 600 14px var(--font-body);
+  font: 700 var(--text-control) var(--font-body);
   cursor: pointer;
 }
 button.primary {
   background: var(--pen);
   border-color: var(--pen);
   color: var(--paper);
+}
+button.danger {
+  background: transparent;
+  border-color: var(--danger);
+  color: var(--danger);
 }
 button:disabled {
   opacity: 0.5;
@@ -97,8 +209,8 @@ button:disabled {
   color: var(--muted);
 }
 .small {
-  font-size: 12.5px;
   margin: 8px 0 0;
+  font-size: var(--text-body);
 }
 a {
   color: var(--pen);
@@ -107,6 +219,9 @@ a {
   margin: 8px 0 0;
   min-height: 1.4em;
 }
+.row .status {
+  margin: 0;
+}
 .status.ok {
   color: var(--ok);
 }
@@ -114,13 +229,13 @@ a {
   color: var(--danger);
 }
 kbd {
-  font: 600 13px var(--font-body);
+  font: 700 var(--text-caption) var(--font-body);
   padding: 4px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--paper);
   border: 1px solid var(--field-border);
 }
-.check {
+label.check {
   display: flex;
   gap: 10px;
   align-items: center;
@@ -128,26 +243,64 @@ kbd {
   margin: 0;
   font-weight: 400;
 }
-.check input {
+label.check input {
   width: 18px;
   height: 18px;
+}
+input[type='checkbox'],
+input[type='radio'] {
   accent-color: var(--pen);
 }
+
+/* ---- Cancel and Save bar ---- */
 .foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  background: var(--paper);
+  border-top: 1px solid var(--rule);
+}
+.settings .foot {
+  padding: 14px 40px;
+}
+.foot .status {
+  margin: 0 auto 0 0;
+}
+
+/* ---- the layout of the tour, as before issue 29. The tour restyle (#30) moves it to onboarding.css. ---- */
+main:where(.tour) {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 20px 20px 96px;
+  display: grid;
+  gap: 16px;
+}
+:where(.tour) .head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+:where(.tour) h1 {
+  font-size: var(--text-title);
+}
+:where(.tour) h2 {
+  margin-bottom: 12px;
+  font-size: var(--text-lead);
+}
+:where(.tour) .card {
+  padding: 16px;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+}
+:where(.tour) ~ .foot {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  justify-content: flex-end;
   padding: 14px 20px;
-  background: var(--paper);
-  border-top: 1px solid var(--rule);
-}
-.foot .status {
-  margin: 0 auto 0 0;
 }
 
 /* ---- searchable model combobox ---- */
@@ -169,52 +322,68 @@ kbd {
 .combo input {
   width: 100%;
   min-height: 44px;
-  padding: 0 12px 0 36px;
-  border-radius: 10px;
+  padding: 0 44px 0 36px;
+  border-radius: var(--radius);
   border: 1px solid var(--field-border);
   background: var(--paper);
   color: var(--ink);
   font: inherit;
+  font-size: var(--text-control);
+}
+.combo .chevron {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+.combo .chevron svg {
+  width: 16px;
+  height: 16px;
 }
 .combo ul {
   position: absolute;
   z-index: 10;
   left: 0;
   right: 0;
-  top: calc(100% + 4px);
+  top: calc(100% + 6px);
   margin: 0;
   padding: 6px;
   list-style: none;
-  background: var(--panel);
-  border: 1px solid var(--field-border);
-  border-radius: 12px;
-  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+  background: var(--paper);
+  border: 2px solid var(--pen);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-list);
 }
 .combo ul[hidden] {
   display: none;
 }
 .combo li.heading {
   padding: 6px 10px 4px;
-  font-size: 11.5px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--text-caption);
   color: var(--muted);
 }
 .combo li[role='option'] {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 44px;
-  padding: 4px 10px;
-  border-radius: 8px;
+  min-height: 50px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
-.combo li[role='option'][aria-selected='true'] .check {
-  visibility: visible;
-}
-.combo li[role='option'].active,
 .combo li[role='option']:hover {
-  background: var(--rule);
+  background: var(--pen-tint);
+}
+.combo li.active {
+  background: var(--pen-tint);
 }
 .combo .text {
   flex: 1;
@@ -222,60 +391,49 @@ kbd {
 }
 .combo .name {
   display: block;
+  width: fit-content;
+  max-width: 100%;
+  font-size: var(--text-control);
+  font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.combo li[aria-selected='true'] .name {
+  background: var(--highlighter-mark);
+}
 .combo .mid {
   display: block;
-  font-size: 12px;
+  font-size: var(--text-caption);
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .combo .badge {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 8px;
+  flex: none;
+  padding: 1px 8px;
+  border: 1px solid var(--pen);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--pen) 12%, transparent);
+  background: transparent;
   color: var(--pen);
+  font-size: var(--text-small);
+  font-weight: 700;
 }
 .combo .check {
   visibility: hidden;
   color: var(--pen);
   font-weight: 700;
 }
+.combo li[aria-selected='true'] .check {
+  visibility: visible;
+}
 .combo li.empty {
   padding: 12px 10px;
   color: var(--muted);
 }
 
-textarea {
-  width: 100%;
-  min-height: 120px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--field-border);
-  background: var(--paper);
-  color: var(--ink);
-  font:
-    13px/1.5 ui-monospace,
-    'JetBrains Mono',
-    monospace;
-  resize: vertical;
-}
-textarea:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-offset);
-}
-h3 {
-  margin: 16px 0 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--muted);
-}
+/* ---- lists: past chats, routines, apps ---- */
 .history {
   display: grid;
   gap: 6px;
@@ -286,10 +444,10 @@ h3 {
 .history li {
   display: flex;
   gap: 10px;
-  align-items: flex-start;
+  align-items: center;
   padding: 8px 10px;
   border: 1px solid var(--rule);
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: var(--paper);
 }
 /* The trust warning has its own row, so it wraps at the full width (issue 16). */
@@ -302,21 +460,17 @@ h3 {
 }
 #apps .trust {
   flex: 1 1 100%;
+  margin: 0;
+  font-weight: 400;
 }
 .history .when {
   flex: none;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 .history .what {
   flex: 1;
 }
 .history button {
   flex: none;
-  min-height: 28px;
-  padding: 0 10px;
-}
-button.danger {
-  color: var(--danger);
-  border-color: var(--danger);
 }
