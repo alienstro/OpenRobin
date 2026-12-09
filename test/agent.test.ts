@@ -82,9 +82,17 @@ describe('parseCombo', () => {
     expect(parseCombo('Ctrl+A')).toEqual({ modifiers: ['ctrl'], key: 'a' })
     expect(parseCombo('enter')).toEqual({ modifiers: [], key: 'Enter' })
   })
+  it('reads the macOS and Windows names of the modifiers', () => {
+    expect(parseCombo('cmd+space')).toEqual({ modifiers: ['meta'], key: 'Space' })
+    expect(parseCombo('Command+Shift+4')).toEqual({ modifiers: ['meta', 'shift'], key: '4' })
+    expect(parseCombo('option+Left')).toEqual({ modifiers: ['alt'], key: 'Left' })
+    expect(parseCombo('control+c')).toEqual({ modifiers: ['ctrl'], key: 'c' })
+    expect(parseCombo('win+d')).toEqual({ modifiers: ['meta'], key: 'd' })
+  })
   it('refuses unknown keys', () => {
     expect(parseCombo('F13')).toBeNull()
     expect(parseCombo('hyper+a')).toBeNull()
+    expect(parseCombo('constructor+a')).toBeNull()
   })
 })
 

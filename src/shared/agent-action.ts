@@ -33,6 +33,16 @@ export const NAMED_KEYS = [
 ] as const
 export const MODIFIERS = ['ctrl', 'alt', 'shift', 'meta'] as const
 export type Modifier = (typeof MODIFIERS)[number]
+/** Other names that models use, such as "cmd" on macOS. Without them each Mac shortcut fails. */
+const MODIFIER_NAMES = new Map<string, Modifier>([
+  ['control', 'ctrl'],
+  ['option', 'alt'],
+  ['opt', 'alt'],
+  ['cmd', 'meta'],
+  ['command', 'meta'],
+  ['super', 'meta'],
+  ['win', 'meta']
+])
 
 export interface KeyCombo {
   modifiers: Modifier[]
@@ -137,7 +147,8 @@ export function parseCombo(raw: string): KeyCombo | null {
   if (!key || parts.length > 3) return null
   const modifiers: Modifier[] = []
   for (const p of parts) {
-    const m = MODIFIERS.find((x) => x === p.toLowerCase())
+    const name = p.toLowerCase()
+    const m = MODIFIERS.find((x) => x === name) ?? MODIFIER_NAMES.get(name)
     if (!m) return null
     if (!modifiers.includes(m)) modifiers.push(m)
   }
