@@ -227,9 +227,10 @@ $('configure').addEventListener('click', async () => {
 
 api.onPtt((down) => {
   const live = $('ptt-live')
-  if (down) say(live, t('onboarding.keyDown'), 'ok')
+  const toggle = snap?.hotkeyToggle
+  if (down) say(live, t(toggle ? 'onboarding.keyDownToggle' : 'onboarding.keyDown'), 'ok')
   else {
-    say(live, t('onboarding.keyWorks'), 'ok')
+    say(live, t(toggle ? 'onboarding.keyWorksToggle' : 'onboarding.keyWorks'), 'ok')
   }
 })
 
@@ -275,7 +276,15 @@ $('demo').addEventListener('click', async () => {
 async function init(): Promise<void> {
   snap = await api.get()
   $('ptt-label').textContent = snap.hotkeyLabel
-  setRich($('later'), t('onboarding.laterHold', { hotkey: snap.hotkeyLabel }))
+  const toggle = snap.hotkeyToggle
+  if (toggle) {
+    // The data-i18n key changes too, so a language change keeps the toggle text.
+    $('ptt-mode').setAttribute('data-i18n', 'onboarding.pushToTalkToggle')
+    $('ptt-live').setAttribute('data-i18n', 'onboarding.pressTheShortcutNow')
+    applyI18n($('step-keys'))
+  }
+  const later = toggle ? 'onboarding.laterToggle' : 'onboarding.laterHold'
+  setRich($('later'), t(later, { hotkey: snap.hotkeyLabel }))
   for (const r of typed.querySelectorAll('input')) r.checked = r.value === snap.typedTrigger
   morning.checked = snap.morningEnabled
   $('typed-status').textContent = snap.typedStatus

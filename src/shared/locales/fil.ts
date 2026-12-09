@@ -45,8 +45,7 @@ export const fil: Record<MessageKey, string> = {
   'hotkey.portalFailed': 'Nabigo ang portal: {error}',
   'hotkey.mac': 'Aktibo (pindutin nang matagal ang Control+Option)',
   'hotkey.global': 'Aktibo (Electron globalShortcut)',
-  'hotkey.globalMac':
-    'Aktibo (pindutin ang Control+Option+Space para magsimula, pindutin ulit para ipadala). Para pindutin nang matagal, payagan ang OpenRobin sa Accessibility.',
+  'hotkey.globalMac': 'Aktibo (Electron globalShortcut, toggle mode)',
   'hotkey.none': 'Walang hotkey na na-register',
   'stage.key': 'API key',
   'stage.mic': 'mikropono',
@@ -142,7 +141,7 @@ export const fil: Record<MessageKey, string> = {
   'activity.listening': 'Nakikinig…',
   'activity.thinking': 'Nag-iisip…',
   'activity.speaking': 'Nagsasalita…',
-  'loop.noSpeech': 'Hindi ko narinig. Pindutin nang matagal ang key at subukan ulit.',
+  'loop.noSpeech': 'Hindi ko narinig. Gamitin ang shortcut at subukan ulit.',
   'walk.stopped': 'Sige, inihinto ko ang walkthrough.',
   'walk.done': 'Tapos na ang lahat ng hakbang.',
   'walk.lookingAtScreen': 'Tinitingnan ang screen mo…',
@@ -242,7 +241,7 @@ export const fil: Record<MessageKey, string> = {
   'onboarding.testKey': 'I-test ang key',
   'onboarding.2Microphone': '2. Mikropono',
   'onboarding.openrobinListensOnlyWhile':
-    'Nakikinig lang ang OpenRobin habang hawak mo ang shortcut. Tingnan kung naririnig ka nito: pindutin ang button at magsabi ng ilang salita.',
+    'Nakikinig lang ang OpenRobin kapag ginamit mo ang shortcut. Tingnan kung naririnig ka nito: pindutin ang button at magsabi ng ilang salita.',
   'onboarding.checkMicrophone': 'Suriin ang mikropono',
   'onboarding.openMicrophoneSettings': 'Buksan ang Microphone settings',
   'onboarding.3ScreenCapture': '3. Screen capture',
@@ -256,6 +255,9 @@ export const fil: Record<MessageKey, string> = {
   'onboarding.pushToTalkHold':
     'Push-to-talk: pindutin nang matagal para magsalita, bitawan para ipadala',
   'onboarding.holdTheShortcutNow': 'Pindutin nang matagal ang shortcut ngayon para i-test ito.',
+  'onboarding.pushToTalkToggle':
+    'Push-to-talk: pindutin para magsalita, pindutin ulit para ipadala',
+  'onboarding.pressTheShortcutNow': 'Pindutin ang shortcut ngayon para i-test ito.',
   'onboarding.onAMacThe':
     'Sa Mac, kailangan ng mga shortcut ang Accessibility permission. Binabasa lang ng OpenRobin ang mga key na Control, Option at Shift at ang mga click. Hindi nito sine-save ang mga ito. Kung humingi rin ang macOS ng Input Monitoring, payagan ito.',
   'onboarding.allowAccessibility': 'Payagan ang Accessibility…',
@@ -280,6 +282,10 @@ export const fil: Record<MessageKey, string> = {
   'onboarding.back': 'Bumalik',
   'onboarding.next': 'Susunod',
   'overlay.hold': 'Pindutin nang matagal ang <kbd>{hotkey}</kbd> para magtanong sa OpenRobin',
+  'overlay.toggle':
+    'Pindutin ang <kbd>{hotkey}</kbd> para magtanong sa OpenRobin, at pindutin ulit para ipadala',
+  'onboarding.laterToggle':
+    'Mamaya: pindutin ang <kbd>{hotkey}</kbd>, magtanong ng kahit ano, at pindutin ulit. Buksan ulit ang tour na ito mula sa tray menu.',
   'onboarding.laterHold':
     'Mamaya: pindutin nang matagal ang <kbd>{hotkey}</kbd> at magtanong ng kahit ano. Buksan ulit ang tour na ito mula sa tray menu.',
   'onboarding.talksTo':
@@ -299,6 +305,8 @@ export const fil: Record<MessageKey, string> = {
   'settings.pushToTalk': 'Push-to-talk',
   'settings.holdItWhileYou':
     'Pindutin ito nang matagal habang nagsasalita, bitawan para ipadala. Sa KDE, palitan ito sa System Settings › Shortcuts.',
+  'settings.pressItToStart':
+    'Pindutin ito para magsalita, pindutin ulit para ipadala. Para pindutin ito nang matagal habang nagsasalita, payagan ang OpenRobin sa Accessibility.',
   'settings.followMyCursor': 'Sundan ang cursor ko',
   'settings.showCaptionsWhileSpeaking': 'Ipakita ang caption habang nagsasalita',
   'settings.showFollowUpQuestions': 'Ipakita ang mga follow-up na tanong pagkatapos ng sagot',
@@ -408,6 +416,8 @@ export const fil: Record<MessageKey, string> = {
     'Hindi mabuksan ng desktop mo ang editor mula rito. Gamitin ang System Settings › Shortcuts › OpenRobin.',
   'onboarding.keyDown': 'Key down: naririnig ng OpenRobin ang shortcut.',
   'onboarding.keyWorks': 'Gumagana. Nagpapadala ang shortcut ng key down at key up.',
+  'onboarding.keyDownToggle': 'Naririnig ng OpenRobin ang shortcut. Pindutin ulit para huminto.',
+  'onboarding.keyWorksToggle': 'Gumagana. Sinisimulan at hinihinto ng shortcut ang recording.',
   'onboarding.morningOn': 'Naka-on ang mga suhestiyon sa umaga.',
   'onboarding.morningOff': 'Naka-off ang mga suhestiyon sa umaga.',
   'onboarding.asking': 'Nagtatanong…',
@@ -430,7 +440,7 @@ export const fil: Record<MessageKey, string> = {
   'onboarding.stepOf': 'Hakbang {n} ng {total}',
   'onboarding.note.key':
     'i-paste mo lang nang isang beses. Itatago ko ito nang naka-encrypt sa computer na ito.',
-  'onboarding.note.mic': 'mag-hi ka! Nakikinig lang ako habang pinipindot mo ang key.',
+  'onboarding.note.mic': 'mag-hi ka! Nakikinig lang ako kapag ginamit mo ang key.',
   'onboarding.note.screen': 'isang larawan bawat tanong, tapos itatapon ko na.',
   'onboarding.note.keys': 'Magandang piliin ang Alt: bihira mo itong pindutin nang mag-isa.',
   'onboarding.note.morning': 'hanggang 3 ideya, isang beses sa isang araw. Laktawan kung gusto mo.',

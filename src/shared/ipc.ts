@@ -191,6 +191,8 @@ export interface OverlayConfig {
   followCursor: boolean
   showCaptions: boolean
   hotkeyLabel: string
+  /** A press starts and the next press sends, in place of hold (ADR 0010). */
+  hotkeyToggle: boolean
   /** show the debug HUD (OPENROBIN_HUD=1) */
   hud: boolean
 }
@@ -315,7 +317,7 @@ export interface SettingsSnapshot {
   settings: Settings
   defaults: Settings
   key: { source: KeySource; backend: string; canStore: boolean }
-  hotkey: { label: string; status: string }
+  hotkey: { label: string; status: string; toggle: boolean }
   /** State of the double-tap key listener. */
   typedStatus: string
 }
@@ -444,6 +446,7 @@ export interface OnboardingSnapshot {
   /** A packaged Mac app: this run has an .app file that the user can drag. */
   appDrag: boolean
   hotkeyLabel: string
+  hotkeyToggle: boolean
   hotkeyStatus: string
   typedTrigger: Settings['typedTrigger']
   typedStatus: string

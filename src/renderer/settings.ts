@@ -349,6 +349,10 @@ async function init(): Promise<void> {
   const s = snap.settings
   $('hotkey').textContent = snap.hotkey.label
   $('hotkey-status').textContent = snap.hotkey.status
+  if (snap.hotkey.toggle) {
+    $('hotkey-how').setAttribute('data-i18n', 'settings.pressItToStart')
+    applyI18n($('h-talk').parentElement as ParentNode)
+  }
   $<HTMLInputElement>('follow').checked = s.followCursor
   $<HTMLInputElement>('captions').checked = s.showCaptions
   $<HTMLInputElement>('suggestions').checked = s.showSuggestions

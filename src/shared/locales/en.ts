@@ -39,8 +39,7 @@ export const en = {
   'hotkey.portalFailed': 'Portal failed: {error}',
   'hotkey.mac': 'Active (hold Control+Option)',
   'hotkey.global': 'Active (Electron globalShortcut)',
-  'hotkey.globalMac':
-    'Active (press Control+Option+Space to start, press it again to send). To hold to talk, allow OpenRobin in Accessibility.',
+  'hotkey.globalMac': 'Active (Electron globalShortcut, toggle mode)',
   'hotkey.none': 'No hotkey could be registered',
   'stage.key': 'API key',
   'stage.mic': 'microphone',
@@ -136,7 +135,7 @@ export const en = {
   'activity.listening': 'Listening…',
   'activity.thinking': 'Thinking…',
   'activity.speaking': 'Speaking…',
-  'loop.noSpeech': "I didn't catch that. Hold the key and try again.",
+  'loop.noSpeech': "I didn't catch that. Use the shortcut and try again.",
   'walk.stopped': 'Okay, I stopped the walkthrough.',
   'walk.done': 'All steps done.',
   'walk.lookingAtScreen': 'Looking at your screen…',
@@ -234,7 +233,7 @@ export const en = {
   'onboarding.testKey': 'Test key',
   'onboarding.2Microphone': '2. Microphone',
   'onboarding.openrobinListensOnlyWhile':
-    'OpenRobin listens only while you hold the shortcut. Check that it can hear you: press the button and say a few words.',
+    'OpenRobin listens only when you use the shortcut. Check that it can hear you: press the button and say a few words.',
   'onboarding.checkMicrophone': 'Check microphone',
   'onboarding.openMicrophoneSettings': 'Open Microphone settings',
   'onboarding.3ScreenCapture': '3. Screen capture',
@@ -247,6 +246,8 @@ export const en = {
   'onboarding.4Shortcuts': '4. Shortcuts',
   'onboarding.pushToTalkHold': 'Push-to-talk: hold to speak, release to send',
   'onboarding.holdTheShortcutNow': 'Hold the shortcut now to test it.',
+  'onboarding.pushToTalkToggle': 'Push-to-talk: press to speak, press again to send',
+  'onboarding.pressTheShortcutNow': 'Press the shortcut now to test it.',
   'onboarding.onAMacThe':
     'On a Mac, the shortcuts need the Accessibility permission. OpenRobin only reads the Control, Option and Shift keys and the clicks. It does not save them. If macOS also asks for Input Monitoring, allow it.',
   'onboarding.allowAccessibility': 'Allow Accessibility…',
@@ -271,6 +272,9 @@ export const en = {
   'onboarding.back': 'Back',
   'onboarding.next': 'Next',
   'overlay.hold': 'Hold <kbd>{hotkey}</kbd> to ask OpenRobin',
+  'overlay.toggle': 'Press <kbd>{hotkey}</kbd> to ask OpenRobin, and press it again to send',
+  'onboarding.laterToggle':
+    'Later: press <kbd>{hotkey}</kbd>, ask anything, and press it again. Open this tour again from the tray menu.',
   'onboarding.laterHold':
     'Later: hold <kbd>{hotkey}</kbd> and ask anything. Open this tour again from the tray menu.',
   'onboarding.talksTo':
@@ -290,6 +294,8 @@ export const en = {
   'settings.pushToTalk': 'Push-to-talk',
   'settings.holdItWhileYou':
     'Hold it while you speak, release to send. On KDE, change it in System Settings › Shortcuts.',
+  'settings.pressItToStart':
+    'Press it to speak, press it again to send. To hold it while you speak, allow OpenRobin in Accessibility.',
   'settings.followMyCursor': 'Follow my cursor',
   'settings.showCaptionsWhileSpeaking': 'Show captions while speaking',
   'settings.showFollowUpQuestions': 'Show follow-up questions after an answer',
@@ -394,6 +400,8 @@ export const en = {
     'Your desktop cannot open the editor from here. Use System Settings › Shortcuts › OpenRobin.',
   'onboarding.keyDown': 'Key down: OpenRobin hears the shortcut.',
   'onboarding.keyWorks': 'It works. The shortcut sends key down and key up.',
+  'onboarding.keyDownToggle': 'OpenRobin hears the shortcut. Press it again to stop.',
+  'onboarding.keyWorksToggle': 'It works. The shortcut starts and stops the recording.',
   'onboarding.morningOn': 'Morning suggestions are on.',
   'onboarding.morningOff': 'Morning suggestions are off.',
   'onboarding.asking': 'Asking…',
@@ -415,7 +423,7 @@ export const en = {
   'onboarding.progress.demo': '6. Try it',
   'onboarding.stepOf': 'Step {n} of {total}',
   'onboarding.note.key': 'paste it once. I keep it encrypted on this computer.',
-  'onboarding.note.mic': 'say hi! I only listen while you hold the key.',
+  'onboarding.note.mic': 'say hi! I only listen when you use the key.',
   'onboarding.note.screen': 'one picture per question, then I throw it away.',
   'onboarding.note.keys': 'Alt is a good pick: you rarely press it alone.',
   'onboarding.note.morning': 'up to 3 ideas, once a day. Skip it if you like.',

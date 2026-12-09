@@ -17,7 +17,9 @@ no repeat, so the recording stopped 600 ms after each press, while the user stil
 - On macOS, the fallback is a toggle. The first press starts the recording. The next press sends
   the question.
 - Other platforms keep the 600 ms release guess.
-- The hint text tells the user to press, then press again, and to allow Accessibility for hold.
+- The main process sends a `hotkeyToggle` flag to the overlay, the tour and Settings. In toggle
+  mode they tell the user to press, then press again, and to allow Accessibility for hold.
+- Texts that fit both modes say "use the shortcut", not "hold the shortcut".
 - With Accessibility, the key hook stays the main path: hold Ctrl+Option (key down and key up).
 
 ## Consequences
