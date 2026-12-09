@@ -7,7 +7,7 @@ export default defineConfig({
       rollupOptions: {
         input: { index: resolve('src/main/index.ts') },
         // Native modules load their binary by path: they must stay in node_modules.
-        external: ['@nut-tree-fork/libnut-linux', '@nut-tree-fork/libnut-darwin']
+        external: ['@nut-tree-fork/libnut-linux', '@nut-tree-fork/libnut-darwin', 'uiohook-napi']
       }
     }
   },
