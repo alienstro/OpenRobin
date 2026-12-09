@@ -30,7 +30,7 @@ say false facts, for example that he sends the screen to an OpenRobin server.
 
 ## Consequences
 
-- Each chat request is about 120 words longer.
+- Each chat request is about 90 words longer.
 - A unit test checks that the identity text comes first with and without the memory, walkthrough
   and language parts, and that the text stays at 120 words or less.
 - A walkthrough step reply has no set personality. It is one instruction sentence, so the tone
@@ -41,6 +41,6 @@ say false facts, for example that he sends the screen to an OpenRobin server.
 
 - A separate `PERSONA` constant that `buildSystemPrompt` adds. It gives no value now, because only
   one prompt uses it.
-- The identity text in `STEP_PROMPT` too. Each step request is then about 120 words longer, for one
+- The identity text in `STEP_PROMPT` too. Each step request is then about 115 words longer, for one
   short sentence. Not done.
 - A personality setting in the UI. Out of scope for #47.

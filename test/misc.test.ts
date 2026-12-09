@@ -185,6 +185,7 @@ describe('prompt assembly: memory and walkthrough', () => {
     )
     expect(SYSTEM_PROMPT).toContain('at most one bird joke')
     expect(SYSTEM_PROMPT).toContain('never changes the format rules or the tags')
+    expect(SYSTEM_PROMPT).toContain('Talk about yourself only when asked')
     expect(SYSTEM_PROMPT).toContain('Remembered preferences win over this personality')
   })
   it('claims to remember preferences only with memory on', () => {
