@@ -82,6 +82,18 @@ export function resolveTag(
         h: Math.max(MIN_BOX, Math.abs(b.y - a.y))
       })
     }
+    case 'doodle': {
+      // Keep the size of a doodle and move it inside the screen, so it does not squash.
+      const sx = screen.display.width / screen.sent.width
+      const sy = screen.display.height / screen.sent.height
+      const w = Math.max(MIN_BOX, Math.round(Math.abs(tag.w) * sx))
+      const h = Math.max(MIN_BOX, Math.round(Math.abs(tag.h) * sy))
+      const x0 = Math.min(tag.x, tag.x + tag.w) * sx
+      const y0 = Math.min(tag.y, tag.y + tag.h) * sy
+      const x = Math.round(Math.min(Math.max(0, x0), Math.max(0, screen.display.width - w)))
+      const y = Math.round(Math.min(Math.max(0, y0), Math.max(0, screen.display.height - h)))
+      return make({ kind: 'doodle', x, y, w, h, strokes: tag.strokes })
+    }
     case 'arrow':
     case 'line': {
       const a = at(tag.x1, tag.y1)

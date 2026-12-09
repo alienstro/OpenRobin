@@ -3,6 +3,7 @@
  * The format is documented in docs/annotation-tags.md.
  * This file has no Electron imports, so the unit tests can run it.
  */
+import { DOODLES, isDoodleName, type Point, type Strokes } from './doodles'
 import { parsePlan } from './walkthrough'
 
 export type Tag =
@@ -22,6 +23,17 @@ export type Tag =
       y1: number
       x2: number
       y2: number
+      label: string | null
+      screen: number | null
+    }
+  /** A doodle from the set, or a free sketch. x,y,w,h is its box (ADR 0012). */
+  | {
+      kind: 'doodle'
+      x: number
+      y: number
+      w: number
+      h: number
+      strokes: Strokes
       label: string | null
       screen: number | null
     }
@@ -49,6 +61,8 @@ const NAMES = [
   'BOX',
   'ARROW',
   'LINE',
+  'DOODLE',
+  'SKETCH',
   'SUGGEST',
   'WALKTHROUGH',
   'SKIP',
@@ -61,7 +75,14 @@ type Name = (typeof NAMES)[number]
 const MAX_TAG_CHARS = 240
 /** A walkthrough plan holds up to 15 goals, so it is longer. */
 const MAX_PLAN_CHARS = 1600
-const maxChars = (name: Name): number => (name === 'WALKTHROUGH' ? MAX_PLAN_CHARS : MAX_TAG_CHARS)
+/** A sketch holds up to 8 strokes of points, so it is longer too (ADR 0012). */
+const MAX_SKETCH_CHARS = 1200
+const maxChars = (name: Name): number =>
+  name === 'WALKTHROUGH' ? MAX_PLAN_CHARS : name === 'SKETCH' ? MAX_SKETCH_CHARS : MAX_TAG_CHARS
+const MIN_DOODLE = 24
+const MAX_DOODLE = 400
+const MAX_STROKES = 8
+const MAX_POINTS = 48
 const MAX_REMEMBER_CHARS = 160
 const MAX_LABEL_CHARS = 40
 const MAX_SUGGEST_CHARS = 80
@@ -73,6 +94,37 @@ function numbers(field: string | undefined, count: number): number[] | null {
   const parts = field.split(',').map((s) => s.trim())
   if (parts.length !== count || !parts.every((p) => NUMBER.test(p))) return null
   return parts.map(Number)
+}
+
+const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v))
+
+/** `x y x y ...;x y ...` in a 0..100 box. Returns null when any stroke is broken. */
+function parseStrokes(field: string | undefined): Strokes | null {
+  if (field === undefined) return null
+  const strokes: Strokes = []
+  for (const raw of field.split(';')) {
+    const parts = raw.trim().split(/\s+/)
+    if (parts.length < 4 || parts.length % 2 !== 0 || parts.length > MAX_POINTS * 2) return null
+    if (!parts.every((p) => NUMBER.test(p))) return null
+    const pts: Point[] = []
+    for (let i = 0; i < parts.length; i += 2) {
+      pts.push([clamp(Number(parts[i]), 0, 100), clamp(Number(parts[i + 1]), 0, 100)])
+    }
+    strokes.push(pts)
+  }
+  return strokes.length <= MAX_STROKES ? strokes : null
+}
+
+/** The optional `label` and `screenN` fields after the coordinates. */
+function labelAndScreen(rest: string[]): { label: string | null; screen: number | null } {
+  let screen: number | null = null
+  const last = rest[rest.length - 1]?.trim()
+  const m = last === undefined ? null : /^screen\s*(\d{1,2})$/i.exec(last)
+  if (m?.[1]) {
+    screen = Number(m[1])
+    rest = rest.slice(0, -1)
+  }
+  return { label: cleanLabel(rest.join(':')), screen }
 }
 
 function cleanLabel(raw: string): string | null {
@@ -97,17 +149,34 @@ export function parseTag(name: Name, body: string): Tag | null {
     return text ? { kind: 'remember', text } : null
   }
   const fields = body.split(':')
+  if (name === 'DOODLE') {
+    const doodle = fields[0]?.trim().toLowerCase() ?? ''
+    const nums = numbers(fields[1], 3)
+    if (!isDoodleName(doodle) || !nums) return null
+    const [cx = 0, cy = 0, raw = 0] = nums
+    const size = clamp(raw, MIN_DOODLE, MAX_DOODLE)
+    const x = cx - size / 2
+    const y = cy - size / 2
+    return {
+      kind: 'doodle',
+      x,
+      y,
+      w: size,
+      h: size,
+      strokes: DOODLES[doodle],
+      ...labelAndScreen(fields.slice(2))
+    }
+  }
+  if (name === 'SKETCH') {
+    const box = numbers(fields[0], 4)
+    const strokes = parseStrokes(fields[1])
+    if (!box || !strokes) return null
+    const [x = 0, y = 0, w = 0, h = 0] = box
+    return { kind: 'doodle', x, y, w, h, strokes, ...labelAndScreen(fields.slice(2)) }
+  }
   const coords = numbers(fields[0], name === 'POINT' || name === 'RING' ? 2 : 4)
   if (!coords) return null
-  const rest = fields.slice(1)
-  let screen: number | null = null
-  const last = rest[rest.length - 1]?.trim()
-  const m = last === undefined ? null : /^screen\s*(\d{1,2})$/i.exec(last)
-  if (m?.[1]) {
-    screen = Number(m[1])
-    rest.pop()
-  }
-  const label = cleanLabel(rest.join(':'))
+  const { label, screen } = labelAndScreen(fields.slice(1))
   const [a = 0, b = 0, c = 0, d = 0] = coords
   switch (name) {
     case 'POINT':
@@ -130,6 +199,8 @@ export function parseTag(name: Name, body: string): Tag | null {
  */
 export class TagStream {
   private buf = ''
+  /** True while the stream drops the rest of an over-long SKETCH, up to its `]`. */
+  private skipping = false
 
   push(chunk: string): Segment[] {
     this.buf += chunk
@@ -150,6 +221,17 @@ export class TagStream {
       else out.push({ type: 'text', text: t })
     }
     for (;;) {
+      if (this.skipping) {
+        const end = this.buf.indexOf(']')
+        if (end < 0) {
+          this.buf = ''
+          if (final) this.skipping = false
+          return out
+        }
+        this.buf = this.buf.slice(end + 1)
+        this.skipping = false
+        continue
+      }
       const i = this.buf.indexOf('[')
       if (i < 0) {
         text(this.buf)
@@ -163,6 +245,12 @@ export class TagStream {
       if (full) {
         const end = rest.indexOf(']')
         if (end < 0) {
+          if (rest.length > maxChars(full) && full === 'SKETCH') {
+            // A sketch is only numbers: drop it in silence, never speak it (ADR 0012).
+            this.skipping = true
+            this.buf = rest
+            continue
+          }
           if (rest.length > maxChars(full)) {
             text('[')
             this.buf = rest.slice(1)
@@ -172,7 +260,8 @@ export class TagStream {
           return out
         }
         const tag = parseTag(full, rest.slice(full.length + 2, end))
-        if (tag) out.push({ type: 'tag', tag })
+        const tooLong = full === 'SKETCH' && end > MAX_SKETCH_CHARS
+        if (tag && !tooLong) out.push({ type: 'tag', tag })
         this.buf = rest.slice(end + 1)
         continue
       }

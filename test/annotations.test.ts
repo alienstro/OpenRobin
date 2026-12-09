@@ -20,7 +20,7 @@ const screens: ScreenInfo[] = [
 ]
 const tag = (name: Parameters<typeof parseTag>[0], body: string) => {
   const t = parseTag(name, body)
-  if (!t || !['point', 'ring', 'box', 'arrow', 'line'].includes(t.kind)) {
+  if (!t || !['point', 'ring', 'box', 'arrow', 'line', 'doodle'].includes(t.kind)) {
     throw new Error('bad tag in test')
   }
   return t as ShapeTag
@@ -67,6 +67,24 @@ describe('resolveTag', () => {
     if (s?.kind !== 'box') throw new Error('not a box')
     expect(s.x + s.w).toBeLessThanOrEqual(2048)
     expect(s.y + s.h).toBeLessThanOrEqual(1280)
+  })
+
+  it('maps a doodle box with scale and downscale', () => {
+    const r = resolveTag(tag('DOODLE', 'star:784,490,98'), screens)
+    expect(r?.annotation.shape).toMatchObject({ kind: 'doodle', x: 960, y: 576, w: 128, h: 128 })
+  })
+
+  it('keeps a doodle at the edge inside the screen, at its size', () => {
+    const top = resolveTag(tag('DOODLE', 'star:0,0,80'), screens)?.annotation.shape
+    expect(top).toMatchObject({ x: 0, y: 0, w: 104, h: 104 })
+    const end = resolveTag(tag('DOODLE', 'star:1568,980,80'), screens)?.annotation.shape
+    if (end?.kind !== 'doodle') throw new Error('not a doodle')
+    expect(end.x + end.w).toBeLessThanOrEqual(2048)
+    expect(end.y + end.h).toBeLessThanOrEqual(1280)
+  })
+
+  it('does not fly to a doodle', () => {
+    expect(resolveTag(tag('DOODLE', 'star:100,100,80'), screens)?.fly).toBe(false)
   })
 
   it('maps both ends of an arrow and of a line', () => {
