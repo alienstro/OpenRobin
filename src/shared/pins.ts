@@ -44,6 +44,7 @@ export function anchorPoint(shape: Shape): { x: number; y: number; w: number; h:
     case 'ring':
       return { x: shape.x, y: shape.y, w: 0, h: 0 }
     case 'box':
+    case 'doodle':
       return { x: shape.x + shape.w / 2, y: shape.y + shape.h / 2, w: shape.w, h: shape.h }
     case 'arrow':
       return { x: shape.x2, y: shape.y2, w: 0, h: 0 }
@@ -104,6 +105,14 @@ export function drawnAt(shape: Shape, label: string | null, x: number, y: number
       hit = within(DRAWN) && !inner(DRAWN)
       break
     }
+    case 'doodle':
+      // The strokes of a doodle can be anywhere in its box, so the whole box counts as drawn.
+      hit =
+        x >= shape.x - DRAWN &&
+        x <= shape.x + shape.w + DRAWN &&
+        y >= shape.y - DRAWN &&
+        y <= shape.y + shape.h + DRAWN
+      break
     default:
       hit = segmentDistance(x, y, shape.x1, shape.y1, shape.x2, shape.y2) <= DRAWN
   }
@@ -111,7 +120,12 @@ export function drawnAt(shape: Shape, label: string | null, x: number, y: number
   // The label is a pill below the shape: about 7 px for each character, 26 px high.
   const a = anchorPoint(shape)
   const w = 7 * label.length + 24
-  const top = shape.kind === 'ring' ? a.y + 36 : shape.kind === 'box' ? a.y + a.h / 2 + 8 : a.y + 8
+  const top =
+    shape.kind === 'ring'
+      ? a.y + 36
+      : shape.kind === 'box' || shape.kind === 'doodle'
+        ? a.y + a.h / 2 + 8
+        : a.y + 8
   return Math.abs(x - a.x) <= w / 2 && y >= top - 4 && y <= top + 30
 }
 
@@ -200,6 +214,7 @@ export function shiftShape(shape: Shape, dx: number, dy: number): Shape {
   switch (shape.kind) {
     case 'ring':
     case 'box':
+    case 'doodle':
       return { ...shape, x: shape.x + dx, y: shape.y + dy }
     default:
       return {

@@ -74,6 +74,15 @@ export function markerPaths(shape: Shape, seed: number): MarkerPaths {
         ]
       }
     }
+    case 'doodle': {
+      const { w, h } = shape
+      const paths = shape.strokes.flatMap((stroke) => {
+        const pts = stroke.map(([x, y]): [number, number] => [(x / 100) * w, (y / 100) * h])
+        // A two-point stroke (a dot, a ray) is a line. Longer strokes are smooth curves.
+        return toD(pts.length < 3 ? gen.linearPath(pts, o) : gen.curve(pts, o))
+      })
+      return { tx: shape.x, ty: shape.y, paths }
+    }
   }
 }
 
@@ -90,6 +99,7 @@ export function labelAnchor(shape: Shape): {
     case 'ring':
       return { x: shape.x, y: shape.y + RING_R + LABEL_GAP, align: 'center' }
     case 'box':
+    case 'doodle':
       return { x: shape.x + shape.w / 2, y: shape.y + shape.h + LABEL_GAP, align: 'center' }
     case 'arrow':
       return { x: shape.x1, y: shape.y1, align: shape.x2 >= shape.x1 ? 'end' : 'start' }

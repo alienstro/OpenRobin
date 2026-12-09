@@ -5,6 +5,7 @@
  */
 import { mapToOverlay, type Size } from './pointing'
 import type { ShapeTag } from './tags'
+import type { Strokes } from './doodles'
 
 /** One screen image that was sent to the model. `index` starts at 1, as in the tags. */
 export interface ScreenInfo {
@@ -26,6 +27,8 @@ export type Shape =
   | { kind: 'ring'; x: number; y: number }
   | { kind: 'box'; x: number; y: number; w: number; h: number }
   | { kind: 'arrow' | 'line'; x1: number; y1: number; x2: number; y2: number }
+  /** A doodle or a sketch: strokes in a 0..100 box, drawn into the box x,y,w,h (ADR 0012). */
+  | { kind: 'doodle'; x: number; y: number; w: number; h: number; strokes: Strokes }
 
 /** A shape in overlay CSS px of one display. */
 export interface Annotation {
