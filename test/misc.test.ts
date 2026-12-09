@@ -145,6 +145,54 @@ describe('prompt assembly: memory and walkthrough', () => {
     })
     expect(text(m)).toContain('step 2 of 5 (Choose Export)')
   })
+  // Issue #47: Robin's identity comes first in every chat prompt, before the format rules.
+  const IDENTITY = 'You are OpenRobin, a small robin'
+  it.each([
+    ['no options', {}],
+    ['memory', { memory: 'MEMORY BLOCK', memoryOn: true }],
+    ['walkthrough', { walk: { title: 'Export', step: 2, total: 5, goal: 'Choose Export' } }],
+    ['language', { language: 'Filipino' }],
+    [
+      'all parts',
+      {
+        memory: 'MEMORY BLOCK',
+        memoryOn: true,
+        walk: { title: 'Export', step: 2, total: 5, goal: 'Choose Export' },
+        language: 'Filipino'
+      }
+    ]
+  ])('starts with the identity text with %s', (_name, options) => {
+    const system = buildSystemPrompt(options)
+    expect(system.startsWith(IDENTITY)).toBe(true)
+    expect(system.indexOf(IDENTITY)).toBeLessThan(system.indexOf('Your reply is spoken aloud'))
+  })
+  it('states true facts about Robin', () => {
+    for (const fact of [
+      'You are "he"',
+      'an AI helper with a robin look',
+      'Linux and macOS',
+      'all screens',
+      'OpenRouter',
+      "the user's own key",
+      'OpenRobin has no server'
+    ]) {
+      expect(SYSTEM_PROMPT).toContain(fact)
+    }
+  })
+  it('keeps the format rules above the personality and lets memory win', () => {
+    expect(SYSTEM_PROMPT).toContain('1 to 4 short sentences, no markdown, no lists, no code blocks, no emoji')
+    expect(SYSTEM_PROMPT).toContain('at most one bird joke')
+    expect(SYSTEM_PROMPT).toContain('never changes the format rules or the tags')
+    expect(SYSTEM_PROMPT).toContain('Remembered preferences win over this personality')
+  })
+  it('claims to remember preferences only with memory on', () => {
+    expect(buildSystemPrompt({ memoryOn: true })).toContain('You remember preferences')
+    expect(buildSystemPrompt({ memoryOn: false })).not.toContain('remember preferences')
+  })
+  it('keeps the identity text to about 120 words', () => {
+    const identity = SYSTEM_PROMPT.slice(0, SYSTEM_PROMPT.indexOf('You see screenshots'))
+    expect(identity.split(/\s+/).filter(Boolean).length).toBeLessThanOrEqual(120)
+  })
   it('teaches the walkthrough tag', () => {
     expect(SYSTEM_PROMPT).toContain('[WALKTHROUGH:Title|goal of step 1')
   })
