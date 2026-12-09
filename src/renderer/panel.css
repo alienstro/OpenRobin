@@ -64,6 +64,8 @@ input:focus-visible {
 .ask {
   display: grid;
   gap: 8px;
+  /* Rounder than the field inside it, so the two corners nest. */
+  border-radius: var(--radius-card);
 }
 .ask-row {
   display: flex;
@@ -74,25 +76,63 @@ input:focus-visible {
 .head img {
   flex-shrink: 0;
 }
+/* One field holds the text and the Ask button. The field, not the bare input, shows the focus. */
+.field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 46px;
+  padding: 0 5px 0 14px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-field);
+  background: var(--panel);
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease,
+    background 120ms ease;
+}
+.field:focus-within {
+  border-color: var(--pen);
+  background: var(--paper);
+  box-shadow: var(--focus-glow);
+}
 .ask input {
   flex: 1;
   min-width: 0;
-  height: 44px;
-  padding: 0 4px;
+  height: 100%;
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--ink);
-  font: 17px var(--font-body);
+  font: var(--text-lead) var(--font-body);
   text-overflow: ellipsis;
+}
+.ask input:focus-visible {
+  outline: none;
 }
 .ask input::placeholder {
   color: var(--muted);
 }
+.field button {
+  min-height: 34px;
+  padding: 0 14px;
+}
+/* An empty question keeps a calm gray button, not a faded blue one. */
+.field button:disabled {
+  border-color: var(--rule);
+  background: var(--rule);
+  color: var(--muted);
+  opacity: 1;
+}
+/* The hints line up under the text of the field. */
 .hint {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  font-size: 13px;
+  gap: 4px 14px;
+  padding-left: 51px;
+  font-size: var(--text-small);
   color: var(--muted);
 }
 kbd {
@@ -100,9 +140,9 @@ kbd {
   border: 1px solid var(--field-border);
   border-bottom-width: 2px;
   border-radius: 4px;
-  background: var(--panel);
+  background: var(--paper);
   color: var(--ink);
-  font: 700 12px var(--font-body);
+  font: 700 var(--text-small) var(--font-body);
 }
 
 /* Follow-up questions: Marker outline pills, stacked to the left. */
