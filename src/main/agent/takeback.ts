@@ -1,5 +1,5 @@
 /**
- * Take back control: Esc or a real move of the mouse stops the job at once.
+ * Take back control: Esc, or a real move of the mouse while an action runs (ADR 0018), stops the job.
  * - Mouse: the pointer feed (KWin script on Wayland, Electron on X11 and macOS), with a
  *   PointerWatch that knows where the agent put the pointer.
  * - Esc on X11 and macOS: the shared key hook (`uiohook-napi`).

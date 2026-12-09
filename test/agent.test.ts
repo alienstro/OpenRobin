@@ -236,6 +236,12 @@ describe('PointerWatch', () => {
   it('reports a real move', () => {
     expect(armed({ x: 100, y: 100 }).sample({ x: 160, y: 100 }, 1005)).toBe(true)
   })
+  it('ADR 0018: an arm with no quiet wait judges the first sample', () => {
+    const w = new PointerWatch()
+    w.arm({ x: 100, y: 100 }, 0, false)
+    expect(w.sample({ x: 100, y: 100 }, 10)).toBe(false)
+    expect(w.sample({ x: 160, y: 100 }, 20)).toBe(true)
+  })
   it('accepts the aimed spot, and the old spot while the feed settles', () => {
     const w = armed({ x: 100, y: 100 })
     w.expect({ x: 500, y: 400 }, 2000)
@@ -389,6 +395,7 @@ function rig(answers: string[], decisions: Decision[] = []): Rig {
     beforeApproval: () => void calls.push('before'),
     afterApproval: (ok) => void calls.push(`after ${ok}`),
     expectPointer: (p) => void calls.push(`expect ${p.x},${p.y}`),
+    acting: (on) => void calls.push(on ? 'acting' : 'idle'),
     sleep: async () => undefined,
     onChange: () => undefined,
     now: () => 1000
@@ -420,6 +427,16 @@ describe('job loop', () => {
     expect(i('after true')).toBeLessThan(i('move 20,40'))
     expect(r.calls).toContain('click left 1')
     expect(r.calls.at(-1)).toBe('close')
+  })
+  it('ADR 0018: watches the mouse only while the input of an action runs', async () => {
+    const r = rig([click, done])
+    await run(r).run()
+    const i = (c: string): number => r.calls.indexOf(c)
+    expect(i('after true')).toBeLessThan(i('acting'))
+    expect(i('acting')).toBeLessThan(i('move 20,40'))
+    expect(i('click left 1')).toBeLessThan(i('idle'))
+    expect(r.calls.filter((c) => c === 'acting')).toHaveLength(1)
+    expect(r.calls.filter((c) => c === 'idle')).toHaveLength(1)
   })
 
   it('ends as stopped, not failed, when the user denies and the model gives up (issue 16)', async () => {

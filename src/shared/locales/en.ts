@@ -124,8 +124,8 @@ export const en = {
   'agent.waitingAnswer': 'Waiting for your answer. You can also say it.',
   'agent.sayAnswer': 'Say allow, allow all, deny or stop.',
   'agent.watchFailed': 'The take-back watch could not start: {error}',
-  'agent.hintEsc': 'Press Esc or move the mouse to stop.',
-  'agent.hintMouse': 'Move the mouse or press Stop to stop.',
+  'agent.hintEsc': 'Press Esc or Stop to stop. You can use the mouse between steps.',
+  'agent.hintMouse': 'Press Stop to stop. You can use the mouse between steps.',
   'agent.status.starting': 'Starting',
   'agent.status.running': 'Running',
   'agent.status.done': 'Job done',
@@ -327,7 +327,7 @@ export const en = {
   'settings.agentJobs': 'Agent jobs',
   'settings.alwaysAllow': 'Always allow: run each action of a job with no prompt',
   'settings.alwaysAllowWarning':
-    'Text on a web page or in an email can trick the model. With this on, nothing checks an action before it runs. OpenRobin still never types into a password field, and Esc or a move of the mouse still stops the job.',
+    'Text on a web page or in an email can trick the model. With this on, nothing checks an action before it runs. OpenRobin still never types into a password field, and Esc or Stop still stops the job.',
   'settings.routines': 'Routines',
   'settings.morningSuggestionsOnceA':
     'Morning suggestions: once a day, look at my screen and show up to 3 ideas',

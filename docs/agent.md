@@ -54,7 +54,7 @@ which the user did not see (ADR 0017). Tools and page actions always ask.
 
 **Always allow.** Settings › Agent jobs › **Always allow** runs each action with no prompt. It is off by default. Text on
 the screen can trick the model, and with this switch on nothing checks an action before it runs. The password-field
-block, the caps, Esc and a move of the mouse still work (ADR 0017).
+block, the caps, Esc and **Stop** still work (ADR 0017).
 
 **Answer by voice.** While an action waits, hold the hotkey and say the answer (ADR 0015). That
 press does not stop the job. Only the whole phrase counts (`src/shared/agent-voice.ts`):
@@ -85,12 +85,12 @@ waits stops the job, as before.
 While a job runs, the overlay shows a red frame and the text "OpenRobin is in control", and a card
 with a **Stop** button shows in the corner. You stop the job at once with any of these:
 
-| Way                     | X11 and macOS             | KDE Wayland                                           |
-| ----------------------- | ------------------------- | ----------------------------------------------------- |
-| **Esc**                 | Key hook (`uiohook-napi`) | GlobalShortcuts portal, bound only while the job runs |
-| **A real mouse move**   | Pointer feed (Electron)   | Pointer feed (KWin script)                            |
-| **Stop** in the card    | Yes                       | Yes                                                   |
-| Tray › Stop, any hotkey | Yes                       | Yes                                                   |
+| Way                                        | X11 and macOS             | KDE Wayland                                           |
+| ------------------------------------------ | ------------------------- | ----------------------------------------------------- |
+| **Esc**                                    | Key hook (`uiohook-napi`) | GlobalShortcuts portal, bound only while the job runs |
+| **A real mouse move** while an action runs | Pointer feed (Electron)   | Pointer feed (KWin script)                            |
+| **Stop** in the card                       | Yes                       | Yes                                                   |
+| Tray › Stop, any hotkey                    | Yes                       | Yes                                                   |
 
 - A stop ends the model call, the prompt and the action in progress. It releases every held key
   and button.
@@ -99,8 +99,10 @@ with a **Stop** button shows in the corner. You stop the job at once with any of
   refuse, the other ways still work.
 - `PointerWatch` (`shared/agent-watch.ts`) knows where the agent put the pointer, so the agent's
   own move is not a take back. It accepts the old position for 0.6 s, because the position feed is
-  late. It starts only after the system dialogs are answered, so your click on "Allow" does not
-  stop the job. It pauses while the prompt shows and starts again from the new pointer position.
+  late.
+- The mouse watch runs only while the input of an action runs: the move and the click, or the
+  typing. It judges at once. While the model thinks or the card waits for your answer, you can use
+  the mouse, and the job goes on (ADR 0018).
 - **The job does not start when the app cannot see the pointer** (for example a Wayland desktop with
   no KWin script). Without that, a mouse move could not stop it.
 

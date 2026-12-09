@@ -224,7 +224,7 @@ export interface OverlayApi {
 /** The "OpenRobin is in control" frame of the overlay. */
 export interface ControlState {
   on: boolean
-  /** How the user takes back control, for example "Press Esc or move the mouse." */
+  /** How the user takes back control, for example "Press Esc or Stop to stop." */
   hint: string
 }
 

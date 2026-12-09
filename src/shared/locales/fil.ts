@@ -130,8 +130,10 @@ export const fil: Record<MessageKey, string> = {
   'agent.waitingAnswer': 'Naghihintay sa sagot mo. Puwede mo rin itong sabihin.',
   'agent.sayAnswer': 'Sabihin ang "allow", "allow all", "deny" o "stop".',
   'agent.watchFailed': 'Hindi nagsimula ang bantay para sa pagbawi ng kontrol: {error}',
-  'agent.hintEsc': 'Pindutin ang Esc o galawin ang mouse para huminto.',
-  'agent.hintMouse': 'Galawin ang mouse o pindutin ang Stop para huminto.',
+  'agent.hintEsc':
+    'Pindutin ang Esc o Stop para huminto. Puwede mong gamitin ang mouse sa pagitan ng mga hakbang.',
+  'agent.hintMouse':
+    'Pindutin ang Stop para huminto. Puwede mong gamitin ang mouse sa pagitan ng mga hakbang.',
   'agent.status.starting': 'Nagsisimula',
   'agent.status.running': 'Tumatakbo',
   'agent.status.done': 'Tapos na ang job',
@@ -342,7 +344,7 @@ export const fil: Record<MessageKey, string> = {
   'settings.agentJobs': 'Mga agent job',
   'settings.alwaysAllow': 'Laging payagan: gawin ang bawat hakbang ng job nang hindi nagtatanong',
   'settings.alwaysAllowWarning':
-    'Puwedeng linlangin ng text sa isang web page o email ang model. Kapag naka-on ito, walang sumusuri sa isang hakbang bago ito gawin. Hindi pa rin magta-type ang OpenRobin sa password field, at napapahinto pa rin ng Esc o ng paggalaw ng mouse ang job.',
+    'Puwedeng linlangin ng text sa isang web page o email ang model. Kapag naka-on ito, walang sumusuri sa isang hakbang bago ito gawin. Hindi pa rin magta-type ang OpenRobin sa password field, at napapahinto pa rin ng Esc o ng Stop ang job.',
   'settings.routines': 'Mga routine',
   'settings.morningSuggestionsOnceA':
     'Mga suhestiyon sa umaga: isang beses kada araw, tingnan ang screen ko at magpakita ng hanggang 3 ideya',

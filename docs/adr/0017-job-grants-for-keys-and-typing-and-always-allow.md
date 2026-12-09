@@ -23,7 +23,7 @@ Spotlight") the user then answers a prompt for each key and each text. The user 
   with no prompt, tools and page actions included. The gate reads the setting at each action, so
   a change applies to a running job at once.
 - These guards stay on in all cases: no typing into a password field, the caps for steps, tokens
-  and cost, and Esc or a move of the mouse to stop.
+  and cost, and Esc or **Stop** to stop.
 - Tools and page actions still get no job grant. They ask each time, unless "Always allow" is on.
 
 ## Consequences
