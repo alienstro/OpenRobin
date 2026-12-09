@@ -327,13 +327,15 @@ export async function pttUp(): Promise<void> {
 
 /**
  * A spoken answer to the approval prompt. Other words leave the prompt open, and its timeout
- * still counts as Deny. A prompt that ended while the user spoke takes no answer.
+ * still counts as Deny. A prompt that ended while the user spoke takes no answer, except "stop".
  */
 function answerApproval(heard: string): void {
   log('loop', 'approval heard', JSON.stringify(heard))
   state('idle')
-  if (!jobs.isAsking()) return
   const action = approvalIntent(heard)
+  // "Stop" always stops, also when the card got an answer while the user spoke.
+  if (action === 'stop') return jobs.stop('hotkey')
+  if (!jobs.isAsking()) return
   if (action) jobs.answer(action)
   else sendBubble({ text: t('agent.sayAnswer'), kind: 'info', ttlMs: 5000 })
 }

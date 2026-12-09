@@ -69,7 +69,7 @@ press does not stop the job. Only the whole phrase counts (`src/shared/agent-voi
 Other words leave the prompt open and show the words to say. The 90-second timeout still counts as
 **Deny**. A spoken answer takes no focus, so it also answers `type` and `key` actions. "Allow for
 this job" by voice gives the same grant as the button. A press of the hotkey while no action
-waits stops the job, as before.
+waits stops the job, as before. A spoken "stop" stops the job also when the card got an answer while you spoke.
 
 - `ApprovalGate` (`shared/agent-gate.ts`) fails closed. An error, a closed prompt, no answer for
   90 seconds or a stop all count as **Deny**.
