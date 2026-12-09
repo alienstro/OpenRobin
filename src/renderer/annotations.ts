@@ -1,9 +1,13 @@
 import type { Shape } from '../shared/annotations'
 import type { AnnotationItem } from '../shared/ipc'
+import { labelAnchor, markerPaths } from './marker'
 
 const NS = 'http://www.w3.org/2000/svg'
 /** Time of the fade out, in ms. It must match `.ann.out` in overlay.css. */
 const FADE_MS = 500
+/** Each next path of a shape starts to draw this much later, in ms (ADR 0012). */
+const DRAW_STAGGER_MS = 150
+const LABEL_GAP = 8
 
 function svg<K extends keyof SVGElementTagNameMap>(
   name: K,
@@ -19,6 +23,8 @@ interface Live {
   label: HTMLElement | null
   item: AnnotationItem
   timers: number[]
+  /** The paths now drawn, so a move with the same paths only moves the group. */
+  drawn: string
 }
 
 /** Draws rings, boxes, arrows and lines on one overlay. Each one fades after `holdMs`. */
@@ -35,7 +41,7 @@ export class Annotations {
     this.remove(item.id)
     const g = svg('g', { class: `ann ann-${item.shape.kind}` })
     this.layer.append(g)
-    const entry: Live = { g, label: null, item, timers: [] }
+    const entry: Live = { g, label: null, item, timers: [], drawn: '' }
     this.draw(entry)
     if (item.label) {
       entry.label = document.createElement('span')
@@ -76,55 +82,45 @@ export class Annotations {
   }
 
   private draw(entry: Live): void {
-    const shape = entry.item.shape
-    // Each shape is drawn twice: a wide light halo, then the pen stroke on top (overlay.css).
-    const one = (halo: boolean): SVGElement => {
-      const cls = halo ? 'halo' : 'main'
-      switch (shape.kind) {
-        case 'ring':
-          return svg('circle', { cx: shape.x, cy: shape.y, r: 28, class: cls })
-        case 'box':
-          return svg('rect', {
-            x: shape.x,
-            y: shape.y,
-            width: shape.w,
-            height: shape.h,
-            rx: 8,
-            class: `${cls} box`
-          })
-        default:
-          return svg('line', {
-            x1: shape.x1,
-            y1: shape.y1,
-            x2: shape.x2,
-            y2: shape.y2,
-            class: cls,
-            ...(shape.kind === 'arrow' && !halo ? { 'marker-end': 'url(#ann-head)' } : {})
-          })
-      }
-    }
-    entry.g.replaceChildren(one(true), one(false))
+    // The seed is the id, so a shape keeps its wobble when a pin moves it (ADR 0012).
+    const { tx, ty, paths } = markerPaths(entry.item.shape, entry.item.id)
+    entry.g.setAttribute('transform', `translate(${tx} ${ty})`)
+    const key = paths.join('|')
+    if (key === entry.drawn) return
+    // Only the first draw animates. A pin that changes the size redraws at once.
+    const first = entry.drawn === ''
+    entry.drawn = key
+    const make = (cls: string): SVGPathElement[] =>
+      paths.map((d, i) =>
+        svg('path', {
+          d,
+          class: cls,
+          pathLength: 1,
+          style: first ? `animation-delay: ${i * DRAW_STAGGER_MS}ms` : 'animation: none'
+        })
+      )
+    // The paper halo goes under all the pen strokes (overlay.css).
+    entry.g.replaceChildren(...make('halo'), ...make('main'))
   }
 
   private placeLabel(entry: Live): void {
     const el = entry.label as HTMLElement
-    const s = entry.item.shape
-    // The label sits below a ring or a box, and at the tip of an arrow or the middle of a line.
-    const at =
-      s.kind === 'ring'
-        ? { x: s.x, y: s.y + 28 + 8 }
-        : s.kind === 'box'
-          ? { x: s.x + s.w / 2, y: s.y + s.h + 8 }
-          : s.kind === 'arrow'
-            ? { x: s.x2, y: s.y2 + 12 }
-            : { x: (s.x1 + s.x2) / 2, y: (s.y1 + s.y2) / 2 + 8 }
+    const a = labelAnchor(entry.item.shape)
     const w = el.offsetWidth
     const h = el.offsetHeight
-    const x = Math.max(8, Math.min(at.x - w / 2, window.innerWidth - w - 8))
-    // No room below: put the label above the shape.
-    const below = at.y + h + 8 <= window.innerHeight
-    const y = below ? at.y : Math.max(8, at.y - h - 80)
-    el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
+    let x = a.x - w / 2
+    let y = a.y
+    if (a.align !== 'center') {
+      // At the tail of an arrow: the label sits beside the tail, away from the tip.
+      x = a.align === 'end' ? a.x - w - LABEL_GAP : a.x + LABEL_GAP
+      y = a.y - h / 2
+    } else if (y + h + LABEL_GAP > window.innerHeight) {
+      // No room below: put the label above the shape.
+      y = a.y - h - 80
+    }
+    x = Math.max(LABEL_GAP, Math.min(x, window.innerWidth - w - LABEL_GAP))
+    y = Math.max(LABEL_GAP, Math.min(y, window.innerHeight - h - LABEL_GAP))
+    el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) rotate(-2deg)`
   }
 
   remove(id: number): void {
