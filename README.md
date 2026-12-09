@@ -32,7 +32,7 @@ voice reaches them. Press the hotkey again while it talks: it stops at once and 
   text box next to the robin. On Wayland, apps get no global key events: use the portal
   shortcut **Ctrl+Alt+A** (rebind it in System Settings › Shortcuts) or the tray menu.
 - **Follow-up pills.** After an answer, 2 or 3 short questions show next to the robin. A click
-  asks one.
+  asks one. × closes them, and "Don't show these" turns them off (Settings can turn them on again).
 - **Walkthroughs.** For a "how do I ..." task with many steps, the robin shows one step at a time
   in a small card with **Next** and **Stop**. It looks at the screen again before each step. It
   moves on when you click the target, press **Next**, or say "next". See

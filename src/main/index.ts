@@ -44,6 +44,7 @@ import { startScheduler } from './routines/scheduler'
 import { isOnboardingOpen, notifyPtt, openOnboarding, registerOnboardingIpc } from './onboarding'
 import {
   getSettingsWindow,
+  hideSuggestions,
   openSettings,
   pushOverlayConfig,
   registerSettingsIpc,
@@ -235,7 +236,8 @@ app.whenReady().then(async () => {
     onAsk: (text) => void askOrJob(text),
     onWalk: onWalkAction,
     onDismiss: panelDismissed,
-    onAgent: onAgentCard
+    onAgent: onAgentCard,
+    onHideSuggestions: () => void hideSuggestions()
   })
   createTray()
   log('app', 'ready', {

@@ -184,6 +184,8 @@ export const en = {
   'panel.allowJob': 'Allow for this job',
   'panel.allowOnce': 'Allow once',
   'panel.step': 'Step {step} of {total}',
+  'panel.close': 'Close',
+  'panel.hidePills': "Don't show these",
   'jobs.openrobinJobs': 'OpenRobin jobs',
   'jobs.agentJobs': 'Agent jobs',
   'jobs.askOpenrobinToDo':

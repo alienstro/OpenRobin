@@ -225,4 +225,14 @@ export function openSettings(): BrowserWindow {
 }
 
 export const getSettingsWindow = (): BrowserWindow | null => win
+
+/** "Don't show these" on the follow-up pills (issue 51). An open Settings window shows it. */
+export async function hideSuggestions(): Promise<void> {
+  try {
+    const saved = await saveSettings({ ...getSettings(), showSuggestions: false })
+    if (win && !win.isDestroyed()) win.webContents.send(IPC.settingsChanged, saved)
+  } catch (e) {
+    log('settings', 'hide suggestions failed', (e as Error).message)
+  }
+}
 export const appName = (): string => app.getName()

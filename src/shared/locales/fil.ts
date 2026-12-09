@@ -192,6 +192,8 @@ export const fil: Record<MessageKey, string> = {
   'panel.allowJob': 'Payagan sa job na ito',
   'panel.allowOnce': 'Payagan nang isang beses',
   'panel.step': 'Hakbang {step} sa {total}',
+  'panel.close': 'Isara',
+  'panel.hidePills': 'Huwag nang ipakita',
   'jobs.openrobinJobs': 'Mga job ng OpenRobin',
   'jobs.agentJobs': 'Mga agent job',
   'jobs.askOpenrobinToDo':

@@ -22,6 +22,8 @@ const WIDTH = 400
 const ASK_HEIGHT = 136
 const PILL_HEIGHT = 44
 const PILLS_PAD = 12
+/** The row of × and "Don't show these" under the pills (issue 51). */
+const PILLS_BAR = 40
 const WALK_HEIGHT = 264
 const AGENT_HEIGHT = 216
 // The approval prompt without its question: the question lines come on top.
@@ -37,6 +39,7 @@ let onAsk: (text: string) => void = () => undefined
 let onWalk: (action: WalkAction) => void = () => undefined
 let onDismiss: () => void = () => undefined
 let onAgent: (action: AgentCardAction) => void = () => undefined
+let onHideSuggestions: () => void = () => undefined
 let mode: PanelInit['mode'] | null = null
 /** The agent card in the window is the approval prompt (next to the pointer). */
 let agentApprove = false
@@ -50,8 +53,11 @@ export function initPanel(deps: {
   onDismiss: () => void
   /** A button of the agent card: Stop, or the answer to the approval prompt. */
   onAgent: (action: AgentCardAction) => void
+  /** "Don't show these" on the follow-up pills: save showSuggestions: false. */
+  onHideSuggestions: () => void
 }): void {
   onAgent = deps.onAgent
+  onHideSuggestions = deps.onHideSuggestions
   onAsk = deps.onAsk
   onWalk = deps.onWalk
   onDismiss = deps.onDismiss
@@ -75,6 +81,11 @@ export function initPanel(deps: {
     if (!trusted(e) || mode === 'walk' || mode === 'agent') return
     closePanel()
     onDismiss()
+  })
+  ipcMain.on(IPC.panelHideSuggestions, (e) => {
+    if (!trusted(e) || mode !== 'pills' || !lastInit?.followUp) return
+    closePanel()
+    onHideSuggestions()
   })
 }
 
@@ -185,10 +196,14 @@ export function openAskBox(): void {
   open({ mode: 'ask', suggestions: [] }, ASK_HEIGHT)
 }
 
-/** Show follow-up questions as pills. A click on a pill asks it. */
-export function showPills(suggestions: string[]): void {
+/** Show follow-up questions as pills. A click on a pill asks it. The morning ideas pass
+ * `followUp` false: morningEnabled turns them off, so they get no "Don't show these" (ADR 0012). */
+export function showPills(suggestions: string[], followUp = true): void {
   if (suggestions.length === 0) return
-  open({ mode: 'pills', suggestions }, PILLS_PAD + suggestions.length * PILL_HEIGHT)
+  open(
+    { mode: 'pills', suggestions, followUp },
+    PILLS_PAD + suggestions.length * PILL_HEIGHT + PILLS_BAR
+  )
 }
 
 /** Show or update the card of a walkthrough (bottom-right corner, never takes the focus). */
