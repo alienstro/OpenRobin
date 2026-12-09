@@ -58,8 +58,9 @@ Gotchas found:
 ## Global push-to-talk hotkey
 
 - **Electron `globalShortcut`**: on Wayland it can't grab keys (no protocol for it), and even on
-  X11/macOS it only fires on key _down_ with OS auto-repeat, with no key-up. We keep it only as
-  a fallback, emulating "release" by 600 ms without repeats.
+  X11/macOS it only fires on key _down_, with no key-up. We keep it only as a fallback. X11
+  repeats a held key, so 600 ms without repeats means release. macOS sends no repeat, so there
+  the fallback is a toggle (ADR 0010).
 - **xdg-desktop-portal GlobalShortcuts** (`src/main/hotkey.ts`, via `dbus-next`): ✅.
   `CreateSession` → `BindShortcuts` → signals `Activated` (down) and `Deactivated` (up).
   Verified with a real virtual keyboard (uinput): holding Ctrl+Alt+Space gave one DOWN then one
@@ -113,7 +114,7 @@ _unverified_ need a test by the owner.**
 | Screen capture    | `desktopCapturer` (ScreenCaptureKit on macOS 14+), one image for each display                                                                                                         | unverified |
 | Screen permission | `getMediaAccessStatus('screen')` before and after the capture. A dialog offers **Open System Settings** (one per 30 s).                                                               | unverified |
 | Push-to-talk      | Hold **Ctrl+Option** (key down and key up) through `uiohook-napi`. A 150 ms gate and a "no other key" rule keep Ctrl+Option+Arrow from starting it.                                   | unverified |
-| Hotkey fallback   | Without Accessibility: `globalShortcut` Ctrl+Option+Space (down only, release is a 600 ms guess). The app switches to the key hook when you allow Accessibility.                      | unverified |
+| Hotkey fallback   | Without Accessibility: `globalShortcut` Ctrl+Option+Space as a toggle: press to start, press again to send (ADR 0010). The app switches to the key hook when you allow Accessibility. | unverified |
 | Typed question    | Double-tap Ctrl (or Alt, Shift) through the same key hook. Needs Accessibility.                                                                                                       | unverified |
 | Microphone        | `askForMediaAccess('microphone')` in the tour, and at start when macOS was never asked                                                                                                | unverified |
 | Tray              | `trayTemplate.png` and `@2x` (a template image that the menu bar tints). No Dock icon: `app.dock.hide()` and `LSUIElement`.                                                           | unverified |

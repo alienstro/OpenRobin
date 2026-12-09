@@ -158,14 +158,22 @@ export async function startPortalHotkey(
 }
 
 /**
- * Fallback (X11/macOS): Electron's globalShortcut only fires on key-DOWN (no key-up), so
- * we emulate hold-to-talk with auto-repeat detection: while repeats keep arriving the key is down,
- * and ~600ms of silence means released. Imprecise; macOS phase will use a native key monitor.
+ * Fallback: Electron's globalShortcut fires on key down only. X11 repeats a held key, so there
+ * 600 ms with no repeat means release. macOS sends no repeat, so there each press toggles (ADR 0010).
  */
-export function startGlobalShortcutHotkey(h: PttHandlers, accel = 'Control+Alt+Space'): boolean {
+export function startGlobalShortcutHotkey(
+  h: PttHandlers,
+  toggle = process.platform === 'darwin',
+  accel = 'Control+Alt+Space'
+): boolean {
   let down = false
   let timer: NodeJS.Timeout | undefined
   const ok = globalShortcut.register(accel, () => {
+    if (toggle) {
+      // shortcut: the toggle does not see a recording that stops by itself; a third press then starts.
+      down = !down
+      return down ? h.onDown('globalShortcut') : h.onUp('globalShortcut')
+    }
     if (!down) {
       down = true
       h.onDown('globalShortcut')

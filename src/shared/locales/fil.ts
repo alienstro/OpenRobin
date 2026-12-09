@@ -46,7 +46,7 @@ export const fil: Record<MessageKey, string> = {
   'hotkey.mac': 'Aktibo (pindutin nang matagal ang Control+Option)',
   'hotkey.global': 'Aktibo (Electron globalShortcut)',
   'hotkey.globalMac':
-    'Aktibo (Electron globalShortcut, kailangan ng Accessibility para sa pagpindot nang matagal)',
+    'Aktibo (pindutin ang Control+Option+Space para magsimula, pindutin ulit para ipadala). Para pindutin nang matagal, payagan ang OpenRobin sa Accessibility.',
   'hotkey.none': 'Walang hotkey na na-register',
   'stage.key': 'API key',
   'stage.mic': 'mikropono',

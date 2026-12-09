@@ -39,7 +39,8 @@ export const en = {
   'hotkey.portalFailed': 'Portal failed: {error}',
   'hotkey.mac': 'Active (hold Control+Option)',
   'hotkey.global': 'Active (Electron globalShortcut)',
-  'hotkey.globalMac': 'Active (Electron globalShortcut, needs Accessibility for hold)',
+  'hotkey.globalMac':
+    'Active (press Control+Option+Space to start, press it again to send). To hold to talk, allow OpenRobin in Accessibility.',
   'hotkey.none': 'No hotkey could be registered',
   'stage.key': 'API key',
   'stage.mic': 'microphone',
