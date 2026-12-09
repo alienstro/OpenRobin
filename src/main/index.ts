@@ -141,7 +141,8 @@ async function setupHotkey(): Promise<void> {
   const fallbackLabel = process.platform === 'darwin' ? 'Ctrl+Option+Space' : undefined
   setHotkeyInfo(
     () => (ok ? t(fallbackLabel ? 'hotkey.globalMac' : 'hotkey.global') : t('hotkey.none')),
-    fallbackLabel
+    fallbackLabel,
+    ok && process.platform === 'darwin'
   )
 }
 

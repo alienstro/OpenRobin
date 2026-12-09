@@ -26,7 +26,7 @@ import { log } from './log'
 import { t, tn } from '../shared/i18n'
 import { allowMicFor } from './overlay'
 import { getSettings, saveSettings } from './settings-store'
-import { getHotkeyLabel, getHotkeyStatus, trustWindow } from './settings-window'
+import { getHotkeyLabel, getHotkeyStatus, getHotkeyToggle, trustWindow } from './settings-window'
 
 /** The question of the demo: a short answer, about 10 seconds of speech, and a marker. */
 export const demoQuestion = (): string => t('onboarding.demoQuestion')
@@ -87,6 +87,7 @@ export function registerOnboardingIpc(): void {
       wayland: process.env['XDG_SESSION_TYPE'] === 'wayland',
       appDrag: appToDrag() !== null,
       hotkeyLabel: getHotkeyLabel(),
+      hotkeyToggle: getHotkeyToggle(),
       hotkeyStatus: getHotkeyStatus(),
       typedTrigger: getSettings().typedTrigger,
       typedStatus: typedStatus(),

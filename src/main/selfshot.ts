@@ -28,7 +28,13 @@ export async function runSelfShot(prefix: string): Promise<void> {
   const b = overlayBounds()
   await mkdir(dirname(prefix), { recursive: true })
   sendStatus({ session: 'demo' })
-  sendConfig({ followCursor: true, showCaptions: true, hotkeyLabel: 'Ctrl+Alt+Space', hud: false })
+  sendConfig({
+    followCursor: true,
+    showCaptions: true,
+    hotkeyLabel: 'Ctrl+Alt+Space',
+    hotkeyToggle: false,
+    hud: false
+  })
   const displayId = screen.getPrimaryDisplay().id
   const at = { x: b.width * 0.35, y: b.height * 0.4 }
   sendBuddyMove({ displayId, ...at, source: 'kwin' })

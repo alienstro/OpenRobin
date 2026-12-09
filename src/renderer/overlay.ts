@@ -35,9 +35,14 @@ let config: OverlayConfig = {
   followCursor: true,
   showCaptions: true,
   hotkeyLabel: 'Ctrl+Alt+Space',
+  hotkeyToggle: false,
   hud: false
 }
-const drawHint = (): void => setRich($('hint'), t('overlay.hold', { hotkey: config.hotkeyLabel }))
+const drawHint = (): void =>
+  setRich(
+    $('hint'),
+    t(config.hotkeyToggle ? 'overlay.toggle' : 'overlay.hold', { hotkey: config.hotkeyLabel })
+  )
 drawHint()
 /** Where the buddy lives when idle: the cursor tip, or a fixed spot if not following. */
 let home = { x: 0, y: 0 }

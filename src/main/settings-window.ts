@@ -40,17 +40,23 @@ export function setOnboardingOpener(fn: () => void): void {
 /** The default push-to-talk keys. A Mac holds Control+Option (see shared/chord.ts). */
 const DEFAULT_LABEL = process.platform === 'darwin' ? 'Ctrl+Option' : 'Ctrl+Alt+Space'
 /** `status` is a function, so the text follows a change of language. */
-let hotkeyInfo: { label: string; status: (() => string) | null } = {
+let hotkeyInfo: { label: string; status: (() => string) | null; toggle: boolean } = {
   label: DEFAULT_LABEL,
-  status: null
+  status: null,
+  toggle: false
 }
 
-/** `label` names the keys when they differ from the default (the Mac fallback shortcut). */
-export function setHotkeyInfo(status: () => string, label = DEFAULT_LABEL): void {
-  hotkeyInfo = { label, status }
+/**
+ * `label` names the keys when they differ from the default (the Mac fallback shortcut).
+ * `toggle`: a press starts and the next press sends, in place of hold (ADR 0010).
+ */
+export function setHotkeyInfo(status: () => string, label = DEFAULT_LABEL, toggle = false): void {
+  hotkeyInfo = { label, status, toggle }
 }
 
 export const getHotkeyLabel = (): string => hotkeyInfo.label
+
+export const getHotkeyToggle = (): boolean => hotkeyInfo.toggle
 
 export const getHotkeyStatus = (): string => hotkeyInfo.status?.() || t('hotkey.starting')
 
@@ -60,6 +66,7 @@ export function pushOverlayConfig(): void {
     followCursor: s.followCursor,
     showCaptions: s.showCaptions,
     hotkeyLabel: hotkeyInfo.label,
+    hotkeyToggle: hotkeyInfo.toggle,
     hud: process.env['OPENROBIN_HUD'] === '1'
   })
 }
