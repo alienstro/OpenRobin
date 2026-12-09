@@ -50,6 +50,8 @@ export class ReplyParser {
   allDone = false
   /** Preferences that the user stated, as the model wrote them (see shared/memory.ts). */
   readonly remembered: string[] = []
+  /** The task of the first DO tag: the loop starts an agent job with it (ADR 0012). */
+  job: string | null = null
   /** All spoken text so far, for the conversation history. */
   spoken = ''
 
@@ -100,6 +102,10 @@ export class ReplyParser {
     }
     if (tag.kind === 'finish') {
       this.allDone = true
+      return
+    }
+    if (tag.kind === 'do') {
+      this.job ??= tag.text
       return
     }
     if (tag.kind === 'remember') {

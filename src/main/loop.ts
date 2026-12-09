@@ -495,6 +495,7 @@ async function runReply(
       !parser.plan &&
       !parser.skip &&
       !parser.allDone &&
+      !parser.job &&
       parser.remembered.length === 0
     if (empty) throw new AppError('server', 'The model returned an empty answer.', 'chat')
   } catch (e) {

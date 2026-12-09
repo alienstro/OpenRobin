@@ -273,3 +273,25 @@ describe('DOODLE and SKETCH tags', () => {
     ).toBe('Look  here.')
   })
 })
+
+describe('DO tag', () => {
+  it('parses the task text', () => {
+    expect(parseTag('DO', ' click  Save ')).toEqual({ kind: 'do', text: 'click Save' })
+  })
+
+  it('is not a tag when the task is empty', () => {
+    expect(parseTag('DO', '   ')).toBeNull()
+  })
+
+  it('caps the task at 200 characters', () => {
+    const tag = parseTag('DO', 'a'.repeat(220))
+    expect(tag?.kind === 'do' ? tag.text.length : 0).toBe(200)
+  })
+
+  it('reads a DO tag in a stream', () => {
+    expect(run(['On it. [DO:open the File menu]'])).toEqual([
+      { type: 'text', text: 'On it. ' },
+      { type: 'tag', tag: { kind: 'do', text: 'open the File menu' } }
+    ])
+  })
+})
