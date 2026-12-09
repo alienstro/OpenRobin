@@ -107,7 +107,12 @@ export class OpenRouterClient {
       signal
     )
     const body = (await res.json().catch(() => ({}))) as { text?: unknown }
-    return typeof body.text === 'string' ? body.text.trim() : ''
+    if (typeof body.text !== 'string') return ''
+    // Some models put special tokens such as "<|speaker:0|>" in the text. They break the voice commands.
+    return body.text
+      .replace(/<\|[^|>]*\|>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
   }
 
   /**
