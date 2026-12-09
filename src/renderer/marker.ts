@@ -5,6 +5,7 @@
 import rough from 'roughjs'
 import type { Drawable } from 'roughjs/bin/core'
 import type { Shape } from '../shared/annotations'
+import type { Point } from '../shared/doodles'
 
 export interface MarkerPaths {
   tx: number
@@ -32,6 +33,43 @@ const style = (seed: number): Parameters<typeof gen.line>[4] => ({
 })
 
 const toD = (drawable: Drawable): string[] => gen.toPaths(drawable).map((p) => p.d)
+
+/** A turn of this many degrees or more in a doodle stroke is a sharp corner (ADR 0014). */
+const CORNER_TURN = 75
+/**
+ * A corner needs one side this long, in 0..100 units, because whole-number points bend a small
+ * circle (ADR 0014).
+ */
+const CORNER_SIDE = 5
+
+const dist = (a: Point, b: Point): number => Math.hypot(b[0] - a[0], b[1] - a[1])
+
+/** How far the direction turns at `b`, in degrees (0..180). */
+function turn(a: Point, b: Point, c: Point): number {
+  const t = Math.abs(Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]))
+  const deg = (t * 180) / Math.PI
+  return deg > 180 ? 360 - deg : deg
+}
+
+/** Splits a stroke at its sharp corners, on the 0..100 points: a stretched circle stays round (ADR 0014). */
+function splitAtCorners(stroke: Point[]): Point[][] {
+  // A repeated point has no direction, so it can hide a corner.
+  const kept = stroke.filter((p, i) => p.join() !== stroke[i - 1]?.join())
+  const pts = kept.length < 2 ? stroke : kept
+  const pieces: Point[][] = []
+  let piece: Point[] = []
+  pts.forEach((p, i) => {
+    piece.push(p)
+    const [a, c] = [pts[i - 1], pts[i + 1]]
+    const long = a && c && Math.max(dist(a, p), dist(p, c)) >= CORNER_SIDE
+    if (long && turn(a, p, c) >= CORNER_TURN) {
+      pieces.push(piece)
+      piece = [p]
+    }
+  })
+  pieces.push(piece)
+  return pieces
+}
 
 /** The hand-drawn paths of a shape. The same `seed` gives the same wobble. */
 export function markerPaths(shape: Shape, seed: number): MarkerPaths {
@@ -76,11 +114,18 @@ export function markerPaths(shape: Shape, seed: number): MarkerPaths {
     }
     case 'doodle': {
       const { w, h } = shape
-      const paths = shape.strokes.flatMap((stroke) => {
-        const pts = stroke.map(([x, y]): [number, number] => [(x / 100) * w, (y / 100) * h])
-        // A two-point stroke (a dot, a ray) is a line. Longer strokes are smooth curves.
-        return toD(pts.length < 3 ? gen.linearPath(pts, o) : gen.curve(pts, o))
-      })
+      // One path for each stroke keeps the draw-on order (ADR 0014).
+      const paths = shape.strokes.map((stroke) =>
+        splitAtCorners(stroke)
+          .flatMap((piece) => {
+            const pts = piece.map(([x, y]): Point => [(x / 100) * w, (y / 100) * h])
+            // A two-point piece is a straight line. A longer piece is a smooth curve.
+            return toD(pts.length < 3 ? gen.linearPath(pts, o) : gen.curve(pts, o))
+          })
+          // A later piece starts with L, not M, so the dash draws in pen order (ADR 0014).
+          .map((d, i) => (i === 0 ? d : d.replace(/^M/, 'L')))
+          .join(' ')
+      )
       return { tx: shape.x, ty: shape.y, paths }
     }
   }

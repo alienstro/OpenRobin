@@ -56,6 +56,10 @@ The robin draws in a hand-drawn marker style (ADR 0014).
   into `x,y,w,h`. A sketch has 8 strokes at most, 2 to 48 points in each stroke, and 1200
   characters at most. A value outside 0..100 is clamped. A broken stroke drops the whole tag.
   An over-long sketch is dropped and never spoken.
+- A turn of 75° or more in a stroke draws as a sharp corner, with straight sides. A gentler turn
+  draws as a smooth curve, so a round shape needs 8 or more points. A turn between two sides
+  shorter than 5 units stays smooth, so a small circle stays round. The built-in doodles use the
+  same rule.
 - The robin does not fly to a doodle, and a doodle has no pin.
 
 ```
