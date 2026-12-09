@@ -1,4 +1,4 @@
-/** The drag of the running OpenRobin.app into the macOS Screen Recording list (ADR 0005). */
+/** The drag of the running OpenRobin.app into a macOS privacy list (ADR 0005). */
 import { resolve } from 'node:path'
 import { log } from './log'
 

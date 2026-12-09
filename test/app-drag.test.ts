@@ -122,6 +122,7 @@ async function tour(o: {
   wayland?: boolean
   appDrag?: boolean
   screen?: string
+  accessibility?: boolean
   locale?: string
   drag?: () => Promise<boolean>
 }) {
@@ -142,7 +143,7 @@ async function tour(o: {
   const windowHandlers: Record<string, () => void> = {}
   const perms: MacPermissions = {
     screen: o.screen ?? 'denied',
-    accessibility: true,
+    accessibility: o.accessibility ?? true,
     microphone: 'granted'
   }
   const snapshot: Partial<OnboardingSnapshot> = {
@@ -257,11 +258,12 @@ describe('the drag icon on the screen step', () => {
     expect($('app-drag').hidden).toBe(true)
   })
 
-  it('is only in the screen step, hidden at first', () => {
+  it('is in the screen and shortcut steps only, hidden at first', () => {
     expect(html.match(/id="app-drag"/g)).toHaveLength(1)
     expect(section('step-screen')).toContain('id="app-drag"')
+    expect(section('step-keys')).toContain('id="app-drag-access"')
     expect(section('step-mic')).not.toContain('app-drag')
-    expect(section('step-keys')).not.toContain('app-drag')
+    expect(section('step-screen')).not.toContain('app-drag-access')
     // A `display` rule wins over the `hidden` attribute without this rule.
     expect(css).toMatch(/\.app-drag\[hidden\]\s*{\s*display: none;/)
   })
@@ -282,6 +284,66 @@ describe('the drag icon on the screen step', () => {
     expect(fil['onboarding.dragFailed']).toContain('Buksan ang Screen Recording settings')
     expect(fil['onboarding.openScreenRecordingSettings']).toBe(
       'Buksan ang Screen Recording settings'
+    )
+  })
+})
+
+describe('the drag icon on the shortcut step', () => {
+  it('shows while Accessibility is off on a packaged Mac app', async () => {
+    const { $ } = await tour({ accessibility: false })
+    expect($('app-drag-access').hidden).toBe(false)
+    expect($('access-status').textContent).toBe(en['onboarding.accessOff'])
+  })
+
+  it('is hidden when Accessibility is on, in an unpackaged run and on Linux', async () => {
+    for (const o of [
+      { accessibility: true },
+      { accessibility: false, appDrag: false },
+      { platform: 'linux', appDrag: false }
+    ]) {
+      const { $ } = await tour(o)
+      expect($('app-drag-access').hidden, JSON.stringify(o)).toBe(true)
+    }
+  })
+
+  it('starts the same app drag, and the settings button still opens the pane', async () => {
+    const { $, api } = await tour({ accessibility: false })
+    const preventDefault = await $('app-drag-access').fire('dragstart')
+    expect(preventDefault).toHaveBeenCalled()
+    expect(api.startAppDrag).toHaveBeenCalledTimes(1)
+    await $('open-access-pane').fire('click')
+    expect(api.openMacPane).toHaveBeenCalledWith('accessibility')
+  })
+
+  it('hides after Accessibility turns on', async () => {
+    const { $, perms, focus } = await tour({ accessibility: false })
+    perms.accessibility = true
+    await focus()
+    expect($('app-drag-access').hidden).toBe(true)
+    expect($('access-status').textContent).toBe(en['onboarding.accessOn'])
+  })
+
+  it('reports a drag that does not start in its own status line', async () => {
+    for (const [locale, msg] of [
+      ['en', en],
+      ['fil', fil]
+    ] as const) {
+      const { $ } = await tour({ accessibility: false, locale, drag: async () => false })
+      await $('app-drag-access').fire('dragstart')
+      await settle()
+      expect($('access-status').textContent).toBe(msg['onboarding.dragFailedAccess'])
+      expect($('screen-status').textContent).toBe(msg['onboarding.macScreenOff'])
+    }
+    expect(fil['onboarding.dragFailedAccess']).toContain(
+      fil['onboarding.openAccessibilitySettings']
+    )
+  })
+
+  it('has an English and a Filipino instruction', () => {
+    expect(section('step-keys')).toContain('data-i18n="onboarding.dragIntoAccessList"')
+    expect(en['onboarding.dragIntoAccessList']).toBe('Drag OpenRobin into the Accessibility list.')
+    expect(fil['onboarding.dragIntoAccessList']).toBe(
+      'I-drag ang OpenRobin sa listahan ng Accessibility.'
     )
   })
 })

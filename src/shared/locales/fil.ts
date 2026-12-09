@@ -251,6 +251,7 @@ export const fil: Record<MessageKey, string> = {
   'onboarding.testScreenCapture': 'I-test ang screen capture',
   'onboarding.openScreenRecordingSettings': 'Buksan ang Screen Recording settings',
   'onboarding.dragIntoList': 'I-drag ang OpenRobin sa listahan ng Screen Recording.',
+  'onboarding.dragIntoAccessList': 'I-drag ang OpenRobin sa listahan ng Accessibility.',
   'onboarding.4Shortcuts': '4. Mga shortcut',
   'onboarding.pushToTalkHold':
     'Push-to-talk: pindutin nang matagal para magsalita, bitawan para ipadala',
@@ -393,6 +394,8 @@ export const fil: Record<MessageKey, string> = {
     'Naka-off ang Screen Recording para sa OpenRobin. I-on ito, tapos simulan ulit ang OpenRobin.',
   'onboarding.dragFailed':
     'Hindi nasimulan ng OpenRobin ang pag-drag. Gamitin ang Buksan ang Screen Recording settings.',
+  'onboarding.dragFailedAccess':
+    'Hindi nasimulan ng OpenRobin ang pag-drag. Gamitin ang Buksan ang Accessibility settings.',
   'onboarding.accessOn': 'Naka-on ang Accessibility.',
   'onboarding.accessOff':
     "Naka-off ang Accessibility. Hangga't hindi mo ito ino-on, kailangan ng mas matagal na pindot ang push-to-talk at hindi gumagana ang double tap.",

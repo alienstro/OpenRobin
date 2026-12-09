@@ -242,6 +242,7 @@ export const en = {
   'onboarding.testScreenCapture': 'Test screen capture',
   'onboarding.openScreenRecordingSettings': 'Open Screen Recording settings',
   'onboarding.dragIntoList': 'Drag OpenRobin into the Screen Recording list.',
+  'onboarding.dragIntoAccessList': 'Drag OpenRobin into the Accessibility list.',
   'onboarding.4Shortcuts': '4. Shortcuts',
   'onboarding.pushToTalkHold': 'Push-to-talk: hold to speak, release to send',
   'onboarding.holdTheShortcutNow': 'Hold the shortcut now to test it.',
@@ -378,6 +379,8 @@ export const en = {
     'Screen Recording is off for OpenRobin. Turn it on, then start OpenRobin again.',
   'onboarding.dragFailed':
     'OpenRobin could not start the drag. Use Open Screen Recording settings.',
+  'onboarding.dragFailedAccess':
+    'OpenRobin could not start the drag. Use Open Accessibility settings.',
   'onboarding.accessOn': 'Accessibility is on.',
   'onboarding.accessOff':
     'Accessibility is off. Until you turn it on, push-to-talk needs a longer press and the double tap does not work.',
