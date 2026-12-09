@@ -125,6 +125,86 @@ export async function runSelfShot(prefix: string): Promise<void> {
       },
       label: 'An apple',
       holdMs: hold
+    },
+    {
+      // A blocky sketch beside the round apple: its corners must stay square (#57).
+      id: 6,
+      displayId,
+      shape: {
+        kind: 'doodle',
+        x: b.width * 0.78,
+        y: b.height * 0.5,
+        w: 140,
+        h: 220,
+        strokes: [
+          [
+            [35, 0],
+            [65, 0],
+            [65, 25],
+            [35, 25],
+            [35, 0]
+          ],
+          [
+            [35, 25],
+            [65, 25],
+            [65, 65],
+            [35, 65],
+            [35, 25]
+          ],
+          [
+            [20, 25],
+            [35, 25],
+            [35, 55],
+            [20, 55],
+            [20, 25]
+          ],
+          [
+            [65, 25],
+            [80, 25],
+            [80, 55],
+            [65, 55],
+            [65, 25]
+          ],
+          [
+            [35, 65],
+            [50, 65],
+            [50, 100],
+            [35, 100],
+            [35, 65]
+          ],
+          [
+            [50, 65],
+            [65, 65],
+            [65, 100],
+            [50, 100],
+            [50, 65]
+          ],
+          [
+            [42, 10],
+            [45, 10]
+          ],
+          [
+            [55, 10],
+            [58, 10]
+          ]
+        ]
+      },
+      label: 'A blocky figure',
+      holdMs: hold
+    },
+    {
+      id: 7,
+      displayId,
+      shape: {
+        kind: 'doodle',
+        x: b.width * 0.42,
+        y: b.height * 0.3,
+        w: 120,
+        h: 120,
+        strokes: DOODLES.star
+      },
+      label: 'A star',
+      holdMs: hold
     }
   ])
   await shot('annotations', 1000)

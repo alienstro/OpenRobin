@@ -28,6 +28,12 @@ does a similar thing: it sketches while it talks and clears the sketches when th
 - A doodle has no fade timer and no pin. It clears 1.5 s after the speech of its answer ends:
   done, error or abort. In a walkthrough step it stays until the step ends.
 - An over-long `SKETCH` drops in silence. The robin never speaks its numbers.
+- A doodle stroke splits at each turn of 75° or more (#57). A 2-point piece draws as a straight
+  line, and a longer piece draws as a smooth curve. So a blocky sketch keeps square corners, and
+  a circle stays round. The rule measures the turn on the 0..100 points, so a circle that the box
+  stretches stays smooth. A corner also needs one side of 5 units or more, because whole-number
+  points give a small circle turns of 90°. The rule applies to the built-in doodles too: the star, the sparkle and
+  the check get sharp tips, and the heart gets a sharp cusp. The round strokes turn 73° or less.
 
 ## Consequences
 
@@ -37,6 +43,8 @@ does a similar thing: it sketches while it talks and clears the sketches when th
 - A doodle that the model puts in a wrong place stays until the speech ends.
 - A new doodle in the set needs only new strokes in `src/shared/doodles.ts` and one name in the
   prompt.
+- A round shape with fewer than 5 points draws as a polygon. The prompt tells the model to give
+  a round shape 8 or more points. A new built-in round stroke must turn less than 75° at each point.
 
 ## Other options considered
 
@@ -46,3 +54,7 @@ does a similar thing: it sketches while it talks and clears the sketches when th
 - **A 6 s fade for doodles, as for pointers.** A drawing that explains an idea must stay while
   the robin talks about it, and a long answer is longer than 6 s.
 - **3D models and photo cards (as HeyClicky has).** Separate projects.
+- **Straight segments for each `SKETCH` stroke (#57).** A sketched circle becomes a polygon, and
+  the renderer needs a new flag to tell a sketch from a built-in doodle.
+- **A curve mark for each stroke in the `SKETCH` grammar (#57).** It costs characters of the
+  1200 limit, and the model must remember it. Today's tags without the mark stay rounded.
