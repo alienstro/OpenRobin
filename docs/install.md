@@ -59,6 +59,7 @@ You need macOS 14 or later. The app has no Apple signature, so macOS blocks the 
 3. Right-click **OpenRobin** in Applications and choose **Open**. Then choose **Open** again.
    Or run `xattr -dr com.apple.quarantine /Applications/OpenRobin.app` in Terminal.
 4. Allow the microphone, Screen Recording and Accessibility in System Settings when the tour asks.
+   At the end, the tour restarts OpenRobin one time, so that Screen Recording works.
 
 ## Browser extension
 

@@ -1,6 +1,7 @@
 import { DEFAULT_LIMITS } from './agent-job'
 import { isTime } from './routines'
 import { isLocale } from './i18n'
+import { TOUR_STEPS } from './onboarding'
 
 /** User-editable settings (everything except the API key, which lives in the OS keychain). */
 export interface Settings {
@@ -24,6 +25,8 @@ export interface Settings {
   pinAnnotations: boolean
   /** The first-run tour was finished or skipped. */
   onboardingDone: boolean
+  /** macOS: the tour step to open at the next start, after a quit in the tour (docs/adr/0012). */
+  onboardingResume: number
   /** Agent job caps (see docs/agent.md): steps, tokens and cost in USD for one job. */
   agentMaxSteps: number
   agentMaxTokens: number
@@ -53,6 +56,7 @@ export const DEFAULT_SETTINGS: Settings = {
   memoryEnabled: true,
   pinAnnotations: true,
   onboardingDone: false,
+  onboardingResume: 0,
   agentMaxSteps: DEFAULT_LIMITS.maxSteps,
   agentMaxTokens: DEFAULT_LIMITS.maxTokens,
   agentMaxCostUsd: DEFAULT_LIMITS.maxCostUsd,
@@ -91,6 +95,10 @@ export function normalizeSettings(raw: unknown): Settings {
   out.agentMaxSteps = Math.round(cap(o['agentMaxSteps'], 1, 100, out.agentMaxSteps))
   out.agentMaxTokens = Math.round(cap(o['agentMaxTokens'], 10_000, 2_000_000, out.agentMaxTokens))
   out.agentMaxCostUsd = cap(o['agentMaxCostUsd'], 0.05, 20, out.agentMaxCostUsd)
+  const step = o['onboardingResume']
+  if (typeof step === 'number' && Number.isInteger(step) && step >= 0 && step < TOUR_STEPS.length) {
+    out.onboardingResume = step
+  }
   if (isTime(o['morningTime'])) out.morningTime = o['morningTime']
   if (o['language'] === 'auto' || isLocale(o['language'])) out.language = o['language']
   const trigger = TYPED_TRIGGERS.find((t) => t === o['typedTrigger'])

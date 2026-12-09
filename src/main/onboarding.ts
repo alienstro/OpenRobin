@@ -2,10 +2,19 @@
  * The first-run tour: key, microphone, screen capture, shortcuts, morning suggestions and a short demo. It opens on
  * the first start, and the tray reopens it. The user can skip it at any step.
  */
-import { BrowserWindow, app, ipcMain, nativeImage, screen, systemPreferences } from 'electron'
+import {
+  BrowserWindow,
+  app,
+  dialog,
+  ipcMain,
+  nativeImage,
+  screen,
+  systemPreferences
+} from 'electron'
 import { join } from 'node:path'
 import {
   IPC,
+  type DemoResult,
   type KeyTestResult,
   type MacPane,
   type MacPermissions,
@@ -13,13 +22,14 @@ import {
   type OnboardingSnapshot,
   type PortalShortcutInfo
 } from '../shared/ipc'
+import { SCREEN_STEP, SHORTCUT_STEP, restartNeeded, startStep } from '../shared/onboarding'
 import { TYPED_TRIGGERS } from '../shared/settings'
 import { draggableApp, startAppDrag } from './app-drag'
 import { captureForModel } from './capture'
 import { getLastPointer } from './cursor'
 import { configurePortalShortcuts, listPortalShortcuts } from './hotkey'
 import { keyStatus } from './keystore'
-import { hasAccessibility, openPane, permissions } from './mac-permissions'
+import { hasAccessibility, openPane, permissions, screenStatus } from './mac-permissions'
 import { applyTypedTrigger, typedStatus } from './key-trigger'
 import { askText } from './loop'
 import { log } from './log'
@@ -36,10 +46,21 @@ let demoRunning = false
 /** The tour shows the shortcut step. Only then the push-to-talk key is for the tour. */
 let onShortcutStep = false
 
+/** The furthest step that the tour showed. */
+let reached = 0
+/** macOS: the Screen Recording state when this process started. A change needs a restart. */
+let screenAtStart = 'granted'
+/** The app quits. Then a close of the tour is no skip (ADR 0012). */
+let quitting = false
+/** A second finish (Escape key repeat, double click) must not show a second notice or relaunch. */
+let finishing = false
+/** The last save of `onboardingResume`. */
+let resumeSave: Promise<unknown> = Promise.resolve()
+
 const PANES: MacPane[] = ['screen', 'accessibility', 'microphone', 'inputMonitoring']
 
-/** Index of the shortcut step in the page (see onboarding.ts of the renderer). */
-const SHORTCUT_STEP = 3
+/** The tour ends with a restart, so that Screen Recording works (ADR 0012). */
+const restart = (): boolean => restartNeeded(process.platform, screenAtStart)
 
 const alive = (): BrowserWindow | null => (win && !win.isDestroyed() ? win : null)
 
@@ -70,17 +91,45 @@ function handle<A, R>(channel: string, fn: (arg: A) => R | Promise<R>): void {
   })
 }
 
+/** Save the end of the tour, then ask for the one macOS restart that the tour needs (ADR 0012). */
 async function finish(skipped: boolean): Promise<void> {
-  log('onboarding', skipped ? 'skipped' : 'finished')
-  await saveSettings({ ...getSettings(), onboardingDone: true })
-  alive()?.close()
+  if (finishing) return
+  finishing = true
+  try {
+    log('onboarding', skipped ? 'skipped' : 'finished')
+    // A step save that is still open must not write `onboardingDone: false` after this save.
+    await resumeSave
+    await saveSettings({ ...getSettings(), onboardingDone: true, onboardingResume: 0 })
+    alive()?.close()
+    if (!restart() || (skipped && reached < SCREEN_STEP)) return
+    if (skipped) {
+      const r = await dialog.showMessageBox({
+        type: 'info',
+        message: t('onboarding.restartTitle'),
+        detail: t('onboarding.restartDetail'),
+        buttons: [t('update.restartNow'), t('update.later')],
+        defaultId: 0,
+        cancelId: 1
+      })
+      if (r.response !== 0) return
+    }
+    app.relaunch()
+    app.quit()
+  } finally {
+    finishing = false
+  }
 }
 
 export function registerOnboardingIpc(): void {
   trustWindow(alive)
   allowMicFor(() => alive()?.webContents ?? null)
+  screenAtStart = screenStatus()
+  app.on('before-quit', () => {
+    quitting = true
+  })
   handle(IPC.onboardGet, (): OnboardingSnapshot => {
     const k = keyStatus()
+    const s = getSettings()
     return {
       key: { source: k.source, backend: k.backend, canStore: k.canStore },
       platform: process.platform,
@@ -91,7 +140,9 @@ export function registerOnboardingIpc(): void {
       hotkeyStatus: getHotkeyStatus(),
       typedTrigger: getSettings().typedTrigger,
       typedStatus: typedStatus(),
-      morningEnabled: getSettings().morningEnabled
+      morningEnabled: getSettings().morningEnabled,
+      restartAtEnd: restart(),
+      startStep: startStep(s.onboardingResume, s.onboardingDone, screenStatus())
     }
   })
   handle(IPC.onboardMic, async (): Promise<MicAccess> => {
@@ -105,11 +156,14 @@ export function registerOnboardingIpc(): void {
     return status === 'denied' || status === 'restricted' ? 'denied' : 'unknown'
   })
   handle(IPC.onboardCapture, async (): Promise<KeyTestResult> => {
+    // Before the restart, macOS refuses the shot. The tour asks for the restart only at the end.
+    const waiting = restart()
     try {
       // The shot is for a size check only. It is never saved or sent.
       const shots = await captureForModel(
         join(app.getPath('userData'), 'captures'),
-        getLastPointer()
+        getLastPointer(),
+        !waiting
       )
       const sizes = shots.screens.map((s) => `${s.sent.width}x${s.sent.height}`).join(', ')
       return {
@@ -121,7 +175,10 @@ export function registerOnboardingIpc(): void {
         })
       }
     } catch (e) {
-      return { ok: false, message: (e as Error).message }
+      return {
+        ok: false,
+        message: waiting ? t('onboarding.screenAfterRestart') : (e as Error).message
+      }
     }
   })
   handle(IPC.onboardPerms, (): MacPermissions => permissions())
@@ -157,16 +214,27 @@ export function registerOnboardingIpc(): void {
     return getSettings().morningEnabled
   })
   ipcMain.on(IPC.onboardStep, (e, n: unknown) => {
-    if (trusted(e)) onShortcutStep = n === SHORTCUT_STEP
+    if (!trusted(e) || typeof n !== 'number') return
+    onShortcutStep = n === SHORTCUT_STEP
+    reached = Math.max(reached, n)
+    // macOS can quit the app for Screen Recording. The next start opens the tour at this step.
+    if (restart() && !finishing && getSettings().onboardingResume !== n) {
+      resumeSave = saveSettings({ ...getSettings(), onboardingResume: n }).catch((err: Error) =>
+        log('onboarding', 'resume save failed:', err.message)
+      )
+    }
   })
-  handle(IPC.onboardDemo, async (): Promise<boolean> => {
+  handle(IPC.onboardDemo, async (): Promise<DemoResult> => {
     const w = alive()
-    if (!w || demoRunning) return false
+    if (!w || demoRunning) return 'failed'
+    // No screenshot before the restart: show no system dialog and no error (ADR 0012).
+    // macOS can report 'granted' before the restart, but the shot still fails until then.
+    if (restart()) return 'restart'
     demoRunning = true
     // The tour must not be in the screenshot, or the answer would describe the tour.
     w.hide()
     try {
-      return await askText(demoQuestion())
+      return (await askText(demoQuestion())) ? 'ok' : 'failed'
     } finally {
       demoRunning = false
       if (alive()) {
@@ -207,11 +275,13 @@ export function openOnboarding(): BrowserWindow {
     }
   })
   const w = win
+  reached = 0
   w.removeMenu()
   w.once('ready-to-show', () => w.show())
   // Closing the window is a skip: the tour must not come back at each start.
+  // A quit is no skip: after "Quit & Reopen" the tour opens again (ADR 0012).
   w.on('close', () => {
-    if (!getSettings().onboardingDone) void saveSettings({ ...getSettings(), onboardingDone: true })
+    if (!quitting && !getSettings().onboardingDone) void finish(true)
   })
   w.on('closed', () => {
     if (win === w) win = null

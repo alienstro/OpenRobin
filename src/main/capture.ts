@@ -160,12 +160,17 @@ export async function captureFrames(
 /**
  * Capture every screen (up to MAX_SCREENS) and prepare each one for the model: scale it down
  * and encode it as JPEG. The screen with the pointer is screen 1.
+ * `prompt: false` opens no Screen Recording dialog. The tour shows its own text (ADR 0012).
  */
-export async function captureForModel(dir: string, pointer: Point | null): Promise<ModelShots> {
+export async function captureForModel(
+  dir: string,
+  pointer: Point | null,
+  prompt = true
+): Promise<ModelShots> {
   const t0 = Date.now()
   const all = screen.getAllDisplays()
   const displays = orderDisplays(all, pointer, screen.getPrimaryDisplay()).slice(0, MAX_SCREENS)
-  const { images, method } = await grab(dir, displays, true)
+  const { images, method } = await grab(dir, displays, prompt)
   const screens: ScreenShot[] = []
   const frames = new Map<number, Gray>()
   for (const d of displays) {

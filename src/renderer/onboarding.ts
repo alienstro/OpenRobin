@@ -1,5 +1,6 @@
 import type { OnboardingSnapshot } from '../shared/ipc'
 import type { MessageKey } from '../shared/i18n'
+import { SHORTCUT_STEP, TOUR_STEPS as STEPS } from '../shared/onboarding'
 import { applyI18n, onExternalLink, setRich, t } from './i18n'
 
 applyI18n()
@@ -8,14 +9,6 @@ onExternalLink((url) => window.openrobinOnboarding.openExternal(url))
 const api = window.openrobinOnboarding
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T
 
-const STEPS = [
-  'step-key',
-  'step-mic',
-  'step-screen',
-  'step-keys',
-  'step-morning',
-  'step-demo'
-] as const
 let index = 0
 let snap: OnboardingSnapshot
 
@@ -39,10 +32,14 @@ function show(i: number): void {
   })
   $('step-of').textContent = t('onboarding.stepOf', { n: index + 1, total: STEPS.length })
   $('back').hidden = index === 0
-  $('next').textContent = t(index === STEPS.length - 1 ? 'onboarding.finish' : 'onboarding.next')
+  const last = index === STEPS.length - 1
+  // macOS: the tour asks for the Screen Recording restart only here, at the end (ADR 0012).
+  $('next').textContent = t(
+    !last ? 'onboarding.next' : snap.restartAtEnd ? 'onboarding.finishRestart' : 'onboarding.finish'
+  )
   api.setStep(index)
   if (index !== 1) stopMic()
-  if (index === 3) void loadShortcuts()
+  if (index === SHORTCUT_STEP) void loadShortcuts()
   const heading = $(STEPS[index] as string).querySelector('h2') as HTMLElement
   heading.tabIndex = -1
   heading.focus()
@@ -261,10 +258,11 @@ $('demo').addEventListener('click', async () => {
   btn.disabled = true
   say($('demo-status'), t('onboarding.asking'))
   try {
-    const ok = await api.runDemo()
-    if (ok) say($('demo-status'), t('onboarding.demoOk'), 'ok')
+    const r = await api.runDemo()
+    if (r === 'ok') say($('demo-status'), t('onboarding.demoOk'), 'ok')
     else {
-      say($('demo-status'), t('onboarding.demoFailed'), 'bad')
+      const key = r === 'restart' ? 'onboarding.restartToFinish' : 'onboarding.demoFailed'
+      say($('demo-status'), t(key), 'bad')
     }
   } catch (e) {
     say($('demo-status'), (e as Error).message, 'bad')
@@ -304,7 +302,8 @@ async function init(): Promise<void> {
   } else if (snap.wayland) {
     $('screen-help').textContent += ' ' + t('onboarding.screenHelpWayland')
   }
-  show(0)
+  $('restart-note').hidden = !snap.restartAtEnd
+  show(snap.startStep)
 }
 
 void init()

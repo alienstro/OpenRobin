@@ -451,7 +451,14 @@ export interface OnboardingSnapshot {
   typedTrigger: Settings['typedTrigger']
   typedStatus: string
   morningEnabled: boolean
+  /** macOS: the tour ends with a restart, so that Screen Recording works (docs/adr/0012). */
+  restartAtEnd: boolean
+  /** The step to show first. After a quit in the tour, it is not step 1. */
+  startStep: number
 }
+
+/** The result of the demo. 'restart': no screenshot until OpenRobin starts again (docs/adr/0012). */
+export type DemoResult = 'ok' | 'failed' | 'restart'
 
 export interface PortalShortcutInfo {
   id: string
@@ -497,7 +504,7 @@ export interface OnboardingApi {
   setMorning(on: boolean): Promise<boolean>
   onPtt(cb: (down: boolean) => void): void
   /** Hides the tour, asks a short question about the screen, and shows the tour again. */
-  runDemo(): Promise<boolean>
+  runDemo(): Promise<DemoResult>
   /** Tell the main process which step shows. */
   setStep(n: number): void
   finish(skipped: boolean): void

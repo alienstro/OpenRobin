@@ -32,8 +32,8 @@ app.
 - The app learns only that the drag started. It cannot learn where the user drops the file.
 - A drop on the desktop or in a folder makes a copy of `OpenRobin.app` there. Electron allows only
   a copy for a drop outside the app.
-- The user must still turn the switch on. For Screen Recording, the user must also start OpenRobin
-  again.
+- The user must still turn the switch on. For Screen Recording, OpenRobin must also start again.
+  The tour asks for that restart only at the end (ADR 0012).
 
 ## Other options considered
 

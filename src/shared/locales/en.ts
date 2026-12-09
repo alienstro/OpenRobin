@@ -384,7 +384,7 @@ export const en = {
     "I can't hear anything. Is the microphone muted, or is another one selected?",
   'onboarding.macMicOff': 'The microphone is off for OpenRobin. Open the settings and turn it on.',
   'onboarding.macScreenOff':
-    'Screen Recording is off for OpenRobin. Turn it on, then start OpenRobin again.',
+    'Screen Recording is off for OpenRobin. Turn it on. OpenRobin restarts one time, at the end of the tour.',
   'onboarding.dragFailed':
     'OpenRobin could not start the drag. Use Open Screen Recording settings.',
   'onboarding.dragFailedAccess':
@@ -408,11 +408,21 @@ export const en = {
   'onboarding.demoOk': 'Done. If you saw the robin point at something, it all works.',
   'onboarding.demoFailed':
     'The demo did not finish. Check your key (step 1) and your connection, then try again.',
+  'onboarding.finishRestart': 'Restart OpenRobin',
+  'onboarding.restartNote':
+    'macOS uses the Screen Recording permission only after a restart. "Restart OpenRobin" closes the tour and starts OpenRobin again.',
+  'onboarding.restartToFinish':
+    'OpenRobin cannot see the screen yet. Restart OpenRobin to finish the setup, then ask your first question.',
+  'onboarding.screenAfterRestart':
+    'OpenRobin cannot see the screen until it starts again. Go on with the tour: OpenRobin restarts at the end.',
+  'onboarding.restartTitle': 'Start OpenRobin again to use Screen Recording',
+  'onboarding.restartDetail':
+    'macOS uses the Screen Recording permission only after OpenRobin starts again.',
   'onboarding.noKey': 'No key yet.',
   'onboarding.keyInKeychain': 'A key is stored encrypted on this computer.',
   'onboarding.keyFromEnv': 'Using OPENROUTER_API_KEY from the environment (dev).',
   'onboarding.screenHelpMac':
-    'macOS asks for Screen Recording permission. Turn it on, then start OpenRobin again.',
+    'macOS asks for Screen Recording permission. Turn it on, then go on. OpenRobin restarts one time, at the end of the tour.',
   'onboarding.screenHelpWayland':
     'On KDE no prompt appears. On other Wayland desktops, the system asks which screen to share.',
   'onboarding.progress.key': '1. Key',

@@ -127,7 +127,7 @@ conflict.
 
 **Permissions.** macOS keeps them by app signature. The unsigned build has an ad-hoc signature
 that changes with each build, so macOS may ask again after an update. Screen Recording needs an
-app restart after the user allows it. The key hook may also need **Input Monitoring**
+app restart after the user allows it. The tour asks for it one time, at the end (ADR 0012). The key hook may also need **Input Monitoring**
 (_unverified_: the tour tells the user to allow it if macOS asks).
 
 **Why per-architecture `.dmg` files and not a universal one.** `uiohook-napi` ships both Mac

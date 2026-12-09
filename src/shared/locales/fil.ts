@@ -400,7 +400,7 @@ export const fil: Record<MessageKey, string> = {
   'onboarding.macMicOff':
     'Naka-off ang mikropono para sa OpenRobin. Buksan ang settings at i-on ito.',
   'onboarding.macScreenOff':
-    'Naka-off ang Screen Recording para sa OpenRobin. I-on ito, tapos simulan ulit ang OpenRobin.',
+    'Naka-off ang Screen Recording para sa OpenRobin. I-on ito. Magre-restart ang OpenRobin nang isang beses, sa dulo ng tour.',
   'onboarding.dragFailed':
     'Hindi nasimulan ng OpenRobin ang pag-drag. Gamitin ang Buksan ang Screen Recording settings.',
   'onboarding.dragFailedAccess':
@@ -424,11 +424,21 @@ export const fil: Record<MessageKey, string> = {
   'onboarding.demoOk': 'Tapos na. Kung nakita mong may itinuro ang robin, gumagana ang lahat.',
   'onboarding.demoFailed':
     'Hindi natapos ang demo. Tingnan ang key mo (hakbang 1) at ang koneksyon mo, tapos subukan ulit.',
+  'onboarding.finishRestart': 'I-restart ang OpenRobin',
+  'onboarding.restartNote':
+    'Gagana lang ang Screen Recording permission ng macOS pagkatapos ng restart. Isasara ng "I-restart ang OpenRobin" ang tour at bubuksan ulit ang OpenRobin.',
+  'onboarding.restartToFinish':
+    'Hindi pa nakikita ng OpenRobin ang screen. I-restart ang OpenRobin para matapos ang setup, tapos itanong ang una mong tanong.',
+  'onboarding.screenAfterRestart':
+    'Hindi makikita ng OpenRobin ang screen hanggang hindi ito nagsisimula ulit. Ituloy ang tour: magre-restart ang OpenRobin sa dulo.',
+  'onboarding.restartTitle': 'Simulan ulit ang OpenRobin para magamit ang Screen Recording',
+  'onboarding.restartDetail':
+    'Gagana lang ang Screen Recording permission ng macOS pagkatapos magsimula ulit ang OpenRobin.',
   'onboarding.noKey': 'Wala pang key.',
   'onboarding.keyInKeychain': 'May key na naka-store nang naka-encrypt sa computer na ito.',
   'onboarding.keyFromEnv': 'Ginagamit ang OPENROUTER_API_KEY mula sa environment (dev).',
   'onboarding.screenHelpMac':
-    'Hihingi ang macOS ng Screen Recording permission. I-on ito, tapos simulan ulit ang OpenRobin.',
+    'Hihingi ang macOS ng Screen Recording permission. I-on ito, tapos magpatuloy. Magre-restart ang OpenRobin nang isang beses, sa dulo ng tour.',
   'onboarding.screenHelpWayland':
     'Sa KDE, walang lalabas na prompt. Sa ibang Wayland desktop, itatanong ng system kung aling screen ang ibabahagi.',
   'onboarding.progress.key': '1. Key',
