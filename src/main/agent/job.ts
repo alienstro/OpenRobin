@@ -310,7 +310,7 @@ export class JobRunner {
     signal: AbortSignal
   ): Promise<{ outcome: StepOutcome; detail?: string }> {
     // A granted action shows no prompt, so the mouse watch stays on (review S1).
-    const prompt = !this.deps.gate.covers(resolved)
+    const prompt = !this.deps.gate.covers()
     if (prompt) this.deps.beforeApproval(resolved)
     let allowed = false
     try {

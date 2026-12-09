@@ -44,7 +44,7 @@ voice reaches them. Press the hotkey again while it talks: it stops at once and 
   it off in Settings › Memory. See [docs/memory.md](docs/memory.md).
 - **Agent jobs.** Ask for a task aloud ("close this window for me"), in Tray › Agent jobs… or with
   `/do …` in the typed box. OpenRobin looks at the screen, picks one action at a time, shows it next
-  to the pointer and runs it only after you press **Allow once** or **Allow for this job**, or say
+  to the pointer and runs it only after you press **Allow once** or **Allow all for this job**, or say
   "allow" or "allow all" while you hold the hotkey. Esc, **Stop**,
   or a move of the mouse while it clicks or types stops it at once. There are caps for steps, tokens and cost. See
   [docs/agent.md](docs/agent.md).

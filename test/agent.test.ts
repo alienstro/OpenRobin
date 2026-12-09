@@ -9,7 +9,7 @@ import {
   type ResolvedAction
 } from '../src/shared/agent-action'
 import { resolveAction } from '../src/shared/agent-resolve'
-import { ApprovalGate, canGrantForJob, type Decision } from '../src/shared/agent-gate'
+import { ApprovalGate, type Decision } from '../src/shared/agent-gate'
 import { PointerWatch } from '../src/shared/agent-watch'
 import { DEFAULT_LIMITS, type JobLimits } from '../src/shared/agent-job'
 import { estimateStepTokens, JobRunner, type JobDeps } from '../src/main/agent/job'
@@ -187,14 +187,13 @@ describe('ApprovalGate', () => {
     await g.check(click, signal())
     expect(ask).toHaveBeenCalledTimes(2)
   })
-  it('allow for this job covers the same kind only', async () => {
+  it('ADR 0017: allow for this job covers every later action of the job', async () => {
     const ask = vi.fn(async (): Promise<Decision> => 'job')
     const g = new ApprovalGate(ask)
     await g.check(click, signal())
     expect(await g.check(click, signal())).toBe(true)
+    expect(await g.check(scroll, signal())).toBe(true)
     expect(ask).toHaveBeenCalledTimes(1)
-    await g.check(scroll, signal())
-    expect(ask).toHaveBeenCalledTimes(2)
   })
   it('denies on deny, on an error and when already stopped', async () => {
     expect(await new ApprovalGate(async () => 'deny').check(click, signal())).toBe(false)
@@ -216,7 +215,7 @@ describe('ApprovalGate', () => {
       return 'job'
     })
     expect(await g.check(click, ctl.signal)).toBe(false)
-    expect(g.granted('click')).toBe(false)
+    expect(g.covers()).toBe(false)
   })
 })
 
@@ -686,33 +685,13 @@ describe('review fixes (PR 6)', () => {
     ({ kind: 'type', text: t, field: 'text', target: '' }) as ResolvedAction
   const sig = (): AbortSignal => new AbortController().signal
 
-  it('B1: a job grant on key does not cover another key', async () => {
+  it('ADR 0017: a job grant on a key also covers other keys and typing', async () => {
     const ask = vi.fn(async (): Promise<Decision> => 'job')
     const g = new ApprovalGate(ask)
     await g.check(key('Tab'), sig())
-    expect(g.covers(key('Enter'))).toBe(false)
-    await g.check(key('Enter'), sig())
-    expect(ask).toHaveBeenCalledTimes(2)
-  })
-  it('ADR 0017: a job grant on a key covers the same combo only', async () => {
-    const ask = vi.fn(async (): Promise<Decision> => 'job')
-    const g = new ApprovalGate(ask)
-    await g.check(key('Tab'), sig())
-    expect(g.covers(key('Tab'))).toBe(true)
-    expect(g.covers(key('Enter'))).toBe(false)
-  })
-  it('ADR 0017: a job grant on type covers all typing of the job', async () => {
-    const ask = vi.fn(async (): Promise<Decision> => 'job')
-    const g = new ApprovalGate(ask)
-    await g.check(typed('hello'), sig())
-    expect(await g.check(typed('world'), sig())).toBe(true)
+    expect(g.covers()).toBe(true)
+    expect(g.covers()).toBe(true)
     expect(ask).toHaveBeenCalledTimes(1)
-    expect(g.covers(key('Enter'))).toBe(false)
-  })
-  it('ADR 0017: the prompt offers the job grant for pointer, key and type actions', () => {
-    expect(canGrantForJob({ kind: 'click' })).toBe(true)
-    expect(canGrantForJob({ kind: 'key' })).toBe(true)
-    expect(canGrantForJob({ kind: 'type' })).toBe(true)
   })
   it('ADR 0017: always allow runs every action with no prompt', async () => {
     const ask = vi.fn(async (): Promise<Decision> => 'deny')
@@ -901,12 +880,12 @@ describe('MCP tool calls', () => {
     expect(r.toolCalls).toHaveLength(0)
   })
 
-  it('never gives a job grant for a tool', async () => {
-    const r = rig([tool('w'), tool('w'), done], ['job', 'once'])
+  it('ADR 0017: a job grant also covers a later tool call', async () => {
+    const r = rig([tool('w'), tool('w'), done], ['job'])
     r.toolList = [info('w', false)]
     await run(r).run()
-    expect(r.asked).toHaveLength(2)
-    expect(canGrantForJob({ kind: 'tool' })).toBe(false)
+    expect(r.asked).toHaveLength(1)
+    expect(r.toolCalls).toHaveLength(2)
   })
 
   it('does not trust the model: an unknown tool never runs', async () => {
@@ -1166,7 +1145,7 @@ describe('browser actions', () => {
     })
   })
 
-  it('does not give a job grant for a browser action', async () => {
+  it('ADR 0017: a job grant also covers later browser actions', async () => {
     const r = rig(
       [
         page({ type: 'page_read' }),
@@ -1174,11 +1153,11 @@ describe('browser actions', () => {
         page({ type: 'page_click', ref: 4 }),
         done
       ],
-      ['job', 'once']
+      ['job']
     )
     await run(r).run()
-    expect(r.asked).toHaveLength(2)
-    expect(canGrantForJob({ kind: 'page_click' })).toBe(false)
+    expect(r.asked).toHaveLength(1)
+    expect(r.pageCalls).toContain('click 4')
   })
 
   it('keeps an error text of the page out of the history', async () => {

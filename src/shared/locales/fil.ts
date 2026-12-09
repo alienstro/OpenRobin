@@ -192,7 +192,7 @@ export const fil: Record<MessageKey, string> = {
   'panel.ask': 'Itanong',
   'panel.inControl': 'Hawak ng OpenRobin ang kontrol',
   'panel.deny': 'Tanggihan',
-  'panel.allowJob': 'Payagan sa job na ito',
+  'panel.allowJob': 'Payagan lahat sa job na ito',
   'panel.allowOnce': 'Payagan nang isang beses',
   'panel.step': 'Hakbang {step} sa {total}',
   'panel.close': 'Isara',

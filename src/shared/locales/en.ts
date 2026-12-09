@@ -182,7 +182,7 @@ export const en = {
   'panel.ask': 'Ask',
   'panel.inControl': 'OpenRobin is in control',
   'panel.deny': 'Deny',
-  'panel.allowJob': 'Allow for this job',
+  'panel.allowJob': 'Allow all for this job',
   'panel.allowOnce': 'Allow once',
   'panel.step': 'Step {step} of {total}',
   'panel.close': 'Close',

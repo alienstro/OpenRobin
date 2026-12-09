@@ -93,7 +93,6 @@ function render(s: JobsSnapshot): void {
   byId('live-wait').hidden = !s.approve
   if (s.approve) {
     fillQuestion(byId('perm-q'), s.approve.action)
-    byId('perm-job').hidden = !s.approve.canJob
     byId('perm-buttons').hidden = s.approve.keys
     byId('perm-panel').hidden = !s.approve.keys
   }

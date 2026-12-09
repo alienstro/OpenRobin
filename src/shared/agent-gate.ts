@@ -3,31 +3,13 @@
  * prompt (an error, a timeout, a stop) resolves to false: the gate fails closed.
  * This file has no Electron imports, so the unit tests can run it.
  */
-import type { ActionKind, ResolvedAction } from './agent-action'
+import type { ResolvedAction } from './agent-action'
 
 export type Decision = 'once' | 'job' | 'deny'
 
-/** Only these kinds can get a grant for the whole job. Tools and page actions always ask (ADR 0017). */
-const JOB_GRANTABLE: ReadonlySet<ActionKind> = new Set<ActionKind>([
-  'move',
-  'click',
-  'scroll',
-  'type',
-  'key'
-])
-
-/** True when the prompt may offer "Allow for this job" for the action. */
-export const canGrantForJob = (a: { kind: ActionKind }): boolean => JOB_GRANTABLE.has(a.kind)
-
-/** What a job grant covers. A key grant covers the same combo only, so Enter still asks (ADR 0017). */
-function grantOf(a: ResolvedAction): string {
-  if (a.kind !== 'key') return a.kind
-  return `key:${[...a.combo.modifiers].sort().join('+')}+${a.combo.key}`
-}
-
 export class ApprovalGate {
-  /** What the user allowed for the whole job: action kinds, and key combos. */
-  private readonly grants = new Set<string>()
+  /** "Allow for this job": every later action of the job runs with no prompt (ADR 0017). */
+  private allowedForJob = false
 
   /**
    * `ask` shows the prompt and resolves to the choice of the user. The default is to ask for
@@ -42,7 +24,7 @@ export class ApprovalGate {
   /** True when the user allowed the action. */
   async check(action: ResolvedAction, signal: AbortSignal): Promise<boolean> {
     if (signal.aborted) return false
-    if (this.covers(action)) return true
+    if (this.covers()) return true
     let decision: Decision
     let onAbort = (): void => undefined
     const stopped = new Promise<Decision>((resolve) => {
@@ -59,18 +41,12 @@ export class ApprovalGate {
     }
     // A stop that came while the prompt showed wins over a click on "Allow".
     if (signal.aborted) return false
-    if (decision === 'job' && canGrantForJob(action)) this.grants.add(grantOf(action))
+    if (decision === 'job') this.allowedForJob = true
     return decision === 'once' || decision === 'job'
   }
 
   /** True when a grant or "Always allow" answers the action with no prompt. */
-  covers(action: ResolvedAction): boolean {
-    if (this.always()) return true
-    return canGrantForJob(action) && this.grants.has(grantOf(action))
-  }
-
-  /** For the log and the tests. */
-  granted(kind: ActionKind): boolean {
-    return this.grants.has(kind)
+  covers(): boolean {
+    return this.allowedForJob || this.always()
   }
 }
