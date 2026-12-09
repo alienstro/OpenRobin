@@ -134,3 +134,13 @@
   --text-note: 19px;
   --text-heading: 21px;
 }
+
+/* The Marker sizes of the welcome tour, from the design canvas (issue 30). */
+:root {
+  --text-label: 13px;
+  --text-meta: 15px;
+  --text-step-lead: 17px;
+  --text-note-large: 21px;
+  --text-step-title: 26px;
+  --text-display: 28px;
+}
