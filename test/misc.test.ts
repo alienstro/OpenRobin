@@ -180,7 +180,9 @@ describe('prompt assembly: memory and walkthrough', () => {
     }
   })
   it('keeps the format rules above the personality and lets memory win', () => {
-    expect(SYSTEM_PROMPT).toContain('1 to 4 short sentences, no markdown, no lists, no code blocks, no emoji')
+    expect(SYSTEM_PROMPT).toContain(
+      '1 to 4 short sentences, no markdown, no lists, no code blocks, no emoji'
+    )
     expect(SYSTEM_PROMPT).toContain('at most one bird joke')
     expect(SYSTEM_PROMPT).toContain('never changes the format rules or the tags')
     expect(SYSTEM_PROMPT).toContain('Remembered preferences win over this personality')
