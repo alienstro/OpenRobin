@@ -308,7 +308,7 @@ export interface JobsApi {
 
 // ---- Settings window ----
 
-export type KeySource = 'keychain' | 'env' | 'none'
+export type KeySource = 'stored' | 'env' | 'none'
 
 export interface SettingsSnapshot {
   settings: Settings

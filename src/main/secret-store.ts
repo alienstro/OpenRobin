@@ -1,12 +1,13 @@
 /**
- * Named secrets for the MCP servers (tokens, OAuth data, env values). They use the same
- * Electron safeStorage rule as the OpenRouter key (keystore.ts): no real OS keychain, no storage.
+ * Named secrets for the MCP servers (tokens, OAuth data, env values). They use the same key file
+ * as the OpenRouter key (keystore.ts), never the OS keychain (ADR 0008).
  * The settings file never holds a secret, because the app logs the settings.
  */
-import { app, safeStorage } from 'electron'
+import { app } from 'electron'
 import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { keyStatus } from './keystore'
+import { open, seal } from './file-cipher'
+import { secretKey } from './keystore'
 
 const file = (): string => join(app.getPath('userData'), 'mcp-secrets.json')
 
@@ -33,14 +34,14 @@ async function writeAll(all: Record<string, string>): Promise<void> {
   await chmod(file(), 0o600).catch(() => undefined)
 }
 
-export const canStoreSecrets = (): boolean => keyStatus().canStore
-
 export function getSecret(name: string): Promise<string | null> {
   return serial(async () => {
     const enc = (await readAll())[name]
-    if (!enc || !canStoreSecrets()) return null
+    const key = secretKey()
+    if (!enc || !key) return null
     try {
-      return (await safeStorage.decryptStringAsync(Buffer.from(enc, 'base64'))).result
+      // An old keychain-encrypted value fails here: sign in or add the server again (ADR 0008).
+      return open(key, Buffer.from(enc, 'base64'))
     } catch {
       return null
     }
@@ -49,11 +50,11 @@ export function getSecret(name: string): Promise<string | null> {
 
 export function setSecret(name: string, value: string): Promise<void> {
   return serial(async () => {
-    if (!canStoreSecrets()) {
-      throw new Error('No system keychain is available, so OpenRobin cannot store the secret.')
-    }
+    const key = secretKey()
+    if (!key)
+      throw new Error('OpenRobin cannot use its secret key file, so it cannot store the secret.')
     const all = await readAll()
-    all[name] = (await safeStorage.encryptStringAsync(value)).toString('base64')
+    all[name] = seal(key, value).toString('base64')
     await writeAll(all)
   })
 }

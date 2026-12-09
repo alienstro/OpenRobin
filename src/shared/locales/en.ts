@@ -153,7 +153,7 @@ export const en = {
   'key.spent': ' Spent so far: ${amount}.',
   'key.empty': 'The key is empty.',
   'key.noKeychain':
-    'No system keychain available (backend: {backend}). Start KWallet / GNOME Keyring, or set OPENROUTER_API_KEY in the environment instead.',
+    'OpenRobin cannot read or make secret.key in its app data folder. Check that your user account can write there. If secret.key is damaged, move it away and paste your key again, or set OPENROUTER_API_KEY.',
   'mcp.maxServers': 'You can add up to {max} apps.',
   'mcp.needHttps': 'Use an https:// address. http:// works only for localhost.',
   'mcp.needCommand': 'Write a command or an address.',
@@ -364,7 +364,7 @@ export const en = {
   'onboarding.finish': 'Finish',
   'onboarding.testing': 'Testing…',
   'onboarding.keyNotStored': '{message} It could not be stored: {error}',
-  'onboarding.keyStored': '{message} Stored in your system keychain.',
+  'onboarding.keyStored': '{message} Stored encrypted on this computer.',
   'onboarding.micBlocked':
     'The system blocked the microphone. Allow OpenRobin in your system privacy settings, then try again.',
   'onboarding.micOpenFailed': 'No microphone could be opened: {error}',
@@ -393,7 +393,7 @@ export const en = {
   'onboarding.demoFailed':
     'The demo did not finish. Check your key (step 1) and your connection, then try again.',
   'onboarding.noKey': 'No key yet.',
-  'onboarding.keyInKeychain': 'A key is stored in your system keychain.',
+  'onboarding.keyInKeychain': 'A key is stored encrypted on this computer.',
   'onboarding.keyFromEnv': 'Using OPENROUTER_API_KEY from the environment (dev).',
   'onboarding.screenHelpMac':
     'macOS asks for Screen Recording permission. Turn it on, then start OpenRobin again.',
@@ -406,7 +406,7 @@ export const en = {
   'onboarding.progress.morning': '5. Mornings',
   'onboarding.progress.demo': '6. Try it',
   'onboarding.stepOf': 'Step {n} of {total}',
-  'onboarding.note.key': 'paste it once. I keep it in the keychain, never in a file.',
+  'onboarding.note.key': 'paste it once. I keep it encrypted on this computer.',
   'onboarding.note.mic': 'say hi! I only listen while you hold the key.',
   'onboarding.note.screen': 'one picture per question, then I throw it away.',
   'onboarding.note.keys': 'Alt is a good pick: you rarely press it alone.',
@@ -416,15 +416,15 @@ export const en = {
   'settings.suggested': 'Suggested',
   'settings.recommended': 'Recommended',
   'settings.noMatch': "No match. Press Enter to use '{query}' as a model ID",
-  'settings.keyInKeychain': 'A key is stored in your system keychain.',
+  'settings.keyInKeychain': 'A key is stored encrypted on this computer.',
   'settings.keyFromEnv':
     'Using OPENROUTER_API_KEY from the environment (dev). Paste a key to override.',
   'settings.noKey': 'No key yet.',
   'settings.noKeychain':
-    'No system keychain found (backend: {backend}). Start KWallet or GNOME Keyring, or set OPENROUTER_API_KEY.',
+    'OpenRobin cannot read or make secret.key in its app data folder. Check that your user account can write there. If secret.key is damaged, move it away and paste your key again, or set OPENROUTER_API_KEY.',
   'settings.testing': 'Testing…',
   'settings.keyStored':
-    '{message} Stored in your system keychain, never sent anywhere but OpenRouter.',
+    '{message} Stored encrypted on this computer, never sent anywhere but OpenRouter.',
   'settings.saving': 'Saving…',
   'settings.keyNotSaved': 'Key not saved.',
   'settings.saved': 'Saved.',

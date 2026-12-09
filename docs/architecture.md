@@ -41,7 +41,7 @@
   Wayland the KWin script places the window and gives it focus (`/place` in `cursor.ts`).
 - `src/main/key-trigger.ts`: double tap of Ctrl, Alt or Shift (optional `uiohook-napi`;
   X11 and macOS). On Wayland a second portal shortcut opens the box.
-- `src/main/keystore.ts`: key storage via `safeStorage`. The renderer never sees the key.
+- `src/main/keystore.ts`: key storage, encrypted with the app's own key file (`src/main/file-cipher.ts`, ADR 0008). No OS keychain. The renderer never sees the key.
 - Short-term memory: the last 3 text turns go with each request. A follow-up after 10 minutes
   idle, or tray › New conversation, starts fresh.
 - `src/main/walk.ts` + `src/shared/walkthrough.ts`: the walkthrough. The state machine is pure.

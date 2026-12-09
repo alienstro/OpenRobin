@@ -89,9 +89,9 @@ again after an update. A signed build later will fix this.
 ## Stack
 
 Electron + TypeScript ([electron-vite](https://electron-vite.org)), OpenRouter for all AI.
-Your key is pasted in Settings and stored with Electron `safeStorage` (KWallet / GNOME libsecret /
-macOS Keychain); it never leaves the main process and is only sent to openrouter.ai. If no OS
-keychain is available the app refuses to store it (set `OPENROUTER_API_KEY` instead).
+Your key is pasted in Settings and stored encrypted (AES-256-GCM) in the app data folder, with a key
+file that only your user account can read. OpenRobin never uses the OS keychain, so no system prompt
+appears. The key never leaves the main process and is only sent to openrouter.ai.
 
 ## Run it
 

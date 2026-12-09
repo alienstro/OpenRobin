@@ -74,8 +74,8 @@ The tool list (names, descriptions, schemas) and every tool result come from out
 
 - `mcp-servers.json` in the user data folder: the servers, mode `0600`. It holds **no secret**,
   because the app logs `settings.json`.
-- `mcp-secrets.json`: tokens and OAuth data, each value encrypted with Electron `safeStorage`
-  (the same rule as the OpenRouter key). With no real OS keychain the app refuses to store them.
+- `mcp-secrets.json`: tokens and OAuth data, each value encrypted with the app's own key file
+  (the same rule as the OpenRouter key, ADR 0008). No OS keychain is used.
 
 ## Limits of this version
 

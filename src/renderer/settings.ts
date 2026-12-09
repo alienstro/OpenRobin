@@ -242,10 +242,10 @@ async function loadVoices(ttsModel: string, current: string): Promise<void> {
 
 function keyHelp(): void {
   const k = snap.key
-  if (k.source === 'keychain') say(keyStatus, t('settings.keyInKeychain'), 'ok')
+  if (k.source === 'stored') say(keyStatus, t('settings.keyInKeychain'), 'ok')
   else if (k.source === 'env') say(keyStatus, t('settings.keyFromEnv'))
   else say(keyStatus, k.canStore ? t('settings.noKey') : keychainWarning())
-  if (!k.canStore && k.source !== 'keychain') keyStatus.className = 'status bad'
+  if (!k.canStore && k.source !== 'stored') keyStatus.className = 'status bad'
 }
 
 const keychainWarning = (): string => t('settings.noKeychain', { backend: snap.key.backend })
@@ -259,7 +259,7 @@ async function persistTypedKey(): Promise<boolean> {
     return false
   }
   keyInput.value = ''
-  snap.key.source = 'keychain'
+  snap.key.source = 'stored'
   return true
 }
 
@@ -271,7 +271,7 @@ testBtn.addEventListener('click', async () => {
     if (!r.ok) return say(keyStatus, r.message, 'bad')
     // A key that works is kept: store it so the success line below is true.
     if (!(await persistTypedKey())) return
-    if (snap.key.source === 'keychain') {
+    if (snap.key.source === 'stored') {
       say(keyStatus, t('settings.keyStored', { message: r.message }), 'ok')
     } else {
       say(keyStatus, r.message, 'ok')
