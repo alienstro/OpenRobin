@@ -51,21 +51,21 @@ behavior, not the code.
 
 ### How the shapes get their wobble
 
-| Approach | Trade-off |
-| --- | --- |
+| Approach              | Trade-off                                                                                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Rough.js (picked)** | The MIT library behind the Excalidraw look, about 9 kB gzip. It takes a `seed`, so the same shape gets the same wobble on each redraw. One new dependency. |
-| Own seeded jitter | No dependency, but we must write, test and maintain the path math. |
+| Own seeded jitter     | No dependency, but we must write, test and maintain the path math.                                                                                         |
 
 Picked by the assistant on "proceed". Reason: a fixed seed solves the pin shake, and it is
 the usual practice to reuse a tested library for this.
 
 ### How the model tells the robin what to draw
 
-| Approach | Trade-off |
-| --- | --- |
-| Named set only | Small tags and a reliable look. The robin cannot draw outside the set. |
-| Free sketch only | The robin can draw anything. Models draw unevenly from coordinates, and a sketch costs tokens. |
-| **Set plus free sketch (picked)** | The set covers common doodles with a good look. The sketch covers the rest. Most work. |
+| Approach                          | Trade-off                                                                                      |
+| --------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Named set only                    | Small tags and a reliable look. The robin cannot draw outside the set.                         |
+| Free sketch only                  | The robin can draw anything. Models draw unevenly from coordinates, and a sketch costs tokens. |
+| **Set plus free sketch (picked)** | The set covers common doodles with a good look. The sketch covers the rest. Most work.         |
 
 Picked by the assistant on "proceed". Reason: the user named a star and an apple. A set
 gives those a good look, and the sketch keeps "etc etc" open.

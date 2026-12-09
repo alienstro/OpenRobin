@@ -38,11 +38,13 @@
 **Goal:** A tested function that gives hand-drawn SVG paths for ring, box, arrow and line.
 
 **Files:**
+
 - Modify: `package.json`, `package-lock.json` (`npm i roughjs@^4.6.6`)
 - Create: `src/renderer/marker.ts`
 - Test: `test/marker.test.ts`
 
 **Interfaces:**
+
 - Produces: `export interface MarkerPaths { tx: number; ty: number; paths: string[] }`
 - Produces: `export function markerPaths(shape: Shape, seed: number): MarkerPaths`. The paths use coordinates local to `(tx, ty)`. The renderer applies `translate(tx, ty)`.
 - Produces: `export function labelAnchor(shape: Shape): { x: number; y: number; align: 'center' | 'start' | 'end' }`
@@ -66,12 +68,14 @@
 **Goal:** The overlay draws the Task 1 paths with the halo, the draw-on and the Kalam notes. The arrow label moves to the tail.
 
 **Files:**
+
 - Modify: `src/renderer/annotations.ts` (`draw()` and `placeLabel()`)
 - Modify: `src/renderer/overlay.css` (the annotation rules)
 - Modify: `src/renderer/index.html` (remove the `#ann-head` marker)
 - Test: `test/overlay-style.test.ts`
 
 **Interfaces:**
+
 - Consumes: `markerPaths`, `labelAnchor` (Task 1). The seed is `item.id`.
 - `draw()` puts all halo paths first, then all pen paths, in a `<g transform="translate(tx ty)">`. Each path gets `pathLength="1"` and the class `halo` or `main`.
 - Path `i` (and its halo) gets `animation-delay: i * 150ms`, so an arrow head draws after its shaft and doodle strokes draw one after another.
@@ -95,10 +99,12 @@
 **Goal:** 12 built-in doodles as polylines in a 0..100 box.
 
 **Files:**
+
 - Create: `src/shared/doodles.ts`
 - Test: `test/doodles.test.ts`
 
 **Interfaces:**
+
 - Produces: `export const DOODLE_NAMES = ['star','heart','apple','sun','cloud','smiley','check','cross','question','exclamation','lightbulb','sparkle'] as const`
 - Produces: `export type DoodleName = (typeof DOODLE_NAMES)[number]`
 - Produces: `export type Strokes = [number, number][][]` (each stroke is a list of points)
@@ -120,12 +126,14 @@
 **Goal:** A new `Shape` kind that the pins and the marker paths know.
 
 **Files:**
+
 - Modify: `src/shared/annotations.ts` (the `Shape` type only)
 - Modify: `src/shared/pins.ts` (`anchorPoint`: the centre of the box)
 - Modify: `src/renderer/marker.ts` (a `doodle` case)
 - Test: `test/marker.test.ts`
 
 **Interfaces:**
+
 - Produces: `Shape` gains `{ kind: 'doodle'; x: number; y: number; w: number; h: number; strokes: Strokes }`. `x,y` is the top-left corner, in overlay px.
 - `markerPaths` for a doodle: one Rough.js `curve` for each stroke, scaled from 0..100 to `w`×`h`. `labelAnchor` for a doodle: below the box, `align: 'center'`.
 
@@ -142,11 +150,13 @@
 **Goal:** The parser reads both tags, and `resolveTag` maps them to a `doodle` shape.
 
 **Files:**
+
 - Modify: `src/shared/tags.ts` (`Tag`, `NAMES`, `maxChars`, `parseTag`)
 - Modify: `src/shared/annotations.ts` (`resolveTag`)
 - Test: `test/tags.test.ts`, `test/annotations.test.ts`
 
 **Interfaces:**
+
 - Consumes: `isDoodleName`, `DOODLES`, `Strokes` (Task 3).
 - Produces: `Tag` gains `{ kind: 'doodle'; x: number; y: number; w: number; h: number; strokes: Strokes; label: string | null; screen: number | null }`. A `DOODLE` tag gives `x = cx - size/2`, `y = cy - size/2`, `w = h = size`.
 - `SKETCH` grammar: `[SKETCH:x,y,w,h:x y x y ...;x y ...:label:screenN]`. `maxChars('SKETCH') === 1200`.
@@ -175,11 +185,13 @@
 **Goal:** A doodle stays while the robin speaks, and it clears about 1.5 s after the speech ends, in each end state.
 
 **Files:**
+
 - Modify: `src/shared/annotations.ts` (a helper and a constant)
 - Modify: `src/main/loop.ts` (`runTags` and the end of the speech near `await session.done`, plus the `catch` path)
 - Test: `test/annotations.test.ts`
 
 **Interfaces:**
+
 - Produces: `export const DOODLE_GRACE_MS = 1500`
 - Produces: `export function speechTiedIds(items: AnnotationItem[]): number[]`: the ids of the `doodle` items.
 - `runTags`: a `doodle` item gets `holdMs: null` and no `track()` in answer mode. In step mode it acts as the other shapes do.
@@ -199,11 +211,13 @@
 **Goal:** The model knows the two tags and their rules, and the decisions have an ADR.
 
 **Files:**
+
 - Modify: `src/main/prompt.ts` (the tag list near the `ARROW`, `BOX` and `LINE` lines)
 - Modify: `docs/annotation-tags.md` (two table rows and the lifetime rule)
 - Create: `docs/adr/0012-hand-drawn-marker-and-doodles-clear-with-speech.md`
 
 **Interfaces:**
+
 - Prompt rules (copy from the spec): doodle to explain an idea or when the user asks for a drawing; no more than 2 doodles or sketches in one answer; never put a doodle on the control that the user must click; prefer `DOODLE` over `SKETCH`. List the 12 names.
 - ADR: copy the format of ADR 0011. Before you take 0012, check that no open pull request uses it (`gh pr list --state open`).
 
