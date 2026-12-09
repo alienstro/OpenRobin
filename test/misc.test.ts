@@ -39,6 +39,11 @@ describe('settings', () => {
     expect(s.showCaptions).toBe(false)
     expect('evil' in s).toBe(false)
   })
+  it('keeps "Always allow" off unless the stored value is true (ADR 0017)', () => {
+    expect(DEFAULT_SETTINGS.agentAlwaysAllow).toBe(false)
+    expect(normalizeSettings({ agentAlwaysAllow: 'yes' }).agentAlwaysAllow).toBe(false)
+    expect(normalizeSettings({ agentAlwaysAllow: true }).agentAlwaysAllow).toBe(true)
+  })
   it('accepts only known typed triggers', () => {
     expect(normalizeSettings({ typedTrigger: 'double-alt' }).typedTrigger).toBe('double-alt')
     expect(normalizeSettings({ typedTrigger: 'off' }).typedTrigger).toBe('off')

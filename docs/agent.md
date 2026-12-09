@@ -42,14 +42,19 @@ Before each action, the prompt shows next to the pointer. It names the action ("
 buttons, and the first answer from either window counts. A `type` or `key` action takes its answer
 only next to the pointer or by voice, because a click in the jobs window takes the focus from the target app. The buttons are:
 
-| Button                 | Effect                                                                                                   |
-| ---------------------- | -------------------------------------------------------------------------------------------------------- |
-| **Allow once**         | Runs this action. The next action asks again.                                                            |
-| **Allow for this job** | Runs this action, and every later action of the same kind in this job. Not offered for `type` and `key`. |
-| **Deny**               | The action does not run. The model hears that you said no.                                               |
+| Button                 | Effect                                                                                                                |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **Allow once**         | Runs this action. The next action asks again.                                                                         |
+| **Allow for this job** | Runs this action, and every later action of the same kind in this job. For `key`, only the same key combo (ADR 0017). |
+| **Deny**               | The action does not run. The model hears that you said no.                                                            |
 
-The default is to ask for each action. A grant covers one kind (`click`, `move` or `scroll`) and ends with the job. `type` and `key`
-always ask: a grant would cover other text or other keys, such as Enter, than the user saw.
+The default is to ask for each action. A grant ends with the job. It covers one kind (`click`, `move`, `scroll` or `type`), or
+one key combo for `key`: a grant on `cmd+Space` does not cover Enter or `cmd+Q`. A `type` grant covers all later text of the job,
+which the user did not see (ADR 0017). Tools and page actions always ask.
+
+**Always allow.** Settings › Agent jobs › **Always allow** runs each action with no prompt. It is off by default. Text on
+the screen can trick the model, and with this switch on nothing checks an action before it runs. The password-field
+block, the caps, Esc and a move of the mouse still work (ADR 0017).
 
 **Answer by voice.** While an action waits, hold the hotkey and say the answer (ADR 0015). That
 press does not stop the job. Only the whole phrase counts (`src/shared/agent-voice.ts`):
@@ -63,7 +68,7 @@ press does not stop the job. Only the whole phrase counts (`src/shared/agent-voi
 
 Other words leave the prompt open and show the words to say. The 90-second timeout still counts as
 **Deny**. A spoken answer takes no focus, so it also answers `type` and `key` actions. "Allow for
-this job" on a `type` or `key` action runs only that action. A press of the hotkey while no action
+this job" by voice gives the same grant as the button. A press of the hotkey while no action
 waits stops the job, as before.
 
 - `ApprovalGate` (`shared/agent-gate.ts`) fails closed. An error, a closed prompt, no answer for

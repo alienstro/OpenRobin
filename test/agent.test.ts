@@ -677,18 +677,45 @@ describe('review fixes (PR 6)', () => {
     await g.check(key('Enter'), sig())
     expect(ask).toHaveBeenCalledTimes(2)
   })
-  it('B1: a job grant on type does not cover other text', async () => {
+  it('ADR 0017: a job grant on a key covers the same combo only', async () => {
+    const ask = vi.fn(async (): Promise<Decision> => 'job')
+    const g = new ApprovalGate(ask)
+    await g.check(key('Tab'), sig())
+    expect(g.covers(key('Tab'))).toBe(true)
+    expect(g.covers(key('Enter'))).toBe(false)
+  })
+  it('ADR 0017: a job grant on type covers all typing of the job', async () => {
     const ask = vi.fn(async (): Promise<Decision> => 'job')
     const g = new ApprovalGate(ask)
     await g.check(typed('hello'), sig())
-    await g.check(typed('rm -rf ~'), sig())
-    expect(ask).toHaveBeenCalledTimes(2)
-    expect(g.granted('type')).toBe(false)
+    expect(await g.check(typed('world'), sig())).toBe(true)
+    expect(ask).toHaveBeenCalledTimes(1)
+    expect(g.covers(key('Enter'))).toBe(false)
   })
-  it('B1: the prompt offers the job grant for pointer kinds only', () => {
+  it('ADR 0017: the prompt offers the job grant for pointer, key and type actions', () => {
     expect(canGrantForJob({ kind: 'click' })).toBe(true)
-    expect(canGrantForJob({ kind: 'key' })).toBe(false)
-    expect(canGrantForJob({ kind: 'type' })).toBe(false)
+    expect(canGrantForJob({ kind: 'key' })).toBe(true)
+    expect(canGrantForJob({ kind: 'type' })).toBe(true)
+  })
+  it('ADR 0017: always allow runs every action with no prompt', async () => {
+    const ask = vi.fn(async (): Promise<Decision> => 'deny')
+    let always = true
+    const g = new ApprovalGate(ask, () => always)
+    expect(await g.check(key('Enter'), sig())).toBe(true)
+    expect(await g.check(typed('hi'), sig())).toBe(true)
+    expect(ask).not.toHaveBeenCalled()
+    always = false
+    expect(await g.check(key('Enter'), sig())).toBe(false)
+  })
+  it('ADR 0017: always allow does not run a stopped job', async () => {
+    const ctl = new AbortController()
+    ctl.abort()
+    expect(
+      await new ApprovalGate(
+        async () => 'once',
+        () => true
+      ).check(key('a'), ctl.signal)
+    ).toBe(false)
   })
   it('N1: the gate removes its abort listener', async () => {
     const ctl = new AbortController()

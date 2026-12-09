@@ -250,7 +250,10 @@ export async function startJob(task: string, routine?: string): Promise<string |
       now: Date.now,
       sleep,
       language: () => voice().answerLanguage,
-      gate: new ApprovalGate((a, signal) => askUser(a, signal)),
+      gate: new ApprovalGate(
+        (a, signal) => askUser(a, signal),
+        () => getSettings().agentAlwaysAllow
+      ),
       capture: async (signal) => {
         line = t('agent.lookingAtScreen')
         card(line)

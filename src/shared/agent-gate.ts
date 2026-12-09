@@ -7,25 +7,36 @@ import type { ActionKind, ResolvedAction } from './agent-action'
 
 export type Decision = 'once' | 'job' | 'deny'
 
-/**
- * Only these kinds can get a grant for the whole job. A `key` or `type` grant would cover other
- * keys or other text than the user saw, such as Enter after a typed command (review B1).
- */
-const JOB_GRANTABLE: ReadonlySet<ActionKind> = new Set<ActionKind>(['move', 'click', 'scroll'])
+/** Only these kinds can get a grant for the whole job. Tools and page actions always ask (ADR 0017). */
+const JOB_GRANTABLE: ReadonlySet<ActionKind> = new Set<ActionKind>([
+  'move',
+  'click',
+  'scroll',
+  'type',
+  'key'
+])
 
 /** True when the prompt may offer "Allow for this job" for the action. */
 export const canGrantForJob = (a: { kind: ActionKind }): boolean => JOB_GRANTABLE.has(a.kind)
 
+/** What a job grant covers. A key grant covers the same combo only, so Enter still asks (ADR 0017). */
+function grantOf(a: ResolvedAction): string {
+  if (a.kind !== 'key') return a.kind
+  return `key:${[...a.combo.modifiers].sort().join('+')}+${a.combo.key}`
+}
+
 export class ApprovalGate {
-  /** The action kinds that the user allowed for the whole job. */
-  private readonly grants = new Set<ActionKind>()
+  /** What the user allowed for the whole job: action kinds, and key combos. */
+  private readonly grants = new Set<string>()
 
   /**
    * `ask` shows the prompt and resolves to the choice of the user. The default is to ask for
-   * each action: only the user can start a grant, with "Allow for this job".
+   * each action: only the user can start a grant, with "Allow for this job". `always` is the
+   * "Always allow" setting, read at each action, so a change applies at once.
    */
   constructor(
-    private readonly ask: (a: ResolvedAction, signal: AbortSignal) => Promise<Decision>
+    private readonly ask: (a: ResolvedAction, signal: AbortSignal) => Promise<Decision>,
+    private readonly always: () => boolean = () => false
   ) {}
 
   /** True when the user allowed the action. */
@@ -48,13 +59,14 @@ export class ApprovalGate {
     }
     // A stop that came while the prompt showed wins over a click on "Allow".
     if (signal.aborted) return false
-    if (decision === 'job' && canGrantForJob(action)) this.grants.add(action.kind)
+    if (decision === 'job' && canGrantForJob(action)) this.grants.add(grantOf(action))
     return decision === 'once' || decision === 'job'
   }
 
-  /** True when a grant of the user answers the action with no prompt. */
+  /** True when a grant or "Always allow" answers the action with no prompt. */
   covers(action: ResolvedAction): boolean {
-    return canGrantForJob(action) && this.grants.has(action.kind)
+    if (this.always()) return true
+    return canGrantForJob(action) && this.grants.has(grantOf(action))
   }
 
   /** For the log and the tests. */

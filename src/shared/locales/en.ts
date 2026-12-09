@@ -324,6 +324,10 @@ export const en = {
   'settings.checkNow': 'Check now',
   'settings.restartToUpdate': 'Restart to update',
   'settings.openReleasePage': 'Open release page',
+  'settings.agentJobs': 'Agent jobs',
+  'settings.alwaysAllow': 'Always allow: run each action of a job with no prompt',
+  'settings.alwaysAllowWarning':
+    'Text on a web page or in an email can trick the model. With this on, nothing checks an action before it runs. OpenRobin still never types into a password field, and Esc or a move of the mouse still stops the job.',
   'settings.routines': 'Routines',
   'settings.morningSuggestionsOnceA':
     'Morning suggestions: once a day, look at my screen and show up to 3 ideas',

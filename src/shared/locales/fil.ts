@@ -339,6 +339,10 @@ export const fil: Record<MessageKey, string> = {
   'settings.checkNow': 'Tingnan ngayon',
   'settings.restartToUpdate': 'I-restart para mag-update',
   'settings.openReleasePage': 'Buksan ang release page',
+  'settings.agentJobs': 'Mga agent job',
+  'settings.alwaysAllow': 'Laging payagan: gawin ang bawat hakbang ng job nang hindi nagtatanong',
+  'settings.alwaysAllowWarning':
+    'Puwedeng linlangin ng text sa isang web page o email ang model. Kapag naka-on ito, walang sumusuri sa isang hakbang bago ito gawin. Hindi pa rin magta-type ang OpenRobin sa password field, at napapahinto pa rin ng Esc o ng paggalaw ng mouse ang job.',
   'settings.routines': 'Mga routine',
   'settings.morningSuggestionsOnceA':
     'Mga suhestiyon sa umaga: isang beses kada araw, tingnan ang screen ko at magpakita ng hanggang 3 ideya',

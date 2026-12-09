@@ -304,6 +304,7 @@ $('save').addEventListener('click', async () => {
     pinAnnotations: $<HTMLInputElement>('pin').checked,
     memoryEnabled: $<HTMLInputElement>('memory-on').checked,
     morningEnabled: $<HTMLInputElement>('morning-on').checked,
+    agentAlwaysAllow: $<HTMLInputElement>('always-allow').checked,
     updateChecks: $<HTMLInputElement>('update-on').checked,
     language: languageSelect.value,
     morningTime: $<HTMLInputElement>('morning-time').value || snap.settings.morningTime,
@@ -363,6 +364,7 @@ async function init(): Promise<void> {
   $<HTMLInputElement>('pin').checked = s.pinAnnotations
   $<HTMLInputElement>('memory-on').checked = s.memoryEnabled
   $<HTMLInputElement>('morning-on').checked = s.morningEnabled
+  $<HTMLInputElement>('always-allow').checked = s.agentAlwaysAllow
   $<HTMLInputElement>('update-on').checked = s.updateChecks
   languageSelect.value = s.language
   showVoiceNote()

@@ -30,8 +30,8 @@ The user also wanted to answer the approval prompt (**Allow once**, **Allow for 
 
 ## Consequences
 
-- All rules of the approval gate stay: each action needs a yes, the timeout counts as **Deny**,
-  and `type` and `key` get no job-wide grant.
+- All rules of the approval gate stay: each action needs a yes, and the timeout counts as
+  **Deny**. ADR 0017 later added job grants for `type` and `key`, and "Always allow".
 - A speech-to-text error can only allow an action when it gives one whole answer phrase, such as
   "yes". The prompt shows the action before the user speaks.
 - The answer words are English in all languages. The Filipino hint names them in quotes.
