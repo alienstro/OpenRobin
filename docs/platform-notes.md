@@ -106,19 +106,20 @@ On X11 and macOS the app polls `screen.getCursorScreenPoint()`.
 **Status: nothing here ran on a Mac. CI checks the build and the unit tests. Items marked
 _unverified_ need a test by the owner.**
 
-| Part              | How it works on macOS                                                                                                                                                                 | State      |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| Overlay           | `type: 'panel'`, `enableLargerThanScreen`, `setAlwaysOnTop(true, 'screen-saver')`, `setVisibleOnAllWorkspaces(..., { visibleOnFullScreen, skipTransformProcessType })`, click-through | unverified |
-| Several displays  | One overlay per display. Bounds are in DIPs, so Retina needs no change.                                                                                                               | unverified |
-| Cursor            | `screen.getCursorScreenPoint()`, polled every 16 ms. No KWin script.                                                                                                                  | unverified |
-| Screen capture    | `desktopCapturer` (ScreenCaptureKit on macOS 14+), one image for each display                                                                                                         | unverified |
-| Screen permission | `getMediaAccessStatus('screen')` before and after the capture. A dialog offers **Open System Settings** (one per 30 s).                                                               | unverified |
-| Push-to-talk      | Hold **Ctrl+Option** (key down and key up) through `uiohook-napi`. A 150 ms gate and a "no other key" rule keep Ctrl+Option+Arrow from starting it.                                   | unverified |
-| Hotkey fallback   | Without Accessibility: `globalShortcut` Ctrl+Option+Space as a toggle: press to start, press again to send (ADR 0010). The app switches to the key hook when you allow Accessibility. | unverified |
-| Typed question    | Double-tap Ctrl (or Alt, Shift) through the same key hook. Needs Accessibility.                                                                                                       | unverified |
-| Microphone        | `askForMediaAccess('microphone')` in the tour, and at start when macOS was never asked                                                                                                | unverified |
-| Tray              | `trayTemplate.png` and `@2x` (a template image that the menu bar tints). No Dock icon: `app.dock.hide()` and `LSUIElement`.                                                           | unverified |
-| Packaging         | `electron-builder.yml`: one `.dmg` for `arm64` and one for `x64`. Built by the `check-mac` CI job.                                                                                    | CI builds  |
+| Part              | How it works on macOS                                                                                                                                                                              | State               |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Overlay           | `type: 'panel'`, `enableLargerThanScreen`, `setAlwaysOnTop(true, 'screen-saver')`, `setVisibleOnAllWorkspaces(..., { visibleOnFullScreen, skipTransformProcessType })`, click-through              | unverified          |
+| Several displays  | One overlay per display. Bounds are in DIPs, so Retina needs no change.                                                                                                                            | unverified          |
+| Cursor            | `screen.getCursorScreenPoint()`, polled every 16 ms. No KWin script.                                                                                                                               | unverified          |
+| Screen capture    | `desktopCapturer` (ScreenCaptureKit on macOS 14+), one image for each display                                                                                                                      | unverified          |
+| Screen permission | `getMediaAccessStatus('screen')` before and after the capture. A dialog offers **Open System Settings** (one per 30 s).                                                                            | unverified          |
+| Push-to-talk      | Hold **Ctrl+Option** (key down and key up) through `uiohook-napi`. A 150 ms gate and a "no other key" rule keep Ctrl+Option+Arrow from starting it.                                                | unverified          |
+| Hotkey fallback   | Without Accessibility: `globalShortcut` Ctrl+Option+Space as a toggle: press to start, press again to send (ADR 0010). The app switches to the key hook when you allow Accessibility.              | unverified          |
+| Typed question    | Double-tap Ctrl (or Alt, Shift) through the same key hook. Needs Accessibility.                                                                                                                    | unverified          |
+| Microphone        | `askForMediaAccess('microphone')` in the tour, and at start when macOS was never asked                                                                                                             | unverified          |
+| Tray              | `trayTemplate.png` and `@2x` (a template image that the menu bar tints). No Dock icon: `app.dock.hide()` and `LSUIElement`.                                                                        | unverified          |
+| App icon          | `build/icon.png`: the robin on a Marker navy tile, 1024 px on the Apple icon grid, so macOS 26 adds no gray tile (ADR 0011). Make it again with `python3 scripts/make-app-icon.py` (needs Pillow). | checked on macOS 26 |
+| Packaging         | `electron-builder.yml`: one `.dmg` for `arm64` and one for `x64`. Built by the `check-mac` CI job.                                                                                                 | CI builds           |
 
 **Why Ctrl+Option and not Ctrl+Option+Space.** macOS binds Ctrl+Option+Space to "select the next
 input source" when the user has more than one keyboard layout. A modifier-only chord has no such
