@@ -224,6 +224,13 @@ export const fil: Record<MessageKey, string> = {
   'jobs.steps.one': '{n} hakbang',
   'jobs.steps.other': '{n} hakbang',
   'jobs.input': 'Input: {backend}',
+  // Jobs window and panel, Marker look (issue 31)
+  'jobs.askAllow': 'Gusto itong gawin ng OpenRobin: {action}',
+  'jobs.liveStatus': '{status}. {hint}',
+  'jobs.answerInPanel':
+    'Sumagot sa card sa tabi ng pointer. Kapag nag-click dito, mawawala ang focus sa app na tatanggap ng pagta-type.',
+  'panel.enterAsks': '<kbd>Enter</kbd> para magtanong',
+  'panel.escCloses': '<kbd>Esc</kbd> para isara',
   'overlay.openrobinOverlay': 'openrobin overlay',
   'onboarding.welcomeToOpenrobin': 'Welcome sa OpenRobin',
   'onboarding.sixQuickStepsYou': 'Anim na mabilis na hakbang. Puwede mong laktawan ang alinman.',

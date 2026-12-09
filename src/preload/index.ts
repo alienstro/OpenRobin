@@ -57,6 +57,7 @@ if (page.endsWith('panel.html')) {
     start: (task) => ipcRenderer.invoke(IPC.jobsStart, task),
     stop: () => ipcRenderer.send(IPC.jobsStop),
     clearHistory: () => ipcRenderer.invoke(IPC.jobsClear),
+    answer: (action) => ipcRenderer.send(IPC.jobsAnswer, action),
     onUpdate: on(IPC.jobsUpdate)
   }
   contextBridge.exposeInMainWorld('openrobinJobs', jobsApi)

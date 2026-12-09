@@ -110,6 +110,9 @@
   --text-lead: 16px;
   --text-title: 22px;
   color-scheme: light;
+  /* The colour of a job that reached a limit, and the shadow of a floating card (issue 31). */
+  --warn: #8a4b00;
+  --shadow: 0 12px 30px rgb(23 32 43 / 18%);
 }
 
 /* The answer text of the overlay is larger than the body text, because it floats over any app (issue 32). */

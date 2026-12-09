@@ -1,8 +1,7 @@
-:root {
-  --pill: #2a2f3a;
-  --night: rgb(16 18 23 / 92%);
+/* The panel in the Marker look: white cards on a transparent window (issue 31). */
+* {
+  box-sizing: border-box;
 }
-
 html,
 body {
   margin: 0;
@@ -10,82 +9,124 @@ body {
   height: 100%;
   overflow: hidden;
   background: transparent;
-  font-family: var(--font-body);
-  color: #eceef3;
+  color: var(--ink);
+  font: var(--text-body)/1.45 var(--font-body);
+}
+p {
+  margin: 0;
+}
+.muted {
+  color: var(--muted);
 }
 
-/* The typed question: a dark pill with an orange send button. */
+/* The margin leaves room for the shadow inside the window. */
+.card {
+  margin: 8px 16px 28px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+
+/* Controls: 44px high, pen blue for the main action. */
+button {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 var(--text-body) var(--font-body);
+  cursor: pointer;
+}
+button.primary {
+  border-color: var(--pen);
+  background: var(--pen);
+  color: var(--paper);
+}
+button.small {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button:focus-visible,
+input:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+/* The typed question. */
 .ask {
+  display: grid;
+  gap: 8px;
+}
+.ask-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  box-sizing: border-box;
-  height: 48px;
-  margin: 8px 0;
-  padding: 6px 6px 6px 16px;
-  border-radius: 999px;
-  background: var(--night);
-  border: 1px solid #3a3f4b;
-  box-shadow: 0 4px 16px rgb(0 0 0 / 35%);
+  gap: 10px;
 }
-.ask[hidden],
-.pills[hidden],
-.walk[hidden],
-.agent-approve[hidden],
-.walk-buttons[hidden] {
-  display: none;
+.ask-row img,
+.head img {
+  flex-shrink: 0;
 }
 .ask input {
   flex: 1;
   min-width: 0;
+  height: 44px;
+  padding: 0 4px;
   border: 0;
-  outline: 0;
   background: transparent;
-  color: #fff;
-  font: 14px var(--font-body);
+  color: var(--ink);
+  font: 17px var(--font-body);
+  text-overflow: ellipsis;
 }
 .ask input::placeholder {
-  color: #a3a9b7;
+  color: var(--muted);
 }
-.ask button {
-  border: 0;
-  border-radius: 999px;
-  padding: 8px 16px;
-  background: var(--pen);
-  /* A light edge gives the pen-blue button 3:1 against the dark glass (issue 28). */
-  box-shadow: inset 0 0 0 1px var(--paper);
-  color: var(--paper);
-  font: 600 13px var(--font-body);
-  cursor: pointer;
+.hint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 13px;
+  color: var(--muted);
 }
-.ask button:disabled {
-  opacity: 0.4;
-  cursor: default;
+kbd {
+  padding: 0 6px;
+  border: 1px solid var(--field-border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--ink);
+  font: 700 12px var(--font-body);
 }
 
-/* Follow-up suggestions: one dark pill each. */
+/* Follow-up questions: Marker outline pills, stacked to the left. */
 .pills {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
-  padding: 6px 0;
+  gap: 8px;
+  padding: 6px 16px;
 }
 .pill {
   max-width: 100%;
-  box-sizing: border-box;
+  min-height: 36px;
+  height: 36px;
   overflow: hidden;
-  border: 1px solid #3a3f4b;
+  padding: 0 16px;
+  border: 1px solid var(--field-border);
   border-radius: 999px;
-  padding: 7px 14px;
-  background: var(--night);
-  color: #fff;
-  font: 13px var(--font-body);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
-  cursor: pointer;
-  box-shadow: 0 3px 10px rgb(0 0 0 / 30%);
   animation: rise 220ms ease both;
 }
 .pill:nth-child(2) {
@@ -94,11 +135,8 @@ body {
 .pill:nth-child(3) {
   animation-delay: 120ms;
 }
-.pill:hover,
-.pill:focus-visible {
-  border-color: var(--paper);
-  outline: 0;
-  background: var(--pill);
+.pill:hover {
+  border-color: var(--pen);
 }
 @keyframes rise {
   from {
@@ -107,41 +145,27 @@ body {
   }
 }
 
-/* The walkthrough card: one step, a progress bar, Stop and Next. */
-.walk {
-  box-sizing: border-box;
-  margin: 4px 0;
-  padding: 12px 14px 12px;
-  border-radius: 16px;
-  background: var(--night);
-  border: 1px solid #3a3f4b;
-  box-shadow: 0 4px 16px rgb(0 0 0 / 35%);
-}
-.walk-head {
+/* The walkthrough step and the agent card share the head row. */
+.head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: #a3a9b7;
+  gap: 12px;
 }
-.walk-title {
+.head-text {
   flex: 1;
   min-width: 0;
+  display: grid;
+}
+.title {
   overflow: hidden;
-  font-weight: 600;
-  color: #eceef3;
+  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.walk-count {
-  color: var(--paper);
-  font-weight: 600;
-}
-.walk-caption {
-  margin: 8px 0;
-  font-size: 14px;
+.instruction {
+  margin: 12px 0 10px;
+  font-size: 17px;
   line-height: 1.4;
-  color: #fff;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -150,82 +174,72 @@ body {
 .walk-bar {
   height: 3px;
   border-radius: 3px;
-  background: #2a2f3a;
+  background: var(--rule);
   overflow: hidden;
 }
 .walk-bar i {
   display: block;
   height: 100%;
-  background: var(--paper);
+  background: var(--pen);
   transition: width 240ms ease;
 }
-.walk-buttons {
+.buttons {
   display: flex;
   justify-content: flex-end;
+  margin-top: 12px;
+}
+
+/* The agent card. The pen-blue bar says that OpenRobin controls the input. */
+.agent {
+  border-top: 6px solid var(--pen);
+}
+.control-title {
+  font-size: 17px;
+  line-height: 1.3;
+}
+.meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
   margin-top: 10px;
 }
-.walk-buttons button {
-  border: 1px solid var(--paper);
-  border-radius: 999px;
-  padding: 7px 18px;
-  background: var(--pen);
-  color: var(--paper);
-  font: 600 13px var(--font-body);
-  cursor: pointer;
-}
-.walk-buttons button.secondary {
-  background: transparent;
-  border-color: #3a3f4b;
-  color: #eceef3;
-}
-.walk-buttons button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.walk-buttons button:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-}
-
-/* The agent card and the approval prompt. The red dot says that OpenRobin controls the input. */
-.agent {
-  border-color: #e5484d;
-}
-.live-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #e5484d;
-  box-shadow: 0 0 0 3px rgb(229 72 77 / 30%);
-}
 .agent-task {
-  margin: 8px 0 0;
-  font-size: 12px;
-  color: #a3a9b7;
+  margin-top: 6px;
   overflow: hidden;
+  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.agent .walk-caption {
-  margin: 4px 0;
+.approve {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
 }
-.agent-hint {
-  margin: 0;
-  font-size: 11px;
-  color: #a3a9b7;
-}
-.agent-action {
-  margin: 8px 0 0;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: #2a2f3a;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.35;
-  color: #fff;
+.question {
+  /* The window gets APPROVE_HEIGHT plus the question lines, and a short screen cuts it (issue 31). */
+  max-height: max(52px, calc(100vh - 386px));
+  overflow-y: auto;
+  font-size: 18px;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
-.agent-approve .walk-buttons {
-  flex-wrap: wrap;
+.hl {
+  background: linear-gradient(
+    transparent 55%,
+    var(--highlighter) 55%,
+    var(--highlighter) 90%,
+    transparent 90%
+  );
+  color: inherit;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Last, so that it wins over each display rule above. */
+[hidden] {
+  display: none;
 }

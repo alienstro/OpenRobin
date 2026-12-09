@@ -58,6 +58,8 @@ export const IPC = {
   jobsStart: 'jobs:start',
   jobsStop: 'jobs:stop',
   jobsClear: 'jobs:clear',
+  /** jobs window -> main: the answer to the permission request (issue 31). */
+  jobsAnswer: 'jobs:answer',
   /** main -> jobs window: the state changed. */
   jobsUpdate: 'jobs:update',
 
@@ -282,7 +284,17 @@ export interface JobsSnapshot {
   blocked: string
   /** The name of the input backend, for the footer. */
   backend: string
+  /** How to take back control while a job runs, or ''. */
+  hint: string
+  /**
+   * The action that waits for the user, as in the panel, or null. With `keys` (type, key) only the
+   * panel takes the answer: a click in the jobs window takes the focus from the target app.
+   */
+  approve: (NonNullable<AgentCard['approve']> & { keys: boolean }) | null
 }
+
+/** An answer to the permission request. Stop has its own button. */
+export type JobsAnswer = Exclude<AgentCardAction, 'stop'>
 
 export interface JobsApi {
   get(): Promise<JobsSnapshot>
@@ -290,6 +302,7 @@ export interface JobsApi {
   start(task: string): Promise<string | null>
   stop(): void
   clearHistory(): Promise<void>
+  answer(action: JobsAnswer): void
   onUpdate(cb: (s: JobsSnapshot) => void): void
 }
 

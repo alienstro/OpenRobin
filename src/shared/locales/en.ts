@@ -215,6 +215,13 @@ export const en = {
   'jobs.steps.one': '{n} step',
   'jobs.steps.other': '{n} steps',
   'jobs.input': 'Input: {backend}',
+  // Jobs window and panel, Marker look (issue 31)
+  'jobs.askAllow': 'OpenRobin wants to do this: {action}',
+  'jobs.liveStatus': '{status}. {hint}',
+  'jobs.answerInPanel':
+    'Answer in the card next to the pointer. A click here takes the focus from the app that gets the typing.',
+  'panel.enterAsks': '<kbd>Enter</kbd> asks',
+  'panel.escCloses': '<kbd>Esc</kbd> closes',
   'overlay.openrobinOverlay': 'openrobin overlay',
   'onboarding.welcomeToOpenrobin': 'Welcome to OpenRobin',
   'onboarding.sixQuickStepsYou': 'Six quick steps. You can skip any of them.',

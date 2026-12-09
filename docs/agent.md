@@ -10,7 +10,9 @@ you the action, and runs it only after you say yes.
   also work).
 
 The jobs window hides when it holds the focus as the job starts, so that it cannot catch the typing of the agent.
-It shows the live steps, a **Stop** button and the history of past jobs. The history holds text
+It shows the live steps, a **Stop** button and the history of past jobs. While an action waits
+for your answer, the jobs window also shows the permission card under that step (ADR 0007). An
+answer there hides the jobs window again, for the same reason. The history holds text
 only (the task, the steps, the result, the tokens). OpenRobin never keeps a screenshot.
 
 ## The step loop
@@ -32,7 +34,9 @@ screenshot ─► model (one JSON action) ─► approval prompt ─► action �
 ## Approval: no action without a yes
 
 Before each action, the prompt shows next to the pointer. It names the action ("Click at
-'Save button'"), and the overlay draws a ring on the target. The buttons are:
+'Save button'"), and the overlay draws a ring on the target. The jobs window shows the same
+buttons, and the first answer from either window counts. A `type` or `key` action takes its answer
+only next to the pointer, because a click in the jobs window takes the focus from the target app. The buttons are:
 
 | Button                 | Effect                                                                                                   |
 | ---------------------- | -------------------------------------------------------------------------------------------------------- |

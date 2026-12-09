@@ -11,61 +11,76 @@
     <link rel="stylesheet" href="./panel.css" />
   </head>
   <body>
-    <form id="ask" class="ask" hidden>
-      <input
-        id="text"
-        type="text"
-        maxlength="500"
-        autocomplete="off"
-        spellcheck="false"
-        placeholder="Type a question for OpenRobin"
-        data-i18n-placeholder="panel.askPlaceholder"
-        aria-label="Question for OpenRobin"
-        data-i18n-aria-label="panel.askLabel"
-      />
-      <button type="submit" aria-label="Ask" data-i18n-aria-label="panel.ask" data-i18n="panel.ask">
-        Ask
-      </button>
+    <form id="ask" class="card ask" hidden>
+      <div class="ask-row">
+        <img src="./assets/mascot/robin-listening.png" alt="" width="40" height="40" />
+        <input
+          id="text"
+          type="text"
+          maxlength="500"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Type a question for OpenRobin"
+          data-i18n-placeholder="panel.askPlaceholder"
+          aria-label="Question for OpenRobin"
+          data-i18n-aria-label="panel.askLabel"
+        />
+        <button
+          type="submit"
+          class="primary"
+          aria-label="Ask"
+          data-i18n-aria-label="panel.ask"
+          data-i18n="panel.ask"
+        >
+          Ask
+        </button>
+      </div>
+      <p class="hint">
+        <span data-i18n="panel.enterAsks"><kbd>Enter</kbd> asks</span>
+        <span data-i18n="panel.escCloses"><kbd>Esc</kbd> closes</span>
+      </p>
     </form>
     <div id="pills" class="pills" hidden></div>
-    <section id="walk" class="walk" aria-live="polite" hidden>
-      <div class="walk-head">
-        <img src="./assets/mascot/robin-pointing.png" alt="" width="28" height="28" />
-        <span id="walk-title" class="walk-title"></span>
-        <span id="walk-count" class="walk-count"></span>
+    <section id="walk" class="card walk" aria-live="polite" hidden>
+      <div class="head">
+        <img src="./assets/mascot/robin-pointing.png" alt="" width="40" height="40" />
+        <div class="head-text">
+          <span id="walk-title" class="title"></span>
+          <span id="walk-count" class="muted"></span>
+        </div>
+        <button id="walk-stop" type="button" class="small" data-i18n="common.stop">Stop</button>
       </div>
-      <p id="walk-caption" class="walk-caption"></p>
+      <p id="walk-caption" class="instruction"></p>
       <div class="walk-bar" aria-hidden="true"><i id="walk-bar"></i></div>
-      <div class="walk-buttons">
-        <button id="walk-stop" type="button" class="secondary" data-i18n="common.stop">Stop</button>
-        <button id="walk-next" type="button" data-i18n="common.next">Next</button>
+      <div class="buttons">
+        <button id="walk-next" type="button" class="primary" data-i18n="common.next">Next</button>
       </div>
     </section>
-    <section id="agent" class="walk agent" aria-live="polite" hidden>
-      <div class="walk-head">
-        <span class="live-dot" aria-hidden="true"></span>
-        <span class="walk-title" data-i18n="panel.inControl">OpenRobin is in control</span>
-        <span id="agent-count" class="walk-count"></span>
-      </div>
-      <p id="agent-task" class="agent-task"></p>
-      <p id="agent-line" class="walk-caption"></p>
-      <p id="agent-hint" class="agent-hint"></p>
-      <div id="agent-approve" class="agent-approve" hidden>
-        <p id="agent-action" class="agent-action"></p>
-        <div class="walk-buttons">
-          <button id="agent-deny" type="button" class="secondary" data-i18n="panel.deny">
-            Deny
-          </button>
-          <button id="agent-job" type="button" class="secondary" data-i18n="panel.allowJob">
-            Allow for this job
-          </button>
-          <button id="agent-once" type="button" data-i18n="panel.allowOnce">Allow once</button>
+    <section id="agent" class="card agent" aria-live="polite" hidden>
+      <div class="head">
+        <img src="./assets/mascot/robin-thinking.png" alt="" width="44" height="44" />
+        <div class="head-text">
+          <strong class="control-title" data-i18n="panel.inControl">OpenRobin is in control</strong>
+          <span id="agent-hint" class="muted"></span>
         </div>
       </div>
-      <div id="agent-bar" class="walk-buttons">
-        <button id="agent-stop" type="button" class="secondary" data-i18n="common.stop">
-          Stop
-        </button>
+      <div class="meta">
+        <span id="agent-count" class="muted"></span>
+        <button id="agent-stop" type="button" class="small" data-i18n="common.stop">Stop</button>
+      </div>
+      <p id="agent-task" class="agent-task"></p>
+      <p id="agent-line" class="muted"></p>
+      <div id="agent-approve" class="approve" hidden>
+        <p id="agent-action" class="question"></p>
+        <div class="stack">
+          <button id="agent-once" type="button" class="primary" data-i18n="panel.allowOnce">
+            Allow once
+          </button>
+          <button id="agent-job" type="button" data-i18n="panel.allowJob">
+            Allow for this job
+          </button>
+          <button id="agent-deny" type="button" data-i18n="panel.deny">Deny</button>
+        </div>
       </div>
     </section>
     <script type="module" src="./panel.ts"></script>

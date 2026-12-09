@@ -22,3 +22,14 @@ const OUTCOME = {
 export const statusLabel = (status: JobRecord['status']): string => t(STATUS[status])
 export const outcomeLabel = (outcome: JobRecord['steps'][number]['outcome']): string =>
   t(OUTCOME[outcome])
+
+/** The mark of a step in the jobs window: a check mark only for a step that ran (issue 31). */
+export const stepMark = (outcome: JobRecord['steps'][number]['outcome']): 'check' | 'cross' =>
+  outcome === 'ok' ? 'check' : 'cross'
+
+/** The text before and after the action in a permission question, in the language of the app. */
+export function questionParts(): [string, string] {
+  // A NUL cannot be in a catalog text, so it marks the place of {action}.
+  const [before = '', after = ''] = t('jobs.askAllow', { action: '\0' }).split('\0')
+  return [before, after]
+}
