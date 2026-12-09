@@ -45,7 +45,7 @@ export function openJobsWindow(): void {
     minWidth: 480,
     minHeight: 480,
     title: t('window.jobs'),
-    backgroundColor: '#101217',
+    backgroundColor: '#ffffff',
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
