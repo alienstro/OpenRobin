@@ -27,8 +27,8 @@ with no network.
   files. They are the Latin and Latin Extended subsets from Google Fonts, with the
   `unicode-range` of each subset. No window loads a font from the network, and no npm package
   holds the fonts.
-- The type scale keeps the sizes that the windows used before (12, 14, 16 and 22 px). The design
-  canvas gave no other numbers.
+- The type scale keeps the sizes that the windows used before (12, 14, 16 and 22 px). The overlay
+  answer adds one size, `--text-answer` (17 px), because it floats over any app (#32).
 - `test/design-tokens.test.ts` checks the links, the values, the font files, the licences and the
   CSP of each window.
 

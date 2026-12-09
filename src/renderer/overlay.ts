@@ -191,7 +191,9 @@ window.openrobin.onBubble((b: BubbleMessage | null) => {
   window.clearTimeout(bubbleTimer)
   if (!b || (b.kind === 'answer' && !config.showCaptions)) return hideBubble()
   bubble.textContent = b.text
-  bubble.classList.toggle('error', b.kind === 'error')
+  // shortcut: main sends "loop.noSpeech" as 'info' (issue 32), so its text marks it as an error.
+  // Send it as 'error' in src/main/loop.ts, then remove the text check.
+  bubble.classList.toggle('error', b.kind === 'error' || b.text === t('loop.noSpeech'))
   bubble.classList.add('show')
   placeBubble()
   wake()

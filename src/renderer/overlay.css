@@ -1,6 +1,6 @@
 :root {
   --pill: #2a2f3a;
-  --night: rgb(16 18 23 / 86%);
+  --lift: 0 10px 26px color-mix(in srgb, var(--ink) 16%, transparent);
 }
 
 html,
@@ -182,20 +182,20 @@ body.pointing.mirror .p-pointing {
   white-space: nowrap;
 }
 
-/* ---- caption bubble ---- */
+/* ---- caption bubble: opaque paper, so the text keeps its contrast on any app below ---- */
 .bubble {
   position: absolute;
   left: 0;
   top: 0;
   max-width: 320px;
-  padding: 10px 14px;
-  border-radius: 12px 12px 12px 4px;
+  padding: 16px 18px;
+  border-radius: var(--radius);
   background: var(--paper);
   color: var(--ink);
-  font-size: 14px;
-  line-height: 1.4;
+  font-size: var(--text-answer);
+  line-height: 1.5;
   white-space: pre-wrap;
-  box-shadow: 0 4px 16px rgb(0 0 0 / 30%);
+  box-shadow: var(--lift);
   opacity: 0;
   pointer-events: none;
   transition: opacity 300ms ease;
@@ -205,11 +205,8 @@ body.pointing.mirror .p-pointing {
   opacity: 1;
 }
 .bubble.error {
-  background: #fde8e4;
-  border-left: 4px solid #d8452b;
-}
-.bubble.flip {
-  border-radius: 12px 12px 4px 12px;
+  color: var(--danger);
+  border-left: 4px solid var(--danger);
 }
 
 /* ---- pointing ---- */
@@ -251,17 +248,32 @@ body.pointing.mirror .p-pointing {
 .ann-layer .ann.out {
   opacity: 0;
 }
-.ann-layer .halo {
-  fill: none;
-  stroke: rgb(255 255 255 / 70%);
-  stroke-width: 7;
-  stroke-linecap: round;
-}
+.ann-layer .halo,
 .ann-layer .main {
   fill: none;
-  stroke: var(--pen);
-  stroke-width: 3;
   stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* A light halo keeps the pen-blue marks visible on a dark app (issue 28). */
+.ann-layer .halo {
+  stroke: var(--paper);
+  stroke-opacity: 0.7;
+  stroke-width: 8;
+}
+.ann-layer .main {
+  stroke: var(--pen);
+  stroke-width: 4;
+}
+/* Only the box is dashed. The halo is dashed too, so it does not show as a solid frame. */
+.ann-layer .box {
+  stroke-dasharray: 10 8;
+}
+/* Round caps add 4px to each end of an 8px halo dash and close the gaps.
+   Butt dashes match the main dash with its 2px caps. */
+.ann-layer .box.halo {
+  stroke-linecap: butt;
+  stroke-dasharray: 14 4;
+  stroke-dashoffset: 2;
 }
 /* The arrowhead takes the pen colour from CSS, because an SVG attribute cannot use var() (issue 28). */
 #ann-head path {
@@ -269,10 +281,6 @@ body.pointing.mirror .p-pointing {
 }
 .ann-layer .box.main {
   fill: color-mix(in srgb, var(--pen) 14%, transparent);
-}
-.ann-layer .ann-arrow .main,
-.ann-layer .ann-line .main {
-  stroke-width: 4;
 }
 .ann-layer .ann-ring circle {
   transform-box: fill-box;
@@ -322,22 +330,29 @@ body:not(.primary) .hint {
   display: none;
 }
 
-/* ---- hint pill + debug HUD ---- */
+/* ---- hint + debug HUD ---- */
 .hint {
   position: absolute;
   right: 16px;
   bottom: 16px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: var(--night);
-  color: #eceef3;
-  font-size: 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--text-body);
+  box-shadow: var(--lift);
   transition: opacity 400ms ease;
 }
 .hint kbd {
-  font: inherit;
-  font-weight: 600;
-  color: #fff;
+  font-family: inherit;
+  font-size: var(--text-body);
+  font-weight: 700;
+  padding: 1px 6px;
+  border: 1px solid var(--field-border);
+  border-bottom-width: 3px;
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
 }
 [data-state='listening'] .hint,
 [data-state='thinking'] .hint,
