@@ -32,8 +32,8 @@ and a newer electron-builder.
 - A change to the robin drawing or to `--pen` needs a new run of the script.
 - The 512 px drawing grows about 2.4 times, so the icon is a little soft at full size. A larger
   drawing fixes this.
-- The icon has no Liquid Glass layers, so the dark and tinted icon modes of macOS 26 do not change
-  its colors.
+- The icon has no Liquid Glass layers. Nobody has tested it in the Dark, Tinted and Clear icon
+  styles of macOS 26.
 - The Linux app menu shows the same tile, with the clear 100 px inset around it.
 - A change to the icon size of the Linux build also needs a change to `packaging/aur/PKGBUILD`.
 
