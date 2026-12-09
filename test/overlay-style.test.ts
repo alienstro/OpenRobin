@@ -114,6 +114,12 @@ describe('overlay pen marks', () => {
     expect(contrast(token('--pen'), token('--paper'))).toBeGreaterThanOrEqual(4.5)
   })
 
+  it('wraps a long label inside its note', () => {
+    has('.ann-label', 'max-width: 260px;')
+    has('.ann-label', 'white-space: normal;')
+    expect(rule('.ann-label')).not.toContain('nowrap')
+  })
+
   it('uses no raw colour in the restyled rules', () => {
     const raw = /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i
     for (const s of [
