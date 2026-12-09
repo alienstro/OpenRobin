@@ -3,6 +3,7 @@ import type { SettingsSnapshot } from '../shared/ipc'
 import type { UpdateState } from '../shared/update'
 import { LOCALES } from '../shared/locales'
 import { applyI18n, onExternalLink, t, tn } from './i18n'
+import { currentSection, markCurrent, SPY_LINE } from './settings-menu'
 
 applyI18n()
 import { filterModels, suggestions, type ModelInfo, type ModelKind } from '../shared/models'
@@ -53,7 +54,21 @@ class ModelCombo {
     this.list.id = `${id}-list`
     this.list.setAttribute('role', 'listbox')
     this.list.hidden = true
-    field.append(i)
+    // The chevron is a mouse aid only: Tab skips it, and the arrow keys open the list (issue 29).
+    const chevron = document.createElement('button')
+    chevron.type = 'button'
+    chevron.className = 'chevron'
+    chevron.tabIndex = -1
+    chevron.setAttribute('aria-hidden', 'true')
+    chevron.innerHTML =
+      '<svg viewBox="0 0 16 16"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    // A new focus opens "Suggested", as a click in the field does.
+    chevron.addEventListener('mousedown', (e) => {
+      e.preventDefault()
+      i.blur()
+      i.focus()
+    })
+    field.append(i, chevron)
     host.append(field, this.list)
 
     i.addEventListener('focus', () => {
@@ -630,3 +645,16 @@ void loadMemory()
 void loadApps()
 void loadRoutines()
 void loadBrowser()
+
+// The side menu: a link scrolls to its section, and the section in view has the highlighter (issue 29).
+const content = document.querySelector('main') as HTMLElement
+const menuLinks = [...document.querySelectorAll<HTMLAnchorElement>('.menu a')]
+const sections = menuLinks.map((a) => $(a.hash.slice(1)).closest('section') as HTMLElement)
+function spy(): void {
+  const top = content.getBoundingClientRect().top
+  const tops = sections.map((sec) => sec.getBoundingClientRect().top - top)
+  markCurrent(menuLinks, currentSection(tops, SPY_LINE))
+}
+content.addEventListener('scroll', spy, { passive: true })
+menuLinks.forEach((a, n) => a.addEventListener('click', () => markCurrent(menuLinks, n)))
+spy()

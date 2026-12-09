@@ -278,7 +278,6 @@ export const fil: Record<MessageKey, string> = {
   'settings.getKeyHelp':
     '<a>Kumuha sa openrouter.ai</a>. Gamitin ang sarili mong key: walang server sa pagitan.',
   'settings.openrobinSettings': 'Settings ng OpenRobin',
-  'settings.yourAiBuddyNext': 'Ang AI buddy mo sa tabi ng cursor.',
   'settings.apiKey': 'API key',
   'settings.testKey': 'I-test ang key',
   'settings.models': 'Mga model',
@@ -489,5 +488,10 @@ export const fil: Record<MessageKey, string> = {
   'browser.noneConnected': 'Walang nakakonektang naka-pair na browser.',
   'browser.noAnswer': 'Hindi sumagot ang browser sa takdang oras.',
   'stream.failed': 'Nabigo ang stream ng model.',
-  'tray.agentWorking': 'Agent: gumagana…'
+  'tray.agentWorking': 'Agent: gumagana…',
+  // Settings window side menu (issue 29).
+  'settings.groupBasics': 'Mga pangunahin',
+  'settings.groupYouAndApp': 'Ikaw at ang app',
+  'settings.groupAgent': 'Agent',
+  'settings.robinNote': 'Kailangan ko muna ang key. Maayos na ang default ng iba.'
 }
