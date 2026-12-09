@@ -111,3 +111,8 @@
   --text-title: 22px;
   color-scheme: light;
 }
+
+/* The answer text of the overlay is larger than the body text, because it floats over any app (issue 32). */
+:root {
+  --text-answer: 17px;
+}

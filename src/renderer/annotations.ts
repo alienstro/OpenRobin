@@ -77,7 +77,7 @@ export class Annotations {
 
   private draw(entry: Live): void {
     const shape = entry.item.shape
-    // Each shape is drawn twice: a wide white halo, then the orange stroke on top.
+    // Each shape is drawn twice: a wide light halo, then the pen stroke on top (overlay.css).
     const one = (halo: boolean): SVGElement => {
       const cls = halo ? 'halo' : 'main'
       switch (shape.kind) {
