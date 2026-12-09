@@ -37,6 +37,7 @@
     "electron-vite": "^6.0.0",
     "eslint": "^10.0.0",
     "prettier": "^3.6.0",
+    "roughjs": "^4.6.6",
     "typescript": "^6.0.0",
     "typescript-eslint": "^8.40.0",
     "vite": "^8.0.0",
