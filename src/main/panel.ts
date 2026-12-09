@@ -19,7 +19,7 @@ import { log } from './log'
 
 const WIDTH = 400
 // The Marker cards are taller, and a card keeps 36px for its shadow (issue 31).
-const ASK_HEIGHT = 136
+const ASK_HEIGHT = 138
 const PILL_HEIGHT = 44
 const PILLS_PAD = 12
 const WALK_HEIGHT = 264

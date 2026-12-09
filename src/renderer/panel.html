@@ -14,26 +14,28 @@
     <form id="ask" class="card ask" hidden>
       <div class="ask-row">
         <img src="./assets/mascot/robin-listening.png" alt="" width="40" height="40" />
-        <input
-          id="text"
-          type="text"
-          maxlength="500"
-          autocomplete="off"
-          spellcheck="false"
-          placeholder="Type a question for OpenRobin"
-          data-i18n-placeholder="panel.askPlaceholder"
-          aria-label="Question for OpenRobin"
-          data-i18n-aria-label="panel.askLabel"
-        />
-        <button
-          type="submit"
-          class="primary"
-          aria-label="Ask"
-          data-i18n-aria-label="panel.ask"
-          data-i18n="panel.ask"
-        >
-          Ask
-        </button>
+        <div class="field">
+          <input
+            id="text"
+            type="text"
+            maxlength="500"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Ask a question…"
+            data-i18n-placeholder="panel.askPlaceholder"
+            aria-label="Question for OpenRobin"
+            data-i18n-aria-label="panel.askLabel"
+          />
+          <button
+            type="submit"
+            class="primary"
+            aria-label="Ask"
+            data-i18n-aria-label="panel.ask"
+            data-i18n="panel.ask"
+          >
+            Ask
+          </button>
+        </div>
       </div>
       <p class="hint">
         <span data-i18n="panel.enterAsks"><kbd>Enter</kbd> asks</span>

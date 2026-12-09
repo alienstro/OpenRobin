@@ -22,7 +22,7 @@ with no network.
   window file. A colour or a type size of the Marker design goes in `tokens.css`, also when only
   one window uses it first. The settings window (#29) added `--pen-tint`, `--shadow-list`,
   `--highlighter-mark` and five type sizes in this way. The jobs window and the panel (#31)
-  added `--warn` and `--shadow`. Each token has one name for one value: the tour note is
+  added `--warn` and `--shadow`. The ask box of the panel added `--radius-field`, `--radius-card` and `--focus-glow`. Each token has one name for one value: the tour note is
   `--text-note-large` (21 px), and the settings note is `--text-note` (19 px).
 - The welcome tour links only `tokens.css` and `onboarding.css`. It does not take its base look
   from `settings.css`, so a change to the settings window cannot move the tour (#30).

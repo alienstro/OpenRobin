@@ -113,6 +113,10 @@
   /* The colour of a job that reached a limit, and the shadow of a floating card (issue 31). */
   --warn: #8a4b00;
   --shadow: 0 12px 30px rgb(23 32 43 / 18%);
+  /* The ask box: a rounded field in a rounder card, with a soft pen-blue glow on focus. */
+  --radius-field: 10px;
+  --radius-card: 14px;
+  --focus-glow: 0 0 0 3px rgb(29 63 143 / 18%);
 }
 
 /* The answer text of the overlay is larger than the body text, because it floats over any app (issue 32). */

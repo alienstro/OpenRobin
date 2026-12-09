@@ -176,7 +176,7 @@ export const en = {
   'common.next': 'Next',
   'common.done': 'Done',
   'panel.title': 'openrobin panel',
-  'panel.askPlaceholder': 'Type a question for OpenRobin',
+  'panel.askPlaceholder': 'Ask a question…',
   'panel.askLabel': 'Question for OpenRobin',
   'panel.ask': 'Ask',
   'panel.inControl': 'OpenRobin is in control',

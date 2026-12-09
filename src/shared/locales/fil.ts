@@ -184,7 +184,7 @@ export const fil: Record<MessageKey, string> = {
   'common.next': 'Susunod',
   'common.done': 'Tapos na',
   'panel.title': 'openrobin panel',
-  'panel.askPlaceholder': 'Mag-type ng tanong para sa OpenRobin',
+  'panel.askPlaceholder': 'Magtanong…',
   'panel.askLabel': 'Tanong para sa OpenRobin',
   'panel.ask': 'Itanong',
   'panel.inControl': 'Hawak ng OpenRobin ang kontrol',
