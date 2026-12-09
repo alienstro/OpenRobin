@@ -6,7 +6,8 @@ import { DOODLE_GRACE_MS, resolveTag, speechTiedIds, type ScreenInfo } from '../
 import type { Gray } from '../shared/locate'
 import { ReplyParser, type SpokenUnit } from '../shared/reply'
 import { walkIntent } from '../shared/walkthrough'
-import type { AnnotationItem, BuddyState, MicResult } from '../shared/ipc'
+import { approvalIntent } from '../shared/agent-voice'
+import type { AgentCardAction, AnnotationItem, BuddyState, MicResult } from '../shared/ipc'
 import { captureForModel, type ModelShots } from './capture'
 import { getLastPointer } from './cursor'
 import { getApiKey } from './keystore'
@@ -111,11 +112,29 @@ export function initLoop(deps: {
 
 export { onWalkAction, stopWalk }
 
-/** The agent registers how to stop its job. A user who takes over (tray, hotkey) stops it. */
-let stopJob: (reason: 'tray' | 'hotkey') => void = () => undefined
-export function setJobStopper(fn: (reason: 'tray' | 'hotkey') => void): void {
-  stopJob = fn
+/**
+ * What the voice loop needs from the agent. The agent registers it, because the agent imports
+ * this file. A user who takes over (tray, hotkey) stops the job; voice starts and answers it.
+ */
+export interface JobControl {
+  stop(reason: 'tray' | 'hotkey'): void
+  /** Starts a job. Returns the reason why it cannot start, or null. */
+  start(task: string): Promise<string | null>
+  /** True while an action waits for the answer of the user. */
+  isAsking(): boolean
+  answer(action: AgentCardAction): void
 }
+let jobs: JobControl = {
+  stop: () => undefined,
+  start: () => Promise.resolve(null),
+  isAsking: () => false,
+  answer: () => undefined
+}
+export function setJobControl(control: JobControl): void {
+  jobs = control
+}
+/** This key press answers the approval prompt of a job. It is not a new question (ADR 0013). */
+let answering = false
 
 /** The memory block for this question, or null (memory off, or nothing known). */
 async function recall(query: string): Promise<string | null> {
@@ -176,7 +195,7 @@ export const answerActive = (): boolean => run !== null || recording
 
 /** Stop whatever the buddy is doing right now (tray "Stop"). */
 export function stopAll(): void {
-  stopJob('tray')
+  jobs.stop('tray')
   cancelCurrent(true)
   state('idle')
 }
@@ -239,8 +258,12 @@ const capture = (pointer = getLastPointer()): Promise<ModelShots> =>
 
 /** Hotkey pressed: start listening (and cancel whatever the buddy was still doing). */
 export function pttDown(): void {
-  stopJob('hotkey')
-  cancelCurrent()
+  // A press while an action waits is the answer: the job, its card and its ring stay.
+  answering = jobs.isAsking()
+  if (!answering) {
+    jobs.stop('hotkey')
+    cancelCurrent()
+  }
   if (!getApiKey()) {
     showError(new AppError('no-key', 'No API key', 'key'))
     return
@@ -272,6 +295,11 @@ export async function pttUp(): Promise<void> {
     }
     state('thinking')
     const t0 = Date.now()
+    if (answering) {
+      const heard = await client.transcribe(settings.sttModel, rec.wav, signal, voice().sttLanguage)
+      if (!signal.aborted) answerApproval(heard)
+      return
+    }
     const [transcript, shots] = await Promise.all([
       client.transcribe(settings.sttModel, rec.wav, signal, voice().sttLanguage),
       capture()
@@ -295,6 +323,19 @@ export async function pttUp(): Promise<void> {
   } finally {
     finishRun(ctl)
   }
+}
+
+/**
+ * A spoken answer to the approval prompt. Other words leave the prompt open, and its timeout
+ * still counts as Deny. A prompt that ended while the user spoke takes no answer.
+ */
+function answerApproval(heard: string): void {
+  log('loop', 'approval heard', JSON.stringify(heard))
+  state('idle')
+  if (!jobs.isAsking()) return
+  const action = approvalIntent(heard)
+  if (action) jobs.answer(action)
+  else sendBubble({ text: t('agent.sayAnswer'), kind: 'info', ttlMs: 5000 })
 }
 
 /**
@@ -326,7 +367,7 @@ function finishRun(ctl: AbortController): void {
 
 /** Open the box for a typed question (double tap, shortcut or tray). It stops the voice first. */
 export function openTyped(): void {
-  stopJob('hotkey')
+  jobs.stop('hotkey')
   cancelCurrent()
   state('idle')
   if (!getApiKey()) {
@@ -345,7 +386,7 @@ export async function askText(text: string): Promise<boolean> {
     closePanel()
     return true
   }
-  stopJob('hotkey')
+  jobs.stop('hotkey')
   cancelCurrent()
   if (!getApiKey()) {
     showError(new AppError('no-key', 'No API key', 'key'))
@@ -417,6 +458,12 @@ async function answer(
   if (signal.aborted) return
   const plan = out.parser.plan
   if (plan && !isWalking()) void startWalk(plan)
+  // The voice has ended here, so the job does not cut "On it." short.
+  const task = out.parser.job
+  if (task) {
+    const error = await jobs.start(task)
+    if (error) sendBubble({ text: error, kind: 'error', ttlMs: 9000 })
+  }
   setStatus('last', `ok ${Date.now() - t0}ms`)
 }
 

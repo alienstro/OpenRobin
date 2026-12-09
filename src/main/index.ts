@@ -19,11 +19,12 @@ import {
   panelDismissed,
   pttDown,
   pttUp,
-  setJobStopper,
+  setJobControl,
   stopAll
 } from './loop'
 import {
   initAgent,
+  isAsking,
   onAgentCard,
   openJobsWindow,
   refreshJobs,
@@ -231,7 +232,7 @@ app.whenReady().then(async () => {
     'before-quit',
     makeQuitHandler(shutdownAgent, () => app.exit(0))
   )
-  setJobStopper(stopJob)
+  setJobControl({ stop: stopJob, start: (task) => startJob(task), isAsking, answer: onAgentCard })
   initPanel({
     onAsk: (text) => void askOrJob(text),
     onWalk: onWalkAction,

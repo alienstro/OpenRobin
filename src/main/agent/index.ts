@@ -86,6 +86,8 @@ const offlineBrowser: BrowserBackend = {
 }
 
 export const isJobRunning = (): boolean => runner !== null
+/** True while an action waits for the answer of the user. */
+export const isAsking = (): boolean => pendingDecision !== null
 
 export function initAgent(deps: {
   onActivity: (label: string | null) => void
