@@ -26,3 +26,17 @@ export function voiceLanguage(
     ttsVoice: useLocaleVoice ? (locale.ttsVoice as string) : userVoice
   }
 }
+
+/**
+ * The voice after the speech model changes; `voices` is null when the list cannot load.
+ * An empty voice means the model default (see docs/adr/0009).
+ */
+export function pickVoice(voices: string[] | null, prev: string[], current: string): string {
+  if (voices === null) return current
+  if (voices.length === 0) {
+    const fromCatalog = current === DEFAULT_SETTINGS.ttsVoice || prev.includes(current)
+    return fromCatalog ? '' : current
+  }
+  if (voices.includes(current)) return current
+  return voices.includes(DEFAULT_SETTINGS.ttsVoice) ? DEFAULT_SETTINGS.ttsVoice : (voices[0] ?? '')
+}

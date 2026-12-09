@@ -2,6 +2,7 @@ import type { Settings } from '../shared/settings'
 import type { SettingsSnapshot } from '../shared/ipc'
 import type { UpdateState } from '../shared/update'
 import { LOCALES } from '../shared/locales'
+import { pickVoice } from '../shared/voice-language'
 import { applyI18n, onExternalLink, t, tn } from './i18n'
 import { currentSection, markCurrent, SPY_LINE } from './settings-menu'
 
@@ -16,6 +17,10 @@ const keyStatus = $<HTMLParagraphElement>('key-status')
 const testBtn = $<HTMLButtonElement>('test')
 const saveStatus = $<HTMLParagraphElement>('save-status')
 const voiceSelect = $<HTMLSelectElement>('voice')
+// A model with no voice list takes a typed voice ID (see docs/adr/0009).
+const voiceInput = $<HTMLInputElement>('voice-id')
+let shownVoices: string[] = []
+const voiceValue = (): string => (voiceSelect.hidden ? voiceInput.value.trim() : voiceSelect.value)
 
 /** Live catalog per kind; null until loaded (the pickers then use the built-in short list). */
 const live: Record<ModelKind, ModelInfo[] | null> = { chat: null, stt: null, tts: null }
@@ -205,7 +210,7 @@ class ModelCombo {
 const combos: Record<ModelKind, ModelCombo> = {
   chat: new ModelCombo($('combo-chat'), 'chat', () => undefined),
   stt: new ModelCombo($('combo-stt'), 'stt', () => undefined),
-  tts: new ModelCombo($('combo-tts'), 'tts', (id) => void loadVoices(id, voiceSelect.value))
+  tts: new ModelCombo($('combo-tts'), 'tts', (id) => void loadVoices(id, voiceValue()))
 }
 
 let snap: SettingsSnapshot
@@ -215,29 +220,19 @@ function say(el: HTMLElement, text: string, kind: 'ok' | 'bad' | '' = ''): void 
   el.className = `status ${kind}`
 }
 
-/** Fill a <select>; keeps `current` selectable even when the catalog doesn't list it. */
-function fill(sel: HTMLSelectElement, ids: string[], current: string): void {
-  const all = ids.includes(current) ? ids : [current, ...ids]
-  sel.replaceChildren(
-    ...all.map((id) => {
-      const o = document.createElement('option')
-      o.value = o.textContent = id
-      return o
-    })
-  )
-  sel.value = current
-}
-
 async function loadVoices(ttsModel: string, current: string): Promise<void> {
-  let voices: string[] = []
+  let voices: string[] | null = null
   try {
     voices = await api.listVoices(ttsModel)
   } catch {
-    /* offline: keep the current voice only */
+    /* offline: keep the current voice */
   }
-  // Voices are model-specific: keep the current one only if this model offers it.
-  const keep = voices.length === 0 || voices.includes(current)
-  fill(voiceSelect, voices, keep ? current : (voices[0] ?? current))
+  const voice = pickVoice(voices, shownVoices, current)
+  shownVoices = voices ?? []
+  voiceSelect.replaceChildren(...shownVoices.map((id) => new Option(id, id)))
+  voiceSelect.hidden = shownVoices.length === 0
+  voiceInput.hidden = !voiceSelect.hidden
+  voiceSelect.value = voiceInput.value = voice
 }
 
 function keyHelp(): void {
@@ -302,7 +297,7 @@ $('save').addEventListener('click', async () => {
     chatModel: combos.chat.value,
     sttModel: combos.stt.value,
     ttsModel: combos.tts.value,
-    ttsVoice: voiceSelect.value,
+    ttsVoice: voiceValue(),
     followCursor: $<HTMLInputElement>('follow').checked,
     showCaptions: $<HTMLInputElement>('captions').checked,
     showSuggestions: $<HTMLInputElement>('suggestions').checked,
@@ -370,7 +365,7 @@ async function init(): Promise<void> {
   combos.chat.set(s.chatModel)
   combos.stt.set(s.sttModel)
   combos.tts.set(s.ttsModel)
-  fill(voiceSelect, [], s.ttsVoice)
+  voiceInput.value = s.ttsVoice
   keyHelp()
   try {
     const m = await api.listModels()
