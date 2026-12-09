@@ -1,5 +1,5 @@
 /**
- * Hand-drawn paths of the overlay shapes (ADR 0012). Local to (tx, ty), so a moved shape keeps
+ * Hand-drawn paths of the overlay shapes (ADR 0014). Local to (tx, ty), so a moved shape keeps
  * its wobble. No DOM use, so the unit tests can run it.
  */
 import rough from 'roughjs'

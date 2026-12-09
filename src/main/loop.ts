@@ -514,7 +514,7 @@ async function runReply(
   hooks.onText?.(parser)
 
   const result = await session.done
-  // Done, error or abort: the doodles of this answer clear (ADR 0012).
+  // Done, error or abort: the doodles of this answer clear (ADR 0014).
   clearDoodlesLater(items, mode)
   if (signal.aborted) return { parser, problem: null, items }
   state('idle')
@@ -558,7 +558,7 @@ function runTags(unit: SpokenUnit, shots: ModelShots, mode: 'answer' | 'step'): 
       track(item, screens, frames, true)
       item.holdMs = null
     } else if (item.shape.kind === 'doodle') {
-      // A doodle stays while the robin speaks, with no pin (ADR 0012).
+      // A doodle stays while the robin speaks, with no pin (ADR 0014).
       item.holdMs = null
     } else if (pin && track(item, screens, frames)) {
       item.holdMs = null

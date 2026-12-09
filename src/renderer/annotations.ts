@@ -5,7 +5,7 @@ import { labelAnchor, markerPaths } from './marker'
 const NS = 'http://www.w3.org/2000/svg'
 /** Time of the fade out, in ms. It must match `.ann.out` in overlay.css. */
 const FADE_MS = 500
-/** Each next path of a shape starts to draw this much later, in ms (ADR 0012). */
+/** Each next path of a shape starts to draw this much later, in ms (ADR 0014). */
 const DRAW_STAGGER_MS = 150
 const LABEL_GAP = 8
 
@@ -82,7 +82,7 @@ export class Annotations {
   }
 
   private draw(entry: Live): void {
-    // The seed is the id, so a shape keeps its wobble when a pin moves it (ADR 0012).
+    // The seed is the id, so a shape keeps its wobble when a pin moves it (ADR 0014).
     const { tx, ty, paths } = markerPaths(entry.item.shape, entry.item.id)
     entry.g.setAttribute('transform', `translate(${tx} ${ty})`)
     const key = paths.join('|')

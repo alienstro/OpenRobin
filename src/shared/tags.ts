@@ -26,7 +26,7 @@ export type Tag =
       label: string | null
       screen: number | null
     }
-  /** A doodle from the set, or a free sketch. x,y,w,h is its box (ADR 0012). */
+  /** A doodle from the set, or a free sketch. x,y,w,h is its box (ADR 0014). */
   | {
       kind: 'doodle'
       x: number
@@ -75,7 +75,7 @@ type Name = (typeof NAMES)[number]
 const MAX_TAG_CHARS = 240
 /** A walkthrough plan holds up to 15 goals, so it is longer. */
 const MAX_PLAN_CHARS = 1600
-/** A sketch holds up to 8 strokes of points, so it is longer too (ADR 0012). */
+/** A sketch holds up to 8 strokes of points, so it is longer too (ADR 0014). */
 const MAX_SKETCH_CHARS = 1200
 const maxChars = (name: Name): number =>
   name === 'WALKTHROUGH' ? MAX_PLAN_CHARS : name === 'SKETCH' ? MAX_SKETCH_CHARS : MAX_TAG_CHARS
@@ -246,7 +246,7 @@ export class TagStream {
         const end = rest.indexOf(']')
         if (end < 0) {
           if (rest.length > maxChars(full) && full === 'SKETCH') {
-            // A sketch is only numbers: drop it in silence, never speak it (ADR 0012).
+            // A sketch is only numbers: drop it in silence, never speak it (ADR 0014).
             this.skipping = true
             this.buf = rest
             continue

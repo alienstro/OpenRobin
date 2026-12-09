@@ -265,7 +265,7 @@ body.pointing.mirror .p-pointing {
   stroke: var(--pen);
   stroke-width: 4;
 }
-/* Robin's marker: each path draws on, with pathLength="1" (ADR 0012). */
+/* Robin's marker: each path draws on, with pathLength="1" (ADR 0014). */
 @keyframes ann-draw {
   from {
     stroke-dashoffset: 1;

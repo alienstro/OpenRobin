@@ -27,7 +27,7 @@ export type Shape =
   | { kind: 'ring'; x: number; y: number }
   | { kind: 'box'; x: number; y: number; w: number; h: number }
   | { kind: 'arrow' | 'line'; x1: number; y1: number; x2: number; y2: number }
-  /** A doodle or a sketch: strokes in a 0..100 box, drawn into the box x,y,w,h (ADR 0012). */
+  /** A doodle or a sketch: strokes in a 0..100 box, drawn into the box x,y,w,h (ADR 0014). */
   | { kind: 'doodle'; x: number; y: number; w: number; h: number; strokes: Strokes }
 
 /** A shape in overlay CSS px of one display. */
@@ -46,7 +46,7 @@ export interface ResolvedTag {
 }
 
 export const HOLD_MS = 6000
-/** A doodle clears this long after the speech of its answer ends (ADR 0012). */
+/** A doodle clears this long after the speech of its answer ends (ADR 0014). */
 export const DOODLE_GRACE_MS = 1500
 
 /** The ids of the shapes that clear when the speech ends: the doodles and sketches. */
