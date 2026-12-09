@@ -124,8 +124,17 @@ describe('settings window look', () => {
     expect(html).toContain('<body class="settings">')
     expect(rule('body.settings')).toContain('grid-template-columns: 240px')
     expect(css).not.toMatch(/(^|\n)(main|section \+ section)\s*{/)
-    expect(rule('main.tour')).toContain('max-width: 560px')
-    expect(rule('.tour ~ .foot')).toContain('position: fixed')
+    // :where() keeps the old specificity, so a plain rule in onboarding.css still wins (#30).
+    expect(rule('main:where(.tour)')).toContain('max-width: 560px')
+    expect(rule(':where(.tour) .card')).toContain('background: var(--panel)')
+    expect(rule(':where(.tour) ~ .foot')).toContain('position: fixed')
+  })
+
+  it('draws each checkbox in pen blue, the trust checkbox of an app too', () => {
+    expect(css).toMatch(
+      /\ninput\[type='checkbox'\],\s*input\[type='radio'\]\s*{\s*accent-color: var\(--pen\);/
+    )
+    expect(rule('#apps .trust')).toContain('font-weight: 400')
   })
 
   it('opens the settings window wide enough for the side menu', () => {

@@ -246,6 +246,9 @@ label.check {
 label.check input {
   width: 18px;
   height: 18px;
+}
+input[type='checkbox'],
+input[type='radio'] {
   accent-color: var(--pen);
 }
 
@@ -267,32 +270,32 @@ label.check input {
 }
 
 /* ---- the layout of the tour, as before issue 29. The tour restyle (#30) moves it to onboarding.css. ---- */
-main.tour {
+main:where(.tour) {
   max-width: 560px;
   margin: 0 auto;
   padding: 20px 20px 96px;
   display: grid;
   gap: 16px;
 }
-.tour .head {
+:where(.tour) .head {
   display: flex;
   gap: 12px;
   align-items: center;
 }
-.tour h1 {
+:where(.tour) h1 {
   font-size: var(--text-title);
 }
-.tour h2 {
+:where(.tour) h2 {
   margin-bottom: 12px;
   font-size: var(--text-lead);
 }
-.tour .card {
+:where(.tour) .card {
   padding: 16px;
   background: var(--panel);
   border: 1px solid var(--rule);
   border-radius: 14px;
 }
-.tour ~ .foot {
+:where(.tour) ~ .foot {
   position: fixed;
   left: 0;
   right: 0;
@@ -457,6 +460,8 @@ main.tour {
 }
 #apps .trust {
   flex: 1 1 100%;
+  margin: 0;
+  font-weight: 400;
 }
 .history .when {
   flex: none;

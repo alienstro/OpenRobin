@@ -44,7 +44,8 @@ with no network.
   CSP then blocks it.
 - The settings window (#29) uses `--radius`, `--highlighter`, `--text-small` and Kalam
   (`--font-note`). `--desk` has no user yet. Sub-issues #30 to #33 restyle the other windows.
-  Until then, those windows keep their own radii.
+  Until then, those windows keep their own radii. The tour also loads `settings.css`, so its
+  fields and buttons already have `--radius`, and its cards keep their old radius.
 - The fonts add about 80 KB to the app.
 - A character outside the two subsets uses the system font.
 
