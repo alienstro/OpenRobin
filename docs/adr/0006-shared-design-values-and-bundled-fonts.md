@@ -21,7 +21,10 @@ with no network.
   window needs, such as the dark glass of the panel, stays in that window file. A colour or a
   type size of the Marker design goes in `tokens.css`, also when only one window uses it first.
   The settings window (#29) added `--pen-tint`, `--shadow-list`, `--highlighter-mark` and five
-  type sizes in this way.
+  type sizes in this way. Each token has one name for one value: the tour note is
+  `--text-note-large` (21 px), and the settings note is `--text-note` (19 px).
+- The welcome tour links only `tokens.css` and `onboarding.css`. It does not take its base look
+  from `settings.css`, so a change to the settings window cannot move the tour (#30).
 - Pen blue (`--pen`) is the only action colour. The highlighter (`--highlighter`) marks only the
   current choice.
 - Atkinson Hyperlegible (400, 700) is the font of all text. Kalam (400, 700) is only for the short
@@ -32,7 +35,8 @@ with no network.
   holds the fonts.
 - The type scale keeps the sizes that the windows used before (12, 14, 16 and 22 px). The overlay
   answer adds `--text-answer` (17 px), because it floats over any app (#32). The settings window
-  (#29) adds the sizes of the Marker screens: 13, 15, 18, 19 and 21 px.
+  (#29) adds the sizes 13, 15, 18, 19 and 21 px. The welcome tour (#30) adds 13, 15, 17, 21, 26
+  and 28 px in its own block at the end of `tokens.css`.
 - `test/design-tokens.test.ts` checks the links, the values, the font files, the licences and the
   CSP of each window.
 
@@ -42,10 +46,9 @@ with no network.
 - The CSP stays `default-src 'self'`. Vite emits each font file next to the CSS, because each file
   is larger than its inline limit of 4 KB. A font file under 4 KB becomes a `data:` URL, and the
   CSP then blocks it.
-- The settings window (#29) uses `--radius`, `--highlighter`, `--text-small` and Kalam
-  (`--font-note`). `--desk` has no user yet. Sub-issues #30 to #33 restyle the other windows.
-  Until then, those windows keep their own radii. The tour also loads `settings.css`, so its
-  fields and buttons already have `--radius`, and its cards keep their old radius.
+- The settings window (#29) and the welcome tour (#30) use `--radius`, `--highlighter`,
+  `--text-small` and Kalam (`--font-note`). `--desk` has no user yet. Sub-issues #31 to #33
+  restyle the other windows. Until then, those windows keep their own radii.
 - The fonts add about 80 KB to the app.
 - A character outside the two subsets uses the system font.
 

@@ -25,16 +25,18 @@ function say(el: HTMLElement, text: string, kind: 'ok' | 'bad' | '' = ''): void 
 
 // ---- stepper ----
 
-const dots = $<HTMLOListElement>('dots')
-dots.replaceChildren(...STEPS.map(() => document.createElement('li')))
+const progress = $<HTMLOListElement>('progress')
 
 function show(i: number): void {
   index = Math.max(0, Math.min(STEPS.length - 1, i))
   STEPS.forEach((id, n) => {
     $(id).hidden = n !== index
-    const dot = dots.children[n] as HTMLElement
-    dot.className = n < index ? 'done' : n === index ? 'now' : ''
+    const item = progress.children[n] as HTMLElement
+    item.className = n < index ? 'done' : ''
+    if (n === index) item.setAttribute('aria-current', 'step')
+    else item.removeAttribute('aria-current')
   })
+  $('step-of').textContent = t('onboarding.stepOf', { n: index + 1, total: STEPS.length })
   $('back').hidden = index === 0
   $('next').textContent = t(index === STEPS.length - 1 ? 'onboarding.finish' : 'onboarding.next')
   api.setStep(index)
@@ -230,10 +232,10 @@ morning.addEventListener('change', async () => {
   }
 })
 
-const typed = $<HTMLSelectElement>('typed')
-typed.addEventListener('change', async () => {
+const typed = $<HTMLFieldSetElement>('typed')
+typed.addEventListener('change', async (e) => {
   $('typed-status').textContent = await api.setTypedTrigger(
-    typed.value as OnboardingSnapshot['typedTrigger']
+    (e.target as HTMLInputElement).value as OnboardingSnapshot['typedTrigger']
   )
 })
 
@@ -260,7 +262,7 @@ async function init(): Promise<void> {
   snap = await api.get()
   $('ptt-label').textContent = snap.hotkeyLabel
   setRich($('later'), t('onboarding.laterHold', { hotkey: snap.hotkeyLabel }))
-  typed.value = snap.typedTrigger
+  for (const r of typed.querySelectorAll('input')) r.checked = r.value === snap.typedTrigger
   morning.checked = snap.morningEnabled
   $('typed-status').textContent = snap.typedStatus
   say(

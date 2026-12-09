@@ -9,205 +9,314 @@
     />
     <title data-i18n="onboarding.welcomeToOpenrobin">Welcome to OpenRobin</title>
     <link rel="stylesheet" href="./tokens.css" />
-    <link rel="stylesheet" href="./settings.css" />
     <link rel="stylesheet" href="./onboarding.css" />
   </head>
   <body>
     <main class="tour">
       <header class="head">
-        <img src="./assets/mascot/robin-idle.png" alt="" width="56" height="56" />
         <div class="grow">
           <h1 data-i18n="onboarding.welcomeToOpenrobin">Welcome to OpenRobin</h1>
           <p class="muted" data-i18n="onboarding.sixQuickStepsYou">
             Six quick steps. You can skip any of them.
           </p>
         </div>
-        <button id="skip" type="button" class="secondary" data-i18n="onboarding.skipTour">
+        <button id="skip" type="button" data-i18n="onboarding.skipTour">
           Skip tour
         </button>
       </header>
 
       <ol
-        class="dots"
-        id="dots"
+        class="progress"
+        id="progress"
         aria-label="Progress"
         data-i18n-aria-label="onboarding.progress"
-      ></ol>
+      >
+        <li><span class="bar"></span><span data-i18n="onboarding.progress.key">1. Key</span></li>
+        <li>
+          <span class="bar"></span><span data-i18n="onboarding.progress.mic">2. Microphone</span>
+        </li>
+        <li>
+          <span class="bar"></span><span data-i18n="onboarding.progress.screen">3. Screen</span>
+        </li>
+        <li>
+          <span class="bar"></span><span data-i18n="onboarding.progress.keys">4. Shortcuts</span>
+        </li>
+        <li>
+          <span class="bar"></span><span data-i18n="onboarding.progress.morning">5. Mornings</span>
+        </li>
+        <li>
+          <span class="bar"></span><span data-i18n="onboarding.progress.demo">6. Try it</span>
+        </li>
+      </ol>
 
-      <section class="card step" id="step-key" aria-labelledby="h-key" hidden>
-        <h2 id="h-key" data-i18n="onboarding.1YourOpenrouterKey">1. Your OpenRouter key</h2>
-        <p class="muted" data-i18n="onboarding.talksTo" data-link="https://openrouter.ai/keys"></p>
-        <label for="key" data-i18n="onboarding.apiKey">API key</label>
-        <div class="row">
-          <input
-            id="key"
-            type="password"
-            autocomplete="off"
-            spellcheck="false"
-            placeholder="sk-or-v1-…"
-            data-i18n-placeholder="onboarding.skOrV1"
-          />
-          <button id="test-key" type="button" class="secondary" data-i18n="onboarding.testKey">
-            Test key
-          </button>
+      <section class="step" id="step-key" aria-labelledby="h-key" hidden>
+        <div class="content">
+          <h2 id="h-key" data-i18n="onboarding.1YourOpenrouterKey">1. Your OpenRouter key</h2>
+          <p class="lead" data-i18n="onboarding.talksTo" data-link="https://openrouter.ai/keys"></p>
+          <label for="key" data-i18n="onboarding.apiKey">API key</label>
+          <div class="row">
+            <input
+              id="key"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="sk-or-v1-…"
+              data-i18n-placeholder="onboarding.skOrV1"
+            />
+            <button id="test-key" type="button" class="secondary" data-i18n="onboarding.testKey">
+              Test key
+            </button>
+          </div>
+          <p id="key-status" class="status" role="status"></p>
         </div>
-        <p id="key-status" class="status" role="status"></p>
+        <aside class="robin">
+          <img src="./assets/mascot/robin-idle.png" alt="" width="96" height="96" />
+          <p class="note" data-i18n="onboarding.note.key">
+            paste it once. I keep it in the keychain, never in a file.
+          </p>
+        </aside>
       </section>
 
-      <section class="card step" id="step-mic" aria-labelledby="h-mic" hidden>
-        <h2 id="h-mic" data-i18n="onboarding.2Microphone">2. Microphone</h2>
-        <p class="muted" data-i18n="onboarding.openrobinListensOnlyWhile">
-          OpenRobin listens only while you hold the shortcut. Check that it can hear you: press the
-          button and say a few words.
-        </p>
-        <div class="row">
-          <button
-            id="test-mic"
-            type="button"
-            class="secondary"
-            data-i18n="onboarding.checkMicrophone"
-          >
-            Check microphone
-          </button>
-          <div class="meter" aria-hidden="true"><i id="meter"></i></div>
-        </div>
-        <p id="mic-status" class="status" role="status"></p>
-        <div id="mac-mic" hidden>
-          <button
-            id="open-mic-pane"
-            type="button"
-            class="secondary"
-            data-i18n="onboarding.openMicrophoneSettings"
-          >
-            Open Microphone settings
-          </button>
-        </div>
-      </section>
-
-      <section class="card step" id="step-screen" aria-labelledby="h-screen" hidden>
-        <h2 id="h-screen" data-i18n="onboarding.3ScreenCapture">3. Screen capture</h2>
-        <p class="muted" id="screen-help" data-i18n="onboarding.openrobinTakesAScreenshot">
-          OpenRobin takes a screenshot only when you ask a question. It sends the screenshot to the
-          model and deletes it. It never saves it.
-        </p>
-        <button
-          id="test-screen"
-          type="button"
-          class="secondary"
-          data-i18n="onboarding.testScreenCapture"
-        >
-          Test screen capture
-        </button>
-        <p id="screen-status" class="status" role="status"></p>
-        <div id="mac-screen" hidden>
-          <button
-            id="open-screen-pane"
-            type="button"
-            class="secondary"
-            data-i18n="onboarding.openScreenRecordingSettings"
-          >
-            Open Screen Recording settings
-          </button>
-        </div>
-      </section>
-
-      <section class="card step" id="step-keys" aria-labelledby="h-keys" hidden>
-        <h2 id="h-keys" data-i18n="onboarding.4Shortcuts">4. Shortcuts</h2>
-        <div class="row between">
-          <span data-i18n="onboarding.pushToTalkHold"
-            >Push-to-talk: hold to speak, release to send</span
-          >
-          <kbd id="ptt-label">Ctrl+Alt+Space</kbd>
-        </div>
-        <p id="ptt-live" class="status" role="status" data-i18n="onboarding.holdTheShortcutNow">
-          Hold the shortcut now to test it.
-        </p>
-        <div id="mac-access" hidden>
-          <p class="muted small" data-i18n="onboarding.onAMacThe">
-            On a Mac, the shortcuts need the Accessibility permission. OpenRobin only reads the
-            Control, Option and Shift keys and the clicks. It does not save them. If macOS also asks
-            for Input Monitoring, allow it.
+      <section class="step" id="step-mic" aria-labelledby="h-mic" hidden>
+        <div class="content">
+          <h2 id="h-mic" data-i18n="onboarding.2Microphone">2. Microphone</h2>
+          <p class="lead" data-i18n="onboarding.openrobinListensOnlyWhile">
+            OpenRobin listens only while you hold the shortcut. Check that it can hear you: press
+            the button and say a few words.
           </p>
           <div class="row">
             <button
-              id="ask-access"
+              id="test-mic"
               type="button"
               class="secondary"
-              data-i18n="onboarding.allowAccessibility"
+              data-i18n="onboarding.checkMicrophone"
             >
-              Allow Accessibility…
+              Check microphone
             </button>
+            <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+          </div>
+          <p id="mic-status" class="status" role="status"></p>
+          <div id="mac-mic" hidden>
             <button
-              id="open-access-pane"
+              id="open-mic-pane"
               type="button"
               class="secondary"
-              data-i18n="onboarding.openAccessibilitySettings"
+              data-i18n="onboarding.openMicrophoneSettings"
             >
-              Open Accessibility settings
+              Open Microphone settings
             </button>
           </div>
-          <p id="access-status" class="status" role="status"></p>
         </div>
-        <div id="portal" hidden>
-          <p class="muted small" data-i18n="onboarding.yourDesktopKeepsThese">
-            Your desktop keeps these shortcuts. Change them in System Settings › Shortcuts.
+        <aside class="robin">
+          <img src="./assets/mascot/robin-listening.png" alt="" width="96" height="96" />
+          <p class="note" data-i18n="onboarding.note.mic">
+            say hi! I only listen while you hold the key.
           </p>
-          <ul id="portal-list" class="plain"></ul>
+        </aside>
+      </section>
+
+      <section class="step" id="step-screen" aria-labelledby="h-screen" hidden>
+        <div class="content">
+          <h2 id="h-screen" data-i18n="onboarding.3ScreenCapture">3. Screen capture</h2>
+          <p class="lead" id="screen-help" data-i18n="onboarding.openrobinTakesAScreenshot">
+            OpenRobin takes a screenshot only when you ask a question. It sends the screenshot to
+            the model and deletes it. It never saves it.
+          </p>
           <button
-            id="configure"
+            id="test-screen"
             type="button"
             class="secondary"
-            data-i18n="onboarding.changeShortcuts"
+            data-i18n="onboarding.testScreenCapture"
           >
-            Change shortcuts…
+            Test screen capture
           </button>
-          <p id="configure-status" class="muted small" role="status"></p>
+          <p id="screen-status" class="status" role="status"></p>
+          <div id="mac-screen" hidden>
+            <button
+              id="open-screen-pane"
+              type="button"
+              class="secondary"
+              data-i18n="onboarding.openScreenRecordingSettings"
+            >
+              Open Screen Recording settings
+            </button>
+          </div>
         </div>
-        <label for="typed" data-i18n="onboarding.tapAKeyTwice"
-          >Tap a key twice to type a question</label
-        >
-        <select id="typed">
-          <option value="double-ctrl" data-i18n="onboarding.ctrlTwice">Ctrl, twice</option>
-          <option value="double-alt" data-i18n="onboarding.altTwice">Alt, twice</option>
-          <option value="double-shift" data-i18n="onboarding.shiftTwice">Shift, twice</option>
-          <option value="off" data-i18n="onboarding.off">Off</option>
-        </select>
-        <p id="typed-status" class="muted small"></p>
+        <aside class="robin">
+          <img src="./assets/mascot/robin-thinking.png" alt="" width="96" height="96" />
+          <p class="note" data-i18n="onboarding.note.screen">
+            one picture per question, then I throw it away.
+          </p>
+        </aside>
       </section>
 
-      <section class="card step" id="step-morning" aria-labelledby="h-morning" hidden>
-        <h2 id="h-morning" data-i18n="onboarding.5MorningSuggestions">5. Morning suggestions</h2>
-        <p class="muted" data-i18n="onboarding.eachMorningOpenrobinCan">
-          Each morning, OpenRobin can suggest a few things to do. To do this, it sends one
-          screenshot and your recent memory to OpenRouter. It is off until you turn it on.
-        </p>
-        <label class="check"
-          ><input id="morning-on" type="checkbox" />
-          <span data-i18n="onboarding.turnOnMorningSuggestions"
-            >Turn on morning suggestions</span
-          ></label
-        >
-        <p id="morning-status" class="muted small"></p>
-        <p class="muted small" data-i18n="onboarding.youCanChangeThis">
-          You can change this later in Settings.
-        </p>
+      <section class="step" id="step-keys" aria-labelledby="h-keys" hidden>
+        <div class="content">
+          <h2 id="h-keys" data-i18n="onboarding.4Shortcuts">4. Shortcuts</h2>
+          <div class="row between">
+            <span data-i18n="onboarding.pushToTalkHold"
+              >Push-to-talk: hold to speak, release to send</span
+            >
+            <kbd id="ptt-label">Ctrl+Alt+Space</kbd>
+          </div>
+          <p id="ptt-live" class="status" role="status" data-i18n="onboarding.holdTheShortcutNow">
+            Hold the shortcut now to test it.
+          </p>
+          <div id="mac-access" hidden>
+            <p class="muted small" data-i18n="onboarding.onAMacThe">
+              On a Mac, the shortcuts need the Accessibility permission. OpenRobin only reads the
+              Control, Option and Shift keys and the clicks. It does not save them. If macOS also
+              asks for Input Monitoring, allow it.
+            </p>
+            <div class="row">
+              <button
+                id="ask-access"
+                type="button"
+                class="secondary"
+                data-i18n="onboarding.allowAccessibility"
+              >
+                Allow Accessibility…
+              </button>
+              <button
+                id="open-access-pane"
+                type="button"
+                class="secondary"
+                data-i18n="onboarding.openAccessibilitySettings"
+              >
+                Open Accessibility settings
+              </button>
+            </div>
+            <p id="access-status" class="status" role="status"></p>
+          </div>
+          <div id="portal" hidden>
+            <p class="muted small" data-i18n="onboarding.yourDesktopKeepsThese">
+              Your desktop keeps these shortcuts. Change them in System Settings › Shortcuts.
+            </p>
+            <ul id="portal-list" class="plain"></ul>
+            <button
+              id="configure"
+              type="button"
+              class="secondary"
+              data-i18n="onboarding.changeShortcuts"
+            >
+              Change shortcuts…
+            </button>
+            <p id="configure-status" class="muted small" role="status"></p>
+          </div>
+          <fieldset id="typed" class="choices">
+            <legend data-i18n="onboarding.tapAKeyTwice">Tap a key twice to type a question</legend>
+            <label class="choice"
+              ><input type="radio" name="typed" value="double-ctrl" /><span
+                data-i18n="onboarding.ctrlTwice"
+                >Ctrl, twice</span
+              ><svg
+                class="ring"
+                aria-hidden="true"
+                focusable="false"
+                viewBox="0 0 100 40"
+                preserveAspectRatio="none"
+              >
+                <path d="M10 9C30 2 80 1 94 14c6 12-20 22-48 22S2 30 5 18C8 9 30 4 52 5" /></svg
+            ></label>
+            <label class="choice"
+              ><input type="radio" name="typed" value="double-alt" /><span
+                data-i18n="onboarding.altTwice"
+                >Alt, twice</span
+              ><svg
+                class="ring"
+                aria-hidden="true"
+                focusable="false"
+                viewBox="0 0 100 40"
+                preserveAspectRatio="none"
+              >
+                <path d="M10 9C30 2 80 1 94 14c6 12-20 22-48 22S2 30 5 18C8 9 30 4 52 5" /></svg
+            ></label>
+            <label class="choice"
+              ><input type="radio" name="typed" value="double-shift" /><span
+                data-i18n="onboarding.shiftTwice"
+                >Shift, twice</span
+              ><svg
+                class="ring"
+                aria-hidden="true"
+                focusable="false"
+                viewBox="0 0 100 40"
+                preserveAspectRatio="none"
+              >
+                <path d="M10 9C30 2 80 1 94 14c6 12-20 22-48 22S2 30 5 18C8 9 30 4 52 5" /></svg
+            ></label>
+            <label class="choice"
+              ><input type="radio" name="typed" value="off" /><span data-i18n="onboarding.off"
+                >Off</span
+              ><svg
+                class="ring"
+                aria-hidden="true"
+                focusable="false"
+                viewBox="0 0 100 40"
+                preserveAspectRatio="none"
+              >
+                <path d="M10 9C30 2 80 1 94 14c6 12-20 22-48 22S2 30 5 18C8 9 30 4 52 5" /></svg
+            ></label>
+          </fieldset>
+          <p id="typed-status" class="muted small"></p>
+        </div>
+        <aside class="robin">
+          <img src="./assets/mascot/robin-pointing.png" alt="" width="96" height="96" />
+          <p class="note" data-i18n="onboarding.note.keys">
+            Alt is a good pick: you rarely press it alone.
+          </p>
+        </aside>
       </section>
 
-      <section class="card step" id="step-demo" aria-labelledby="h-demo" hidden>
-        <h2 id="h-demo" data-i18n="onboarding.6TryIt">6. Try it</h2>
-        <p class="muted" data-i18n="onboarding.openrobinHidesThisWindow">
-          OpenRobin hides this window, looks at your screen, and answers out loud in about ten
-          seconds. Then it points at something.
-        </p>
-        <button id="demo" type="button" class="primary" data-i18n="onboarding.askADemoQuestion">
-          Ask a demo question
-        </button>
-        <p id="demo-status" class="status" role="status"></p>
-        <p id="later" class="muted small"></p>
+      <section class="step" id="step-morning" aria-labelledby="h-morning" hidden>
+        <div class="content">
+          <h2 id="h-morning" data-i18n="onboarding.5MorningSuggestions">5. Morning suggestions</h2>
+          <p class="lead" data-i18n="onboarding.eachMorningOpenrobinCan">
+            Each morning, OpenRobin can suggest a few things to do. To do this, it sends one
+            screenshot and your recent memory to OpenRouter. It is off until you turn it on.
+          </p>
+          <label class="check"
+            ><input id="morning-on" type="checkbox" />
+            <span data-i18n="onboarding.turnOnMorningSuggestions"
+              >Turn on morning suggestions</span
+            ></label
+          >
+          <p id="morning-status" class="muted small"></p>
+          <p class="muted small" data-i18n="onboarding.youCanChangeThis">
+            You can change this later in Settings.
+          </p>
+        </div>
+        <aside class="robin">
+          <img src="./assets/mascot/robin-speaking.png" alt="" width="96" height="96" />
+          <p class="note" data-i18n="onboarding.note.morning">
+            up to 3 ideas, once a day. Skip it if you like.
+          </p>
+        </aside>
+      </section>
+
+      <section class="step" id="step-demo" aria-labelledby="h-demo" hidden>
+        <div class="content">
+          <h2 id="h-demo" data-i18n="onboarding.6TryIt">6. Try it</h2>
+          <p class="lead" data-i18n="onboarding.openrobinHidesThisWindow">
+            OpenRobin hides this window, looks at your screen, and answers out loud in about ten
+            seconds. Then it points at something.
+          </p>
+          <button id="demo" type="button" class="primary" data-i18n="onboarding.askADemoQuestion">
+            Ask a demo question
+          </button>
+          <p id="demo-status" class="status" role="status"></p>
+          <p id="later" class="muted small"></p>
+        </div>
+        <aside class="robin">
+          <img src="./assets/mascot/robin-pointing.png" alt="" width="96" height="96" />
+          <p class="note" data-i18n="onboarding.note.demo">
+            watch the screen: I will ring something for you.
+          </p>
+        </aside>
       </section>
     </main>
     <footer class="foot">
-      <button id="back" type="button" class="secondary" data-i18n="onboarding.back">Back</button>
+      <button id="back" type="button" data-i18n="onboarding.back">Back</button>
+      <span id="step-of" class="muted"></span>
       <button id="next" type="button" class="primary" data-i18n="onboarding.next">Next</button>
     </footer>
     <script type="module" src="./onboarding.ts"></script>
