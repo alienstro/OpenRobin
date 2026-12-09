@@ -13,60 +13,87 @@
   </head>
   <body>
     <main>
-      <header class="head">
-        <img src="./assets/mascot/robin-idle.png" alt="" width="40" height="40" />
-        <div>
-          <h1 data-i18n="jobs.agentJobs">Agent jobs</h1>
+      <section class="work" aria-labelledby="h-jobs">
+        <h1 id="h-jobs" data-i18n="jobs.agentJobs">Agent jobs</h1>
+
+        <section id="current" class="live" aria-labelledby="h-live" hidden>
+          <h2 id="h-live" class="label" data-i18n="jobs.now">Now</h2>
+          <div class="run">
+            <img src="./assets/mascot/robin-thinking.png" alt="" width="56" height="56" />
+            <div class="run-text">
+              <p id="live-task" class="task"></p>
+              <p id="live-status" class="muted"></p>
+            </div>
+            <button id="stop" type="button" class="danger" data-i18n="jobs.stop">Stop</button>
+          </div>
+          <ol id="live-steps" class="steps" aria-live="polite"></ol>
+          <div id="live-wait" class="wait" aria-live="polite" hidden>
+            <p class="step waiting">
+              <span class="ring" aria-hidden="true"></span>
+              <b data-i18n="agent.waitingPermission">Waiting for permission…</b>
+            </p>
+            <div class="perm" role="group" aria-labelledby="perm-q">
+              <p id="perm-q" class="question"></p>
+              <p id="perm-panel" class="muted" data-i18n="jobs.answerInPanel" hidden>
+                Answer in the card next to the pointer. A click here takes the focus from the app
+                that gets the typing.
+              </p>
+              <div id="perm-buttons" class="perm-buttons">
+                <button id="perm-once" type="button" class="primary" data-i18n="panel.allowOnce">
+                  Allow once
+                </button>
+                <button id="perm-job" type="button" data-i18n="panel.allowJob">
+                  Allow for this job
+                </button>
+                <button id="perm-deny" type="button" data-i18n="panel.deny">Deny</button>
+              </div>
+            </div>
+          </div>
+          <p id="live-meta" class="muted"></p>
+        </section>
+
+        <footer class="muted">
+          <p data-i18n="jobs.textOnlyOpenrobinNever">
+            Text only. OpenRobin never keeps a screenshot.
+          </p>
+          <p id="foot"></p>
+        </footer>
+      </section>
+
+      <aside class="side">
+        <section aria-labelledby="h-new">
+          <h2 id="h-new" data-i18n="jobs.newJob">New job</h2>
           <p class="muted" data-i18n="jobs.askOpenrobinToDo">
             Ask OpenRobin to do a task. It asks you before each click, scroll and key press.
           </p>
-        </div>
-      </header>
+          <form id="new" class="new">
+            <textarea
+              id="task"
+              rows="3"
+              maxlength="500"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="For example: rename the files on my desktop"
+              aria-label="Task for OpenRobin"
+              data-i18n-placeholder="jobs.forExampleRenameThe"
+              data-i18n-aria-label="jobs.taskForOpenrobin"
+            ></textarea>
+            <button id="start" type="submit" class="primary" data-i18n="jobs.start">Start</button>
+          </form>
+          <p id="blocked" class="notice" role="alert" hidden></p>
+        </section>
 
-      <section class="card" aria-labelledby="h-new">
-        <h2 id="h-new" data-i18n="jobs.newJob">New job</h2>
-        <form id="new" class="new">
-          <input
-            id="task"
-            type="text"
-            maxlength="500"
-            autocomplete="off"
-            spellcheck="false"
-            placeholder="For example: rename the files on my desktop"
-            aria-label="Task for OpenRobin"
-            data-i18n-placeholder="jobs.forExampleRenameThe"
-            data-i18n-aria-label="jobs.taskForOpenrobin"
-          />
-          <button id="start" type="submit" data-i18n="jobs.start">Start</button>
-        </form>
-        <p id="blocked" class="notice" role="alert" hidden></p>
-      </section>
-
-      <section id="current" class="card live" aria-labelledby="h-live" hidden>
-        <div class="row">
-          <h2 id="h-live" data-i18n="jobs.now">Now</h2>
-          <span id="live-status" class="badge"></span>
-          <button id="stop" type="button" class="danger" data-i18n="jobs.stop">Stop</button>
-        </div>
-        <p id="live-task" class="task"></p>
-        <ol id="live-steps" class="steps" aria-live="polite"></ol>
-        <p id="live-meta" class="muted small"></p>
-      </section>
-
-      <section class="card" aria-labelledby="h-hist">
-        <div class="row">
-          <h2 id="h-hist" data-i18n="jobs.history">History</h2>
-          <button id="clear" type="button" class="secondary" data-i18n="jobs.clearHistory">
-            Clear history
-          </button>
-        </div>
-        <p class="muted small" data-i18n="jobs.textOnlyOpenrobinNever">
-          Text only. OpenRobin never keeps a screenshot.
-        </p>
-        <ul id="history" class="history"></ul>
-        <p id="empty" class="muted" hidden data-i18n="jobs.noJobsYet">No jobs yet.</p>
-      </section>
-      <p id="foot" class="muted small"></p>
+        <section aria-labelledby="h-hist">
+          <div class="row">
+            <h2 id="h-hist" data-i18n="jobs.history">History</h2>
+            <button id="clear" type="button" class="link" data-i18n="jobs.clearHistory">
+              Clear history
+            </button>
+          </div>
+          <ul id="history" class="history"></ul>
+          <p id="empty" class="muted" hidden data-i18n="jobs.noJobsYet">No jobs yet.</p>
+        </section>
+      </aside>
     </main>
     <script type="module" src="./jobs.ts"></script>
   </body>

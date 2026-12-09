@@ -1,7 +1,7 @@
 /** The jobs window: the live steps of the job, a Stop button and the history. */
 import { BrowserWindow, ipcMain } from 'electron'
 import { join } from 'node:path'
-import { IPC, type JobsSnapshot } from '../../shared/ipc'
+import { IPC, type JobsAnswer, type JobsSnapshot } from '../../shared/ipc'
 import { t } from '../../shared/i18n'
 
 let win: BrowserWindow | null = null
@@ -11,6 +11,7 @@ export interface JobsHandlers {
   start(task: string): Promise<string | null>
   stop(): void
   clearHistory(): void
+  answer(action: JobsAnswer): void
 }
 
 export function registerJobsIpc(h: JobsHandlers): void {
@@ -31,6 +32,10 @@ export function registerJobsIpc(h: JobsHandlers): void {
     if (!trusted(e)) throw new Error('forbidden')
     h.clearHistory()
   })
+  ipcMain.on(IPC.jobsAnswer, (e, action: unknown) => {
+    if (!trusted(e)) return
+    if (action === 'once' || action === 'job' || action === 'deny') h.answer(action)
+  })
 }
 
 export function openJobsWindow(): void {
@@ -40,7 +45,8 @@ export function openJobsWindow(): void {
     return
   }
   win = new BrowserWindow({
-    width: 640,
+    // Wide enough for the two columns of the Marker look (issue 31).
+    width: 960,
     height: 780,
     minWidth: 480,
     minHeight: 480,

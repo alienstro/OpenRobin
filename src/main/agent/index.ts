@@ -70,6 +70,8 @@ let line = ''
 let hint = ''
 let armTimer: NodeJS.Timeout | undefined
 let pendingDecision: ((d: AgentCardAction) => void) | null = null
+/** The action that waits for the user, for the jobs window (issue 31). */
+let asking: JobsSnapshot['approve'] = null
 let onActivity: (label: string | null) => void = () => undefined
 let interrupt: () => void = () => undefined
 
@@ -101,6 +103,13 @@ export function initAgent(deps: {
     clearHistory: () => {
       history.clear()
       pushState()
+    },
+    // The same answer as a click in the panel. The jobs window then hides, as at the start of a
+    // job, so that it cannot catch the typing of the agent.
+    answer: (action) => {
+      if (asking?.keys) return
+      hideJobsWindow()
+      onAgentCard(action)
     }
   })
 }
@@ -168,7 +177,9 @@ function snapshot(): JobsSnapshot {
     history: history.list().filter((j) => j.id !== current?.id),
     ready: blocked === '',
     blocked: runner ? '' : blocked,
-    backend: isWayland ? 'xdg-desktop-portal RemoteDesktop' : 'libnut'
+    backend: isWayland ? 'xdg-desktop-portal RemoteDesktop' : 'libnut',
+    hint: runner ? hint : '',
+    approve: runner ? asking : null
   }
 }
 
@@ -341,12 +352,20 @@ function askUser(a: ResolvedAction, signal: AbortSignal): Promise<Decision> {
       clearTimeout(timer)
       signal.removeEventListener('abort', onAbort)
       pendingDecision = null
+      asking = null
+      pushState()
       resolve(d === 'stop' ? 'deny' : d)
     }
     const onAbort = (): void => done('deny')
     signal.addEventListener('abort', onAbort, { once: true })
     pendingDecision = done
+    asking = {
+      action: describeAction(a),
+      canJob: canGrantForJob(a),
+      keys: a.kind === 'type' || a.kind === 'key'
+    }
     card(t('agent.waitingAnswer'), a)
+    pushState()
   })
 }
 

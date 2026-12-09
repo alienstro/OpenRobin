@@ -18,13 +18,14 @@ import { fixedCorner, getLastPointer, setPanelPlacement } from './cursor'
 import { log } from './log'
 
 const WIDTH = 400
-const ASK_HEIGHT = 64
-const PILL_HEIGHT = 40
+// The Marker cards are taller, and a card keeps 36px for its shadow (issue 31).
+const ASK_HEIGHT = 136
+const PILL_HEIGHT = 44
 const PILLS_PAD = 12
-const WALK_HEIGHT = 168
-const AGENT_HEIGHT = 150
-// The Stop button stays under the approval buttons.
-const APPROVE_HEIGHT = 254
+const WALK_HEIGHT = 264
+const AGENT_HEIGHT = 216
+// The approval prompt without its question: the question lines come on top.
+const APPROVE_HEIGHT = 386
 /** The step card sits in the bottom-right corner, above a task bar. */
 const WALK_MARGIN = { right: 24, bottom: 88 }
 /** A panel that nobody uses goes away after this time. */
@@ -109,6 +110,8 @@ function open(init: PanelInit, height: number): void {
   const displays = screen.getAllDisplays().map((d) => ({ bounds: d.bounds }))
   const bounds = (displayAt(displays, pointer) ?? displays[0])?.bounds
   if (!bounds) return
+  // A long question must not push the buttons off a short screen: the question scrolls (issue 31).
+  height = Math.min(height, bounds.height - 16)
   // The approval prompt sits next to the pointer. The other cards sit in the corner.
   const corner = init.mode === 'walk' || (init.mode === 'agent' && !init.agent?.approve)
   const at = corner
@@ -209,7 +212,10 @@ export function showAgentCard(agent: AgentCard): void {
   }
   agentApprove = !!agent.approve
   // Long text to type needs more lines: the user must be able to read all of it.
-  const extra = agent.approve ? Math.min(20, Math.ceil(agent.approve.action.length / 36)) * 19 : 0
+  // About 34 characters fit on a line of the 18px question, after a lead-in of about 32.
+  const extra = agent.approve
+    ? Math.min(20, Math.ceil((agent.approve.action.length + 32) / 34)) * 26
+    : 0
   open(
     { mode: 'agent', suggestions: [], agent },
     agent.approve ? APPROVE_HEIGHT + extra : AGENT_HEIGHT

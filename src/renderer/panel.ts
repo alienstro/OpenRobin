@@ -1,5 +1,6 @@
 import type { PanelInit } from '../shared/ipc'
 import { applyI18n, t } from './i18n'
+import { fillQuestion } from './question'
 
 applyI18n()
 
@@ -63,7 +64,7 @@ function showAgent(c: NonNullable<PanelInit['agent']>): void {
   byId('agent-line').textContent = c.line
   byId('agent-hint').textContent = c.hint
   byId('agent-approve').hidden = !c.approve
-  if (c.approve) byId('agent-action').textContent = c.approve.action
+  if (c.approve) fillQuestion(byId('agent-action'), c.approve.action)
   byId('agent-job').hidden = !c.approve?.canJob
 }
 for (const [id, action] of [
