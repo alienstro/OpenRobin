@@ -9,7 +9,7 @@ import {
   type ResolvedAction
 } from '../src/shared/agent-action'
 import { resolveAction } from '../src/shared/agent-resolve'
-import { ApprovalGate, canGrantForJob, type Decision } from '../src/shared/agent-gate'
+import { ApprovalGate, type Decision } from '../src/shared/agent-gate'
 import { PointerWatch } from '../src/shared/agent-watch'
 import { DEFAULT_LIMITS, type JobLimits } from '../src/shared/agent-job'
 import { estimateStepTokens, JobRunner, type JobDeps } from '../src/main/agent/job'
@@ -82,9 +82,17 @@ describe('parseCombo', () => {
     expect(parseCombo('Ctrl+A')).toEqual({ modifiers: ['ctrl'], key: 'a' })
     expect(parseCombo('enter')).toEqual({ modifiers: [], key: 'Enter' })
   })
+  it('reads the macOS and Windows names of the modifiers', () => {
+    expect(parseCombo('cmd+space')).toEqual({ modifiers: ['meta'], key: 'Space' })
+    expect(parseCombo('Command+Shift+4')).toEqual({ modifiers: ['meta', 'shift'], key: '4' })
+    expect(parseCombo('option+Left')).toEqual({ modifiers: ['alt'], key: 'Left' })
+    expect(parseCombo('control+c')).toEqual({ modifiers: ['ctrl'], key: 'c' })
+    expect(parseCombo('win+d')).toEqual({ modifiers: ['meta'], key: 'd' })
+  })
   it('refuses unknown keys', () => {
     expect(parseCombo('F13')).toBeNull()
     expect(parseCombo('hyper+a')).toBeNull()
+    expect(parseCombo('constructor+a')).toBeNull()
   })
 })
 
@@ -179,14 +187,13 @@ describe('ApprovalGate', () => {
     await g.check(click, signal())
     expect(ask).toHaveBeenCalledTimes(2)
   })
-  it('allow for this job covers the same kind only', async () => {
+  it('ADR 0017: allow for this job covers every later action of the job', async () => {
     const ask = vi.fn(async (): Promise<Decision> => 'job')
     const g = new ApprovalGate(ask)
     await g.check(click, signal())
     expect(await g.check(click, signal())).toBe(true)
+    expect(await g.check(scroll, signal())).toBe(true)
     expect(ask).toHaveBeenCalledTimes(1)
-    await g.check(scroll, signal())
-    expect(ask).toHaveBeenCalledTimes(2)
   })
   it('denies on deny, on an error and when already stopped', async () => {
     expect(await new ApprovalGate(async () => 'deny').check(click, signal())).toBe(false)
@@ -208,7 +215,7 @@ describe('ApprovalGate', () => {
       return 'job'
     })
     expect(await g.check(click, ctl.signal)).toBe(false)
-    expect(g.granted('click')).toBe(false)
+    expect(g.covers()).toBe(false)
   })
 })
 
@@ -227,6 +234,12 @@ describe('PointerWatch', () => {
   })
   it('reports a real move', () => {
     expect(armed({ x: 100, y: 100 }).sample({ x: 160, y: 100 }, 1005)).toBe(true)
+  })
+  it('ADR 0018: an arm with no quiet wait judges the first sample', () => {
+    const w = new PointerWatch()
+    w.arm({ x: 100, y: 100 }, 0, false)
+    expect(w.sample({ x: 100, y: 100 }, 10)).toBe(false)
+    expect(w.sample({ x: 160, y: 100 }, 20)).toBe(true)
   })
   it('accepts the aimed spot, and the old spot while the feed settles', () => {
     const w = armed({ x: 100, y: 100 })
@@ -381,6 +394,7 @@ function rig(answers: string[], decisions: Decision[] = []): Rig {
     beforeApproval: () => void calls.push('before'),
     afterApproval: (ok) => void calls.push(`after ${ok}`),
     expectPointer: (p) => void calls.push(`expect ${p.x},${p.y}`),
+    acting: (on) => void calls.push(on ? 'acting' : 'idle'),
     sleep: async () => undefined,
     onChange: () => undefined,
     now: () => 1000
@@ -412,6 +426,16 @@ describe('job loop', () => {
     expect(i('after true')).toBeLessThan(i('move 20,40'))
     expect(r.calls).toContain('click left 1')
     expect(r.calls.at(-1)).toBe('close')
+  })
+  it('ADR 0018: watches the mouse only while the input of an action runs', async () => {
+    const r = rig([click, done])
+    await run(r).run()
+    const i = (c: string): number => r.calls.indexOf(c)
+    expect(i('after true')).toBeLessThan(i('acting'))
+    expect(i('acting')).toBeLessThan(i('move 20,40'))
+    expect(i('click left 1')).toBeLessThan(i('idle'))
+    expect(r.calls.filter((c) => c === 'acting')).toHaveLength(1)
+    expect(r.calls.filter((c) => c === 'idle')).toHaveLength(1)
   })
 
   it('ends as stopped, not failed, when the user denies and the model gives up (issue 16)', async () => {
@@ -661,26 +685,33 @@ describe('review fixes (PR 6)', () => {
     ({ kind: 'type', text: t, field: 'text', target: '' }) as ResolvedAction
   const sig = (): AbortSignal => new AbortController().signal
 
-  it('B1: a job grant on key does not cover another key', async () => {
+  it('ADR 0017: a job grant on a key also covers other keys and typing', async () => {
     const ask = vi.fn(async (): Promise<Decision> => 'job')
     const g = new ApprovalGate(ask)
     await g.check(key('Tab'), sig())
-    expect(g.covers(key('Enter'))).toBe(false)
-    await g.check(key('Enter'), sig())
-    expect(ask).toHaveBeenCalledTimes(2)
+    expect(g.covers()).toBe(true)
+    expect(g.covers()).toBe(true)
+    expect(ask).toHaveBeenCalledTimes(1)
   })
-  it('B1: a job grant on type does not cover other text', async () => {
-    const ask = vi.fn(async (): Promise<Decision> => 'job')
-    const g = new ApprovalGate(ask)
-    await g.check(typed('hello'), sig())
-    await g.check(typed('rm -rf ~'), sig())
-    expect(ask).toHaveBeenCalledTimes(2)
-    expect(g.granted('type')).toBe(false)
+  it('ADR 0017: always allow runs every action with no prompt', async () => {
+    const ask = vi.fn(async (): Promise<Decision> => 'deny')
+    let always = true
+    const g = new ApprovalGate(ask, () => always)
+    expect(await g.check(key('Enter'), sig())).toBe(true)
+    expect(await g.check(typed('hi'), sig())).toBe(true)
+    expect(ask).not.toHaveBeenCalled()
+    always = false
+    expect(await g.check(key('Enter'), sig())).toBe(false)
   })
-  it('B1: the prompt offers the job grant for pointer kinds only', () => {
-    expect(canGrantForJob({ kind: 'click' })).toBe(true)
-    expect(canGrantForJob({ kind: 'key' })).toBe(false)
-    expect(canGrantForJob({ kind: 'type' })).toBe(false)
+  it('ADR 0017: always allow does not run a stopped job', async () => {
+    const ctl = new AbortController()
+    ctl.abort()
+    expect(
+      await new ApprovalGate(
+        async () => 'once',
+        () => true
+      ).check(key('a'), ctl.signal)
+    ).toBe(false)
   })
   it('N1: the gate removes its abort listener', async () => {
     const ctl = new AbortController()
@@ -849,12 +880,12 @@ describe('MCP tool calls', () => {
     expect(r.toolCalls).toHaveLength(0)
   })
 
-  it('never gives a job grant for a tool', async () => {
-    const r = rig([tool('w'), tool('w'), done], ['job', 'once'])
+  it('ADR 0017: a job grant also covers a later tool call', async () => {
+    const r = rig([tool('w'), tool('w'), done], ['job'])
     r.toolList = [info('w', false)]
     await run(r).run()
-    expect(r.asked).toHaveLength(2)
-    expect(canGrantForJob({ kind: 'tool' })).toBe(false)
+    expect(r.asked).toHaveLength(1)
+    expect(r.toolCalls).toHaveLength(2)
   })
 
   it('does not trust the model: an unknown tool never runs', async () => {
@@ -1114,7 +1145,7 @@ describe('browser actions', () => {
     })
   })
 
-  it('does not give a job grant for a browser action', async () => {
+  it('ADR 0017: a job grant also covers later browser actions', async () => {
     const r = rig(
       [
         page({ type: 'page_read' }),
@@ -1122,11 +1153,11 @@ describe('browser actions', () => {
         page({ type: 'page_click', ref: 4 }),
         done
       ],
-      ['job', 'once']
+      ['job']
     )
     await run(r).run()
-    expect(r.asked).toHaveLength(2)
-    expect(canGrantForJob({ kind: 'page_click' })).toBe(false)
+    expect(r.asked).toHaveLength(1)
+    expect(r.pageCalls).toContain('click 4')
   })
 
   it('keeps an error text of the page out of the history', async () => {

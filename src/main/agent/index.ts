@@ -7,7 +7,7 @@ import { app, screen } from 'electron'
 import { join } from 'node:path'
 import { AppError } from '../../shared/errors'
 import { describeAction, type ResolvedAction } from '../../shared/agent-action'
-import { ApprovalGate, canGrantForJob, type Decision } from '../../shared/agent-gate'
+import { ApprovalGate, type Decision } from '../../shared/agent-gate'
 import { resolveAction } from '../../shared/agent-resolve'
 import {
   cardStep,
@@ -48,8 +48,6 @@ const APPROVAL_TIMEOUT_MS = 90_000
 const CARD_GONE_MS = 160
 /** Ids of the drawings of the agent. The ids of the answers are lower. */
 const DRAW_ID = 2_000_000
-/** The pointer feed is late. After a click of the user, wait before the mouse watch starts. */
-const ARM_DELAY_MS = 500
 /** A tool call can hold long arguments, so the reply may need more than a screen action. */
 const REPLY_MAX_TOKENS = 900
 
@@ -68,7 +66,6 @@ let takeBackEnded: Promise<void> = Promise.resolve()
 /** The state line of the card. */
 let line = ''
 let hint = ''
-let armTimer: NodeJS.Timeout | undefined
 let pendingDecision: ((d: AgentCardAction) => void) | null = null
 /** The action that waits for the user, for the jobs window (issue 31). */
 let asking: JobsSnapshot['approve'] = null
@@ -86,6 +83,8 @@ const offlineBrowser: BrowserBackend = {
 }
 
 export const isJobRunning = (): boolean => runner !== null
+/** True while an action waits for the answer of the user. */
+export const isAsking = (): boolean => pendingDecision !== null
 
 export function initAgent(deps: {
   onActivity: (label: string | null) => void
@@ -200,9 +199,7 @@ function card(text: string, approve?: ResolvedAction): void {
     maxSteps: limits.maxSteps,
     line: text,
     hint,
-    ...(approve
-      ? { approve: { action: describeAction(approve), canJob: canGrantForJob(approve) } }
-      : {})
+    ...(approve ? { approve: { action: describeAction(approve) } } : {})
   })
 }
 
@@ -224,14 +221,6 @@ export async function startJob(task: string, routine?: string): Promise<string |
   const input = makeInput()
   const session = new McpSession(getServers())
   let watchRef: TakeBack | null = null
-  const armLater = (): void => {
-    watchRef?.watch.pause()
-    clearTimeout(armTimer)
-    armTimer = setTimeout(() => {
-      watchRef?.watch.arm(getLastPointer(), Date.now())
-      log('agent', 'mouse watch armed at', getLastPointer())
-    }, ARM_DELAY_MS)
-  }
   limits = { maxSteps: settings.agentMaxSteps }
   const job: JobRunner = new JobRunner(
     task,
@@ -248,7 +237,10 @@ export async function startJob(task: string, routine?: string): Promise<string |
       now: Date.now,
       sleep,
       language: () => voice().answerLanguage,
-      gate: new ApprovalGate((a, signal) => askUser(a, signal)),
+      gate: new ApprovalGate(
+        (a, signal) => askUser(a, signal),
+        () => getSettings().agentAlwaysAllow
+      ),
       capture: async (signal) => {
         line = t('agent.lookingAtScreen')
         card(line)
@@ -275,7 +267,14 @@ export async function startJob(task: string, routine?: string): Promise<string |
         )
         return resolveAction(a, screens, origins)
       },
-      ready: () => armLater(),
+      // The mouse watch runs only during the input of an action, so the user can work between
+      // the actions (ADR 0018). Esc and the Stop button work at all times.
+      ready: () => undefined,
+      acting: (on) => {
+        if (!on) return watchRef?.watch.pause()
+        watchRef?.watch.arm(getLastPointer(), Date.now(), false)
+        log('agent', 'mouse watch armed at', getLastPointer())
+      },
       beforeApproval: (a) => {
         watchRef?.watch.pause()
         if (a.displayId !== undefined && a.local) {
@@ -292,8 +291,6 @@ export async function startJob(task: string, routine?: string): Promise<string |
       afterApproval: (allowed) => {
         sendAnnotations(null)
         pendingDecision = null
-        // The pointer may be on a button of the prompt now. Watch from where it rests.
-        armLater()
         card(allowed ? t('agent.working') : t('agent.waitingNext'))
       },
       expectPointer: (p) => watchRef?.watch.expect(p, Date.now()),
@@ -330,7 +327,6 @@ export async function startJob(task: string, routine?: string): Promise<string |
 function finishEarly(message: string): string {
   void mcp?.close()
   mcp = null
-  clearTimeout(armTimer)
   // The start record must not stay as "starting" in the history.
   if (current) history.put(failedEarly(current, message, Date.now()))
   runner = null
@@ -361,7 +357,6 @@ function askUser(a: ResolvedAction, signal: AbortSignal): Promise<Decision> {
     pendingDecision = done
     asking = {
       action: describeAction(a),
-      canJob: canGrantForJob(a),
       keys: a.kind === 'type' || a.kind === 'key'
     }
     card(t('agent.waitingAnswer'), a)
@@ -372,7 +367,6 @@ function askUser(a: ResolvedAction, signal: AbortSignal): Promise<Decision> {
 function finish(rec: JobRecord): void {
   void mcp?.close()
   mcp = null
-  clearTimeout(armTimer)
   current = null
   runner = null
   history.put(rec)

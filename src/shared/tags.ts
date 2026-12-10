@@ -46,11 +46,13 @@ export type Tag =
   | { kind: 'finish' }
   /** The user stated a lasting preference (see docs/memory.md). */
   | { kind: 'remember'; text: string }
+  /** The user asked OpenRobin to do a task: start an agent job (ADR 0015). */
+  | { kind: 'do'; text: string }
 
 /** A tag that marks a place on the screen. */
 export type ShapeTag = Exclude<
   Tag,
-  { kind: 'suggest' | 'walkthrough' | 'skip' | 'finish' | 'remember' }
+  { kind: 'suggest' | 'walkthrough' | 'skip' | 'finish' | 'remember' | 'do' }
 >
 
 export type Segment = { type: 'text'; text: string } | { type: 'tag'; tag: Tag }
@@ -67,7 +69,8 @@ const NAMES = [
   'WALKTHROUGH',
   'SKIP',
   'FINISH',
-  'REMEMBER'
+  'REMEMBER',
+  'DO'
 ] as const
 type Name = (typeof NAMES)[number]
 
@@ -84,6 +87,7 @@ const MAX_DOODLE = 400
 const MAX_STROKES = 8
 const MAX_POINTS = 48
 const MAX_REMEMBER_CHARS = 160
+const MAX_DO_CHARS = 200
 const MAX_LABEL_CHARS = 40
 const MAX_SUGGEST_CHARS = 80
 
@@ -147,6 +151,10 @@ export function parseTag(name: Name, body: string): Tag | null {
   if (name === 'REMEMBER') {
     const text = body.replace(/\s+/g, ' ').trim().slice(0, MAX_REMEMBER_CHARS).trim()
     return text ? { kind: 'remember', text } : null
+  }
+  if (name === 'DO') {
+    const text = body.replace(/\s+/g, ' ').trim().slice(0, MAX_DO_CHARS).trim()
+    return text ? { kind: 'do', text } : null
   }
   const fields = body.split(':')
   if (name === 'DOODLE') {

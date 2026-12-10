@@ -127,10 +127,7 @@ export interface JobDeps {
   input: InputBackend
   tools: ToolBackend
   browser: BrowserBackend
-  /**
-   * The input session is open: the user has answered the dialogs of the system. The mouse watch
-   * starts here, so a click on "Allow" is not taken for a take back.
-   */
+  /** The input session is open: the user has answered the dialogs of the system. */
   ready(): void
   /** Show the prompt state: the user may now move the mouse to the buttons. */
   beforeApproval(a: ResolvedAction): void
@@ -138,6 +135,8 @@ export interface JobDeps {
   afterApproval(allowed: boolean): void
   /** The agent is about to move the pointer to this spot. */
   expectPointer(at: { x: number; y: number }): void
+  /** The input of an action starts (true) or ends (false). The mouse watch runs only then (ADR 0018). */
+  acting(on: boolean): void
   sleep(ms: number, signal: AbortSignal): Promise<void>
   /** Called after each change of the record. The record is a copy. */
   onChange(job: JobRecord): void
@@ -311,7 +310,7 @@ export class JobRunner {
     signal: AbortSignal
   ): Promise<{ outcome: StepOutcome; detail?: string }> {
     // A granted action shows no prompt, so the mouse watch stays on (review S1).
-    const prompt = !this.deps.gate.covers(resolved)
+    const prompt = !this.deps.gate.covers()
     if (prompt) this.deps.beforeApproval(resolved)
     let allowed = false
     try {
@@ -324,6 +323,7 @@ export class JobRunner {
 
     if (resolved.kind === 'tool') return this.callTool(resolved, signal)
     if (isPage(resolved)) return this.runPage(resolved, signal)
+    this.deps.acting(true)
     try {
       await this.perform(resolved, signal)
       return { outcome: 'ok' }
@@ -331,6 +331,8 @@ export class JobRunner {
       await this.deps.input.releaseAll()
       if (signal.aborted) return { outcome: 'stopped' }
       return { outcome: 'error', detail: (e as Error).message }
+    } finally {
+      this.deps.acting(false)
     }
   }
 

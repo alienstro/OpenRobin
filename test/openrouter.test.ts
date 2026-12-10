@@ -170,6 +170,12 @@ describe('OpenRouterClient', () => {
     expect(body.input_audio).toEqual({ data: 'AQID', format: 'wav' })
   })
 
+  it('removes the speaker tags that some speech models add', async () => {
+    const f = vi.fn(async () => json(200, { text: '<|speaker:0|> Stop. <|speaker:1|>Yes' }))
+    const text = await client(f as unknown as typeof fetch).transcribe('m', new Uint8Array([1]))
+    expect(text).toBe('Stop. Yes')
+  })
+
   it('returns speech bytes, and treats a JSON body as an error', async () => {
     const audio = async (): Promise<Response> =>
       new Response(new Uint8Array([9, 8, 7]), { headers: { 'content-type': 'audio/mpeg' } })

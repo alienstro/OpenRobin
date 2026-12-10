@@ -28,6 +28,8 @@ export interface Settings {
   agentMaxSteps: number
   agentMaxTokens: number
   agentMaxCostUsd: number
+  /** Run each action of a job with no prompt (ADR 0017). Off by default. */
+  agentAlwaysAllow: boolean
   /** Once a day, look at the screen and show up to 3 suggestions (docs/routines.md). */
   morningEnabled: boolean
   /** Local time of the morning suggestions, "HH:MM". */
@@ -56,6 +58,7 @@ export const DEFAULT_SETTINGS: Settings = {
   agentMaxSteps: DEFAULT_LIMITS.maxSteps,
   agentMaxTokens: DEFAULT_LIMITS.maxTokens,
   agentMaxCostUsd: DEFAULT_LIMITS.maxCostUsd,
+  agentAlwaysAllow: false,
   morningEnabled: false,
   morningTime: '09:00',
   updateChecks: true,
@@ -81,7 +84,8 @@ export function normalizeSettings(raw: unknown): Settings {
     'pinAnnotations',
     'onboardingDone',
     'morningEnabled',
-    'updateChecks'
+    'updateChecks',
+    'agentAlwaysAllow'
   ] as const) {
     if (typeof o[k] === 'boolean') out[k] = o[k]
   }

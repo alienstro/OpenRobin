@@ -112,18 +112,23 @@ const STOP_WORDS = new Set([
   'stop the walkthrough'
 ])
 
-/**
- * Read a short spoken command during a walkthrough. Only the whole phrase counts, so "next to
- * the save button, what is that?" stays a question.
- */
-export function walkIntent(text: string): 'next' | 'stop' | null {
-  const t = text
+/** A short spoken command in a form to compare: lower case, letters only, no "robin" or "please". */
+export function spokenPhrase(text: string): string {
+  return text
     .toLowerCase()
     .replace(/[^a-z\s']/g, ' ')
     .replace(/'/g, '')
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/^(please|ok|okay|hey robin|robin)\s+(?=\w)/, '')
+}
+
+/**
+ * Read a short spoken command during a walkthrough. Only the whole phrase counts, so "next to
+ * the save button, what is that?" stays a question.
+ */
+export function walkIntent(text: string): 'next' | 'stop' | null {
+  const t = spokenPhrase(text)
   if (NEXT_WORDS.has(t)) return 'next'
   if (STOP_WORDS.has(t)) return 'stop'
   return null

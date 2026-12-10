@@ -33,6 +33,7 @@ describe('settings side menu', () => {
       'h-memory',
       'h-language',
       'h-updates',
+      'h-jobs',
       'h-routines',
       'h-browser',
       'h-apps',

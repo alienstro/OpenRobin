@@ -73,7 +73,6 @@ function showAgent(c: NonNullable<PanelInit['agent']>): void {
   byId('agent-hint').textContent = c.hint
   byId('agent-approve').hidden = !c.approve
   if (c.approve) fillQuestion(byId('agent-action'), c.approve.action)
-  byId('agent-job').hidden = !c.approve?.canJob
 }
 for (const [id, action] of [
   ['agent-stop', 'stop'],

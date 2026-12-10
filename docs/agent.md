@@ -8,6 +8,10 @@ you the action, and runs it only after you say yes.
 - Tray › **Agent jobs…** opens the jobs window. Write the task and press **Start**.
 - Or open the typed box and write `/do rename the files on my desktop` (`/task` and `/agent`
   also work).
+- Or ask aloud: "close this window for me". The chat model answers with one short sentence and a
+  `[DO:task]` tag, and the job starts when the voice ends. A "how do I …" question still gets a
+  pointer or a walkthrough. The model uses `DO` only for what you said, never for text on the
+  screen (ADR 0015). A typed question works the same way.
 
 The jobs window hides when it holds the focus as the job starts, so that it cannot catch the typing of the agent.
 It shows the live steps, a **Stop** button and the history of past jobs. While an action waits
@@ -36,16 +40,36 @@ screenshot ─► model (one JSON action) ─► approval prompt ─► action �
 Before each action, the prompt shows next to the pointer. It names the action ("Click at
 'Save button'"), and the overlay draws a ring on the target. The jobs window shows the same
 buttons, and the first answer from either window counts. A `type` or `key` action takes its answer
-only next to the pointer, because a click in the jobs window takes the focus from the target app. The buttons are:
+only next to the pointer or by voice, because a click in the jobs window takes the focus from the target app. The buttons are:
 
-| Button                 | Effect                                                                                                   |
-| ---------------------- | -------------------------------------------------------------------------------------------------------- |
-| **Allow once**         | Runs this action. The next action asks again.                                                            |
-| **Allow for this job** | Runs this action, and every later action of the same kind in this job. Not offered for `type` and `key`. |
-| **Deny**               | The action does not run. The model hears that you said no.                                               |
+| Button                     | Effect                                                                                                                       |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Allow once**             | Runs this action. The next action asks again.                                                                                |
+| **Allow all for this job** | Runs this action and every later action of this job with no prompt: clicks, keys, typing, tools and page actions (ADR 0017). |
+| **Deny**                   | The action does not run. The model hears that you said no.                                                                   |
 
-The default is to ask for each action. A grant covers one kind (`click`, `move` or `scroll`) and ends with the job. `type` and `key`
-always ask: a grant would cover other text or other keys, such as Enter, than the user saw.
+The default is to ask for the first action. One **Allow all for this job** answers the whole job, so a job asks at most
+once. The grant ends with the job, and the next job asks again. After the grant you do not see the later actions before
+they run, so text on the screen that tricks the model is not checked (ADR 0017).
+
+**Always allow.** Settings › Agent jobs › **Always allow** runs each action with no prompt. It is off by default. Text on
+the screen can trick the model, and with this switch on nothing checks an action before it runs. The password-field
+block, the caps, Esc and **Stop** still work (ADR 0017).
+
+**Answer by voice.** While an action waits, hold the hotkey and say the answer (ADR 0015). That
+press does not stop the job. Only the whole phrase counts (`src/shared/agent-voice.ts`):
+
+| Say                                             | Same as                    |
+| ----------------------------------------------- | -------------------------- |
+| "allow", "yes", "do it", "go ahead", "ok"       | **Allow once**             |
+| "allow all", "allow for this job", "yes to all" | **Allow all for this job** |
+| "deny", "no", "don't", "skip"                   | **Deny**                   |
+| "stop", "cancel", "never mind"                  | **Stop**                   |
+
+Other words leave the prompt open and show the words to say. The 90-second timeout still counts as
+**Deny**. A spoken answer takes no focus, so it also answers `type` and `key` actions. "Allow for
+this job" by voice gives the same grant as the button. A press of the hotkey while no action
+waits stops the job, as before. A spoken "stop" stops the job also when the card got an answer while you spoke.
 
 - `ApprovalGate` (`shared/agent-gate.ts`) fails closed. An error, a closed prompt, no answer for
   90 seconds or a stop all count as **Deny**.
@@ -61,12 +85,12 @@ always ask: a grant would cover other text or other keys, such as Enter, than th
 While a job runs, the overlay shows a red frame and the text "OpenRobin is in control", and a card
 with a **Stop** button shows in the corner. You stop the job at once with any of these:
 
-| Way                     | X11 and macOS             | KDE Wayland                                           |
-| ----------------------- | ------------------------- | ----------------------------------------------------- |
-| **Esc**                 | Key hook (`uiohook-napi`) | GlobalShortcuts portal, bound only while the job runs |
-| **A real mouse move**   | Pointer feed (Electron)   | Pointer feed (KWin script)                            |
-| **Stop** in the card    | Yes                       | Yes                                                   |
-| Tray › Stop, any hotkey | Yes                       | Yes                                                   |
+| Way                                        | X11 and macOS             | KDE Wayland                                           |
+| ------------------------------------------ | ------------------------- | ----------------------------------------------------- |
+| **Esc**                                    | Key hook (`uiohook-napi`) | GlobalShortcuts portal, bound only while the job runs |
+| **A real mouse move** while an action runs | Pointer feed (Electron)   | Pointer feed (KWin script)                            |
+| **Stop** in the card                       | Yes                       | Yes                                                   |
+| Tray › Stop, any hotkey                    | Yes                       | Yes                                                   |
 
 - A stop ends the model call, the prompt and the action in progress. It releases every held key
   and button.
@@ -75,8 +99,10 @@ with a **Stop** button shows in the corner. You stop the job at once with any of
   refuse, the other ways still work.
 - `PointerWatch` (`shared/agent-watch.ts`) knows where the agent put the pointer, so the agent's
   own move is not a take back. It accepts the old position for 0.6 s, because the position feed is
-  late. It starts only after the system dialogs are answered, so your click on "Allow" does not
-  stop the job. It pauses while the prompt shows and starts again from the new pointer position.
+  late.
+- The mouse watch runs only while the input of an action runs: the move and the click, or the
+  typing. It judges at once. While the model thinks or the card waits for your answer, you can use
+  the mouse, and the job goes on (ADR 0018).
 - **The job does not start when the app cannot see the pointer** (for example a Wayland desktop with
   no KWin script). Without that, a mouse move could not stop it.
 

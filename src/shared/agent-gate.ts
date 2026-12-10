@@ -3,35 +3,28 @@
  * prompt (an error, a timeout, a stop) resolves to false: the gate fails closed.
  * This file has no Electron imports, so the unit tests can run it.
  */
-import type { ActionKind, ResolvedAction } from './agent-action'
+import type { ResolvedAction } from './agent-action'
 
 export type Decision = 'once' | 'job' | 'deny'
 
-/**
- * Only these kinds can get a grant for the whole job. A `key` or `type` grant would cover other
- * keys or other text than the user saw, such as Enter after a typed command (review B1).
- */
-const JOB_GRANTABLE: ReadonlySet<ActionKind> = new Set<ActionKind>(['move', 'click', 'scroll'])
-
-/** True when the prompt may offer "Allow for this job" for the action. */
-export const canGrantForJob = (a: { kind: ActionKind }): boolean => JOB_GRANTABLE.has(a.kind)
-
 export class ApprovalGate {
-  /** The action kinds that the user allowed for the whole job. */
-  private readonly grants = new Set<ActionKind>()
+  /** "Allow for this job": every later action of the job runs with no prompt (ADR 0017). */
+  private allowedForJob = false
 
   /**
    * `ask` shows the prompt and resolves to the choice of the user. The default is to ask for
-   * each action: only the user can start a grant, with "Allow for this job".
+   * each action: only the user can start a grant, with "Allow for this job". `always` is the
+   * "Always allow" setting, read at each action, so a change applies at once.
    */
   constructor(
-    private readonly ask: (a: ResolvedAction, signal: AbortSignal) => Promise<Decision>
+    private readonly ask: (a: ResolvedAction, signal: AbortSignal) => Promise<Decision>,
+    private readonly always: () => boolean = () => false
   ) {}
 
   /** True when the user allowed the action. */
   async check(action: ResolvedAction, signal: AbortSignal): Promise<boolean> {
     if (signal.aborted) return false
-    if (this.covers(action)) return true
+    if (this.covers()) return true
     let decision: Decision
     let onAbort = (): void => undefined
     const stopped = new Promise<Decision>((resolve) => {
@@ -48,17 +41,12 @@ export class ApprovalGate {
     }
     // A stop that came while the prompt showed wins over a click on "Allow".
     if (signal.aborted) return false
-    if (decision === 'job' && canGrantForJob(action)) this.grants.add(action.kind)
+    if (decision === 'job') this.allowedForJob = true
     return decision === 'once' || decision === 'job'
   }
 
-  /** True when a grant of the user answers the action with no prompt. */
-  covers(action: ResolvedAction): boolean {
-    return canGrantForJob(action) && this.grants.has(action.kind)
-  }
-
-  /** For the log and the tests. */
-  granted(kind: ActionKind): boolean {
-    return this.grants.has(kind)
+  /** True when a grant or "Always allow" answers the action with no prompt. */
+  covers(): boolean {
+    return this.allowedForJob || this.always()
   }
 }

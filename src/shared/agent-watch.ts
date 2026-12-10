@@ -36,13 +36,14 @@ export class PointerWatch {
   /**
    * Start to watch. `at` is the last known position, or null. The user may have moved the
    * pointer a moment ago (a click on a dialog or on a button), so the watch adopts every new
-   * position until the feed has been quiet for QUIET_MS.
+   * position until the feed has been quiet for QUIET_MS. With `waitQuiet` false the watch
+   * judges at once: the agent arms it just before its own input (ADR 0018).
    */
-  arm(at: Point | null, now: number): void {
+  arm(at: Point | null, now: number, waitQuiet = true): void {
     this.home = at
     this.previous = null
     this.paused = false
-    this.settled = false
+    this.settled = !waitQuiet
     this.lastChangeAt = now
   }
 

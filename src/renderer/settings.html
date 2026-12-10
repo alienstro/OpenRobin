@@ -51,6 +51,9 @@
       <p class="group" id="g-agent" data-i18n="settings.groupAgent">Agent</p>
       <ul aria-labelledby="g-agent">
         <li>
+          <a href="#h-jobs"><span data-i18n="settings.agentJobs">Agent jobs</span></a>
+        </li>
+        <li>
           <a href="#h-routines"><span data-i18n="settings.routines">Routines</span></a>
         </li>
         <li>
@@ -267,6 +270,21 @@
           </button>
           <span id="update-status" class="status" role="status"></span>
         </div>
+      </section>
+
+      <section aria-labelledby="h-jobs">
+        <h2 id="h-jobs" data-i18n="settings.agentJobs">Agent jobs</h2>
+        <label class="check"
+          ><input id="always-allow" type="checkbox" />
+          <span data-i18n="settings.alwaysAllow"
+            >Always allow: run each action of a job with no prompt</span
+          ></label
+        >
+        <p class="muted small" data-i18n="settings.alwaysAllowWarning">
+          Text on a web page or in an email can trick the model. With this on, nothing checks an
+          action before it runs. OpenRobin still never types into a password field, and Esc or Stop
+          still stops the job.
+        </p>
       </section>
 
       <section aria-labelledby="h-routines">

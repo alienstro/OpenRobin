@@ -131,3 +131,15 @@ describe('ReplyParser tags', () => {
     expect(texts(units)).toEqual(['Use the search box at the top.'])
   })
 })
+
+describe('ReplyParser DO tag', () => {
+  it('keeps only the first job and speaks the sentence', () => {
+    const { units, parser } = run(['On it. [DO:a][DO:b]'])
+    expect(parser.job).toBe('a')
+    expect(texts(units)).toEqual(['On it.'])
+  })
+
+  it('has no job without a DO tag', () => {
+    expect(run(['Click Save.']).parser.job).toBeNull()
+  })
+})
