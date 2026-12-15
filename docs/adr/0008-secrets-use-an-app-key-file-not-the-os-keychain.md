@@ -26,6 +26,9 @@ The owner decided: no keychain prompt on any system, and the secrets stay encryp
 - Each secret is sealed with AES-256-GCM: a 4-byte format header (`ORK1`), a random 12-byte IV,
   the 16-byte tag, then the encrypted text (`src/main/file-cipher.ts`).
 - No main-process file uses `safeStorage`. A test fails if one does.
+- Chromium inside Electron also keeps its cookie key in the OS keychain. The app starts it with
+  `use-mock-keychain` on macOS and `password-store=basic` on Linux, so Chromium never asks for
+  the keychain either. Windows uses DPAPI, which never shows a prompt.
 - The OpenRouter key moves to `openrouter-key.bin`. The app never reads the old keychain-encrypted
   `openrobin.key`, because that read prompts. It deletes that file when a new key is saved.
 - A damaged key file is never replaced, because a new key would make every stored secret

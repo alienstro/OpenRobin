@@ -72,6 +72,10 @@ app.setPath(
     join(app.getPath('appData'), 'openrobin')
 )
 
+// Chromium keeps its cookie key in the OS keychain; these switches stop that (ADR 0008).
+if (process.platform === 'darwin') app.commandLine.appendSwitch('use-mock-keychain')
+if (process.platform === 'linux') app.commandLine.appendSwitch('password-store', 'basic')
+
 if (!app.requestSingleInstanceLock()) app.quit()
 
 const status: Record<string, string> = {}

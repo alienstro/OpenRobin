@@ -90,3 +90,13 @@ describe('no code path reaches the OS keychain (ADR 0008)', () => {
     expect(users).toEqual([])
   })
 })
+
+describe('Electron itself never reaches the OS keychain (ADR 0008)', () => {
+  const index = readFileSync(join(__dirname, '..', 'src', 'main', 'index.ts'), 'utf8')
+  it('gives Chromium a mock keychain on macOS', () => {
+    expect(index).toContain("app.commandLine.appendSwitch('use-mock-keychain')")
+  })
+  it('gives Chromium the basic password store on Linux', () => {
+    expect(index).toContain("app.commandLine.appendSwitch('password-store', 'basic')")
+  })
+})
