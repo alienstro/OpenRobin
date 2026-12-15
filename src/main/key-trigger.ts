@@ -3,7 +3,10 @@
  * It needs a global key listener. Electron has none, so it uses the optional `uiohook-napi`
  * module. That module sees all keys on X11 and macOS. A native Wayland session gives apps no
  * global key events, so the portal shortcut is the way to open the box there.
+ * The 'custom' trigger binds the user's own keys with globalShortcut instead (ADR 0019).
  */
+import { globalShortcut } from 'electron'
+import { chordLabel, resolveAsk, toAccelerator } from '../shared/chord'
 import { DoubleTapDetector, type Modifier } from '../shared/double-tap'
 import { subscribeKeys } from './key-hook'
 import { openTyped } from './loop'
@@ -11,6 +14,7 @@ import { hasAccessibility } from './mac-permissions'
 import { log } from './log'
 import { t } from '../shared/i18n'
 import { getSettings } from './settings-store'
+import type { Settings } from '../shared/settings'
 import { noteClick } from './tracker'
 
 // Key codes of uiohook-napi (the same on every platform).
@@ -56,18 +60,44 @@ export async function startKeyTrigger(modifier: Modifier, onFire: () => void): P
 }
 
 let status = ''
+let askAccel: string | null = null
+
+/** Stop the double-tap listener and let the custom ask keys go. */
+export function stopTypedTrigger(): void {
+  stopKeyTrigger()
+  if (askAccel) globalShortcut.unregister(askAccel)
+  askAccel = null
+}
 
 /** The state of the key listener, for the settings window. */
 export const typedStatus = (): string => status || t('trigger.off')
 
-/** Start or stop the double-tap listener to match the settings. Returns the new status. */
-export async function applyTypedTrigger(): Promise<string> {
-  const trigger = getSettings().typedTrigger
+/**
+ * Start or stop the ask-box keys to match the settings. Returns the new status, and `ok: false`
+ * when the OS refused the custom keys.
+ */
+export async function applyTypedTrigger(
+  s: Settings = getSettings()
+): Promise<{ status: string; ok: boolean }> {
+  stopTypedTrigger()
+  const trigger = s.typedTrigger
+  let ok = true
   if (trigger === 'off') {
-    stopKeyTrigger()
     status = t('trigger.off')
+  } else if (trigger === 'custom') {
+    const keys = resolveAsk(s.askKeys)
+    const label = chordLabel(keys, process.platform === 'darwin')
+    if (process.env['XDG_SESSION_TYPE'] === 'wayland') {
+      status = t('trigger.wayland')
+    } else if (globalShortcut.register(toAccelerator(keys), openTyped)) {
+      askAccel = toAccelerator(keys)
+      status = t('trigger.custom', { keys: label })
+    } else {
+      ok = false
+      status = t('keys.refused')
+    }
   } else {
     status = await startKeyTrigger(trigger.replace('double-', '') as Modifier, openTyped)
   }
-  return status
+  return { status, ok }
 }

@@ -19,7 +19,8 @@ looks at your screen, answers out loud and points at things. Inspired by
 
 ## How it works
 
-Hold **Ctrl+Alt+Space** and talk. On release: your speech is transcribed (OpenRouter
+Hold **Ctrl+Alt+Space** (on a Mac, **Ctrl+Option**) and talk. Change the keys in Settings ›
+Talking (macOS and X11). On release: your speech is transcribed (OpenRouter
 `/audio/transcriptions`), every screen is captured, and both go to a Claude vision model
 (`/chat/completions`, streamed). The reply is spoken **sentence by sentence while it arrives**
 (`/audio/speech`), shown in a caption bubble, and the robin and the overlay mark places as the
@@ -28,8 +29,8 @@ voice reaches them. Press the hotkey again while it talks: it stops at once and 
 - **Tags.** The model puts `[POINT:x,y:label:screenN]`, `[RING]`, `[BOX]`, `[ARROW]`, `[LINE]`
   and `[SUGGEST:question]` in its text. See [docs/annotation-tags.md](docs/annotation-tags.md).
 - **Several screens.** Each screen is sent as its own image. Screen 1 holds the pointer.
-- **Typed question.** Tap **Ctrl twice** (Settings › Typing: Ctrl, Alt, Shift or off) to open a
-  text box next to the robin. On Wayland, apps get no global key events: use the portal
+- **Typed question.** Tap **Ctrl twice** (Settings › Typing: Ctrl, Alt, Shift, your own keys or
+  off) to open a text box next to the robin. On Wayland, apps get no global key events: use the portal
   shortcut **Ctrl+Alt+A** (rebind it in System Settings › Shortcuts) or the tray menu.
 - **Follow-up pills.** After an answer, 2 or 3 short questions show next to the robin. A click
   asks one. × closes them, and "Don't show these" turns them off (Settings can turn them on again).

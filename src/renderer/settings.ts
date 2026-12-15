@@ -5,6 +5,14 @@ import { LOCALES } from '../shared/locales'
 import { pickVoice } from '../shared/voice-language'
 import { applyI18n, onExternalLink, t, tn } from './i18n'
 import { currentSection, markCurrent, SPY_LINE } from './settings-menu'
+import {
+  CHORD_MESSAGES,
+  ChordRecorder,
+  chordLabel,
+  chordProblem,
+  resolveAsk,
+  resolvePtt
+} from '../shared/chord'
 
 applyI18n()
 import { filterModels, suggestions, type ModelInfo, type ModelKind } from '../shared/models'
@@ -308,12 +316,118 @@ $('save').addEventListener('click', async () => {
     updateChecks: $<HTMLInputElement>('update-on').checked,
     language: languageSelect.value,
     morningTime: $<HTMLInputElement>('morning-time').value || snap.settings.morningTime,
-    typedTrigger: $<HTMLSelectElement>('typed').value as Settings['typedTrigger']
+    typedTrigger: $<HTMLSelectElement>('typed').value as Settings['typedTrigger'],
+    pttKeys: draft.ptt,
+    askKeys: draft.ask
   }
-  await api.save(next)
-  say(saveStatus, t('settings.saved'), 'ok')
+  stopRecording()
+  const r = await api.save(next)
+  snap = await api.get()
+  draft.ptt = snap.settings.pttKeys
+  draft.ask = snap.settings.askKeys
+  $<HTMLSelectElement>('typed').value = snap.settings.typedTrigger
+  showHotkey()
+  if (r.error) say(saveStatus, r.error, 'bad')
+  else say(saveStatus, t('settings.saved'), 'ok')
   keyHelp()
 })
+
+// ---- Key recorder (issue 60, ADR 0019) ----
+type Which = 'ptt' | 'ask'
+/** The keys that Save sends. An empty list means the default. */
+const draft: Record<Which, string[]> = { ptt: [], ask: [] }
+const keyErrors: Record<Which, boolean> = { ptt: false, ask: false }
+let recording: { which: Which; r: ChordRecorder } | null = null
+const typedSelect = $<HTMLSelectElement>('typed')
+const keyStatusOf = (w: Which): HTMLElement => $(`${w}-keys-status`)
+/** Only the macOS key hook takes a modifier-only chord. */
+const onHook = (): boolean => snap.hotkey.path === 'keyhook'
+const pttInUse = (): readonly string[] => resolvePtt(draft.ptt, onHook())
+
+function showKeys(): void {
+  const custom = snap.hotkey.custom && snap.hotkey.path !== 'portal'
+  if (custom) $('hotkey').textContent = chordLabel(pttInUse(), snap.hotkey.mac)
+  $('ptt-change').hidden = $('ptt-reset').hidden = !custom
+  $('ask-keys').textContent = chordLabel(resolveAsk(draft.ask), snap.hotkey.mac)
+  const askHidden = !snap.hotkey.custom || typedSelect.value !== 'custom'
+  $('ask-row').hidden = keyStatusOf('ask').hidden = askHidden
+  // An ask error blocks Save only while the ask keys are in use.
+  $<HTMLButtonElement>('save').disabled = keyErrors.ptt || (keyErrors.ask && !askHidden)
+}
+
+function showHotkey(): void {
+  $('hotkey').textContent = snap.hotkey.label
+  $('hotkey-status').textContent = snap.hotkey.status
+  $('typed-status').textContent = snap.typedStatus
+  $('hotkey-how').setAttribute(
+    'data-i18n',
+    snap.hotkey.toggle ? 'settings.pressItToStart' : 'settings.holdItWhileYou'
+  )
+  applyI18n($('h-talk').parentElement as ParentNode)
+  showKeys()
+}
+
+function startRecording(which: Which): void {
+  stopRecording()
+  recording = { which, r: new ChordRecorder() }
+  // A bound key never reaches this window, so main lets the keys go while it records.
+  void api.pauseKeys(true)
+  // The path can change while the window is open (Accessibility allowed), so read it again.
+  void api.get().then((s) => (snap.hotkey = s.hotkey))
+  const hint = which === 'ask' || !onHook() ? ` ${t('keys.needsKeyHint')}` : ''
+  say(keyStatusOf(which), t('keys.recording') + hint)
+}
+
+function stopRecording(): void {
+  if (!recording) return
+  recording = null
+  void api.pauseKeys(false)
+}
+
+function setKeyError(which: Which, text: string): void {
+  keyErrors[which] = !!text
+  say(keyStatusOf(which), text, text ? 'bad' : '')
+  showKeys()
+}
+
+function onRecordKey(type: 'down' | 'up', e: KeyboardEvent): void {
+  if (!recording) return
+  e.preventDefault()
+  e.stopPropagation()
+  if (e.repeat) return
+  const out = recording.r.handle(type, e.code)
+  if (out === null) return
+  const which = recording.which
+  stopRecording()
+  // Escape alone cancels: the old keys stay.
+  if (out === 'cancel') return setKeyError(which, '')
+  const other =
+    which === 'ptt'
+      ? typedSelect.value === 'custom'
+        ? resolveAsk(draft.ask)
+        : undefined
+      : pttInUse()
+  const problem = chordProblem(out, { modifierOnly: which === 'ptt' && onHook(), other })
+  if (problem) return setKeyError(which, t(CHORD_MESSAGES[problem]))
+  draft[which] = out
+  setKeyError(which, '')
+}
+
+window.addEventListener('keydown', (e) => onRecordKey('down', e), true)
+window.addEventListener('keyup', (e) => onRecordKey('up', e), true)
+window.addEventListener('blur', () => {
+  if (recording) setKeyError(recording.which, '')
+  stopRecording()
+})
+for (const w of ['ptt', 'ask'] as const) {
+  $(`${w}-change`).addEventListener('click', () => startRecording(w))
+  $(`${w}-reset`).addEventListener('click', () => {
+    stopRecording()
+    draft[w] = []
+    setKeyError(w, '')
+  })
+}
+typedSelect.addEventListener('change', showKeys)
 // The pills can turn themselves off while this window is open (issue 51). Save then keeps it.
 api.onChanged((s) => {
   $<HTMLInputElement>('suggestions').checked = s.showSuggestions
@@ -352,12 +466,8 @@ $('update-open').addEventListener('click', () => api.update.openRelease())
 async function init(): Promise<void> {
   snap = await api.get()
   const s = snap.settings
-  $('hotkey').textContent = snap.hotkey.label
-  $('hotkey-status').textContent = snap.hotkey.status
-  if (snap.hotkey.toggle) {
-    $('hotkey-how').setAttribute('data-i18n', 'settings.pressItToStart')
-    applyI18n($('h-talk').parentElement as ParentNode)
-  }
+  draft.ptt = s.pttKeys
+  draft.ask = s.askKeys
   $<HTMLInputElement>('follow').checked = s.followCursor
   $<HTMLInputElement>('captions').checked = s.showCaptions
   $<HTMLInputElement>('suggestions').checked = s.showSuggestions
@@ -370,8 +480,8 @@ async function init(): Promise<void> {
   showVoiceNote()
   showUpdate(await api.update.get())
   $<HTMLInputElement>('morning-time').value = s.morningTime
-  $<HTMLSelectElement>('typed').value = s.typedTrigger
-  $('typed-status').textContent = snap.typedStatus
+  typedSelect.value = s.typedTrigger
+  showHotkey()
   combos.chat.set(s.chatModel)
   combos.stt.set(s.sttModel)
   combos.tts.set(s.ttsModel)

@@ -1,6 +1,7 @@
 import { DEFAULT_LIMITS } from './agent-job'
 import { isTime } from './routines'
 import { isLocale } from './i18n'
+import { chordProblem, normalizeChord } from './chord'
 
 /** User-editable settings (everything except the API key, which lives in the OS keychain). */
 export interface Settings {
@@ -16,8 +17,12 @@ export interface Settings {
   showCaptions: boolean
   /** Show follow-up questions as pills after an answer. */
   showSuggestions: boolean
-  /** Key that you tap twice to type a question. */
+  /** Key that you tap twice to type a question, or 'custom' for `askKeys`. */
   typedTrigger: TypedTrigger
+  /** Push-to-talk keys as key names (ADR 0019). Empty means the default of the path. */
+  pttKeys: string[]
+  /** Ask-box keys for the 'custom' trigger (ADR 0019). Empty means Ctrl+Alt+A. */
+  askKeys: string[]
   /** Keep short notes about the user between conversations (see docs/memory.md). */
   memoryEnabled: boolean
   /** Keep a ring, box or arrow on its target while the window scrolls or moves. */
@@ -40,7 +45,13 @@ export interface Settings {
   language: string
 }
 
-export const TYPED_TRIGGERS = ['double-ctrl', 'double-alt', 'double-shift', 'off'] as const
+export const TYPED_TRIGGERS = [
+  'double-ctrl',
+  'double-alt',
+  'double-shift',
+  'custom',
+  'off'
+] as const
 export type TypedTrigger = (typeof TYPED_TRIGGERS)[number]
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -52,6 +63,8 @@ export const DEFAULT_SETTINGS: Settings = {
   showCaptions: true,
   showSuggestions: true,
   typedTrigger: 'double-ctrl',
+  pttKeys: [],
+  askKeys: [],
   memoryEnabled: true,
   pinAnnotations: true,
   onboardingDone: false,
@@ -99,5 +112,11 @@ export function normalizeSettings(raw: unknown): Settings {
   if (o['language'] === 'auto' || isLocale(o['language'])) out.language = o['language']
   const trigger = TYPED_TRIGGERS.find((t) => t === o['typedTrigger'])
   if (trigger) out.typedTrigger = trigger
+  // A bad chord falls back to the default. Only the key hook takes a modifier-only chord.
+  const ptt = normalizeChord(o['pttKeys'])
+  if (ptt && !chordProblem(ptt, { modifierOnly: true })) out.pttKeys = ptt
+  const ask = normalizeChord(o['askKeys'])
+  // Only the stored keys: the default of push-to-talk depends on the path, and Save checks it.
+  if (ask && !chordProblem(ask, { modifierOnly: false, other: out.pttKeys })) out.askKeys = ask
   return out
 }

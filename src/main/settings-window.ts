@@ -1,20 +1,23 @@
 import { BrowserWindow, app, ipcMain, shell } from 'electron'
 import { join } from 'node:path'
 import { AppError, toAppError, userMessage } from '../shared/errors'
-import { DEFAULT_SETTINGS } from '../shared/settings'
+import { DEFAULT_SETTINGS, normalizeSettings } from '../shared/settings'
+import { CHORD_MESSAGES, chordLabel, resolvePtt } from '../shared/chord'
 import {
   IPC,
   type KeyTestResult,
   type McpServerDraft,
   type RoutineDraft,
   type MemoryView,
+  type HotkeyPath,
   type SettingsSnapshot
 } from '../shared/ipc'
 import { browserStatus, installBrowserHost, startPairing, unpairAll } from './browser'
 import { listRoutines, morningNow, removeRoutine, runNow, saveRoutine } from './routines/ipc'
 import { listServers, removeServer, saveServer, setTrust, signIn, testServer } from './mcp/ipc'
 import { clearApiKey, getApiKey, keyStatus, saveApiKey } from './keystore'
-import { applyTypedTrigger, typedStatus } from './key-trigger'
+import { applyTypedTrigger, stopTypedTrigger, typedStatus } from './key-trigger'
+import { keysProblem, rebindKeys } from './rebind'
 import { client, getMemory } from './loop'
 import { listModels, listVoices } from './models'
 import { getSettings, saveSettings } from './settings-store'
@@ -37,21 +40,58 @@ let onOpenOnboarding: () => void = () => undefined
 export function setOnboardingOpener(fn: () => void): void {
   onOpenOnboarding = fn
 }
+const isMac = process.platform === 'darwin'
 /** The default push-to-talk keys. A Mac holds Control+Option (see shared/chord.ts). */
-const DEFAULT_LABEL = process.platform === 'darwin' ? 'Ctrl+Option' : 'Ctrl+Alt+Space'
+const DEFAULT_LABEL = chordLabel(resolvePtt([], isMac), isMac)
 /** `status` is a function, so the text follows a change of language. */
-let hotkeyInfo: { label: string; status: (() => string) | null; toggle: boolean } = {
-  label: DEFAULT_LABEL,
-  status: null,
-  toggle: false
-}
+let hotkeyInfo: {
+  label: string
+  status: (() => string) | null
+  toggle: boolean
+  path: HotkeyPath
+} = { label: DEFAULT_LABEL, status: null, toggle: false, path: 'none' }
 
 /**
- * `label` names the keys when they differ from the default (the Mac fallback shortcut).
- * `toggle`: a press starts and the next press sends, in place of hold (ADR 0010).
+ * `label` names the keys in use. `toggle`: a press starts and the next press sends, in place of
+ * hold (ADR 0010). `path`: how push-to-talk listens (ADR 0019).
  */
-export function setHotkeyInfo(status: () => string, label = DEFAULT_LABEL, toggle = false): void {
-  hotkeyInfo = { label, status, toggle }
+export function setHotkeyInfo(
+  status: () => string,
+  label = DEFAULT_LABEL,
+  toggle = false,
+  path: HotkeyPath = 'none'
+): void {
+  hotkeyInfo = { label, status, toggle, path }
+}
+
+/** index.ts owns the push-to-talk handlers; the settings window only asks it to bind keys. */
+let keyControl: { bindPtt(keys: readonly string[]): Promise<boolean>; pausePtt(): void } = {
+  bindPtt: async () => true,
+  pausePtt: () => undefined
+}
+export function setKeyControl(c: typeof keyControl): void {
+  keyControl = c
+}
+
+/** The portal owns the Wayland keys: Save and the recorder never touch them. */
+const bindPtt = (keys: readonly string[]): Promise<boolean> =>
+  hotkeyInfo.path === 'portal' ? Promise.resolve(true) : keyControl.bindPtt(keys)
+
+let keysPaused = false
+/** True while the key recorder is open. Nothing may bind the keys then. */
+export const areKeysPaused = (): boolean => keysPaused
+/** Let the keys go while the recorder is open: a bound key never reaches the window. */
+async function pauseKeys(paused: boolean): Promise<void> {
+  if (paused === keysPaused) return
+  keysPaused = paused
+  if (paused) {
+    if (hotkeyInfo.path !== 'portal') keyControl.pausePtt()
+    stopTypedTrigger()
+    return
+  }
+  await bindPtt(getSettings().pttKeys)
+  await applyTypedTrigger()
+  pushOverlayConfig()
 }
 
 export const getHotkeyLabel = (): string => hotkeyInfo.label
@@ -101,17 +141,37 @@ export function registerSettingsIpc(): void {
       settings: getSettings(),
       defaults: DEFAULT_SETTINGS,
       key: { source: k.source, backend: k.backend, canStore: k.canStore },
-      hotkey: { ...hotkeyInfo, status: getHotkeyStatus() },
+      hotkey: {
+        ...hotkeyInfo,
+        status: getHotkeyStatus(),
+        mac: isMac,
+        custom: process.env['XDG_SESSION_TYPE'] !== 'wayland'
+      },
       typedStatus: typedStatus()
     }
   })
   handle(IPC.settingsSave, async (s: unknown) => {
-    const saved = await saveSettings(s)
+    await pauseKeys(false)
+    const prev = getSettings()
+    const next = normalizeSettings(s)
+    // Check again here: the window is trusted, but main owns the keys (ADR 0019).
+    const problem = keysProblem(prev, next, hotkeyInfo.path === 'keyhook')
+    const bound =
+      !problem &&
+      (await rebindKeys(prev, next, {
+        bindPtt,
+        bindAsk: applyTypedTrigger,
+        releaseAsk: stopTypedTrigger
+      }))
+    const error = problem ? t(CHORD_MESSAGES[problem]) : bound ? null : t('keys.refused')
+    // On an error the old keys stay bound and stored. The other settings are saved.
+    const keep = { pttKeys: prev.pttKeys, askKeys: prev.askKeys, typedTrigger: prev.typedTrigger }
+    const saved = await saveSettings(error ? { ...next, ...keep } : next)
     pushOverlayConfig()
-    await applyTypedTrigger()
     updateSettingsChanged()
-    return saved
+    return { settings: saved, error }
   })
+  handle(IPC.keysPause, (paused: unknown) => pauseKeys(paused === true))
   handle(IPC.keySave, async (key: unknown): Promise<string | null> => {
     try {
       await saveApiKey(String(key))
@@ -213,7 +273,11 @@ export function openSettings(): BrowserWindow {
   })
   win.removeMenu()
   win.once('ready-to-show', () => win?.show())
-  win.on('closed', () => (win = null))
+  win.on('closed', () => {
+    win = null
+    // A window closed with the recorder open must not leave the keys unbound.
+    void pauseKeys(false)
+  })
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (e) => e.preventDefault())
   if (process.env['ELECTRON_RENDERER_URL']) {

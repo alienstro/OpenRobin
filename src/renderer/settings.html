@@ -129,8 +129,17 @@
         <h2 id="h-talk" data-i18n="settings.talking">Talking</h2>
         <div class="row between">
           <span data-i18n="settings.pushToTalk">Push-to-talk</span>
-          <kbd id="hotkey">Ctrl+Alt+Space</kbd>
+          <span class="row">
+            <kbd id="hotkey">Ctrl+Alt+Space</kbd>
+            <button id="ptt-change" type="button" class="secondary" data-i18n="keys.change" hidden>
+              Change
+            </button>
+            <button id="ptt-reset" type="button" class="secondary" data-i18n="keys.reset" hidden>
+              Reset to default
+            </button>
+          </span>
         </div>
+        <p id="ptt-keys-status" class="status" role="status" aria-live="polite"></p>
         <p id="hotkey-how" class="muted small" data-i18n="settings.holdItWhileYou">
           Hold it while you speak, release to send. On KDE, change it in System Settings ›
           Shortcuts.
@@ -167,8 +176,22 @@
           <option value="double-ctrl" data-i18n="settings.ctrlTwice">Ctrl, twice</option>
           <option value="double-alt" data-i18n="settings.altTwice">Alt, twice</option>
           <option value="double-shift" data-i18n="settings.shiftTwice">Shift, twice</option>
+          <option value="custom" data-i18n="settings.customKeys">Custom keys</option>
           <option value="off" data-i18n="settings.off">Off</option>
         </select>
+        <div id="ask-row" class="row between" hidden>
+          <span data-i18n="settings.askKeys">Ask-box keys</span>
+          <span class="row">
+            <kbd id="ask-keys">Ctrl+Alt+A</kbd>
+            <button id="ask-change" type="button" class="secondary" data-i18n="keys.change">
+              Change
+            </button>
+            <button id="ask-reset" type="button" class="secondary" data-i18n="keys.reset">
+              Reset to default
+            </button>
+          </span>
+        </div>
+        <p id="ask-keys-status" class="status" role="status" aria-live="polite"></p>
         <p id="typed-status" class="muted small"></p>
         <p class="muted small" data-i18n="settings.onWaylandTheSystem">
           On Wayland the system gives apps no global key events. There, use the shortcut

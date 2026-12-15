@@ -149,7 +149,7 @@ export function registerOnboardingIpc(): void {
     const trigger = TYPED_TRIGGERS.find((x) => x === t)
     if (!trigger) throw new Error('bad trigger')
     await saveSettings({ ...getSettings(), typedTrigger: trigger })
-    return applyTypedTrigger()
+    return (await applyTypedTrigger()).status
   })
   handle(IPC.onboardMorning, async (on: unknown): Promise<boolean> => {
     if (typeof on !== 'boolean') throw new Error('bad value')

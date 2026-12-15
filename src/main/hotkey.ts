@@ -157,15 +157,28 @@ export async function startPortalHotkey(
   )
 }
 
+/** The keys that the fallback holds now, and how to let them go. */
+let bound: { accel: string; stop(): void } | null = null
+
+/** Unregister the fallback keys. A recording that is open gets its key up. */
+export function stopGlobalShortcutHotkey(): void {
+  if (!bound) return
+  globalShortcut.unregister(bound.accel)
+  bound.stop()
+  bound = null
+}
+
 /**
  * Fallback: Electron's globalShortcut fires on key down only. X11 repeats a held key, so there
  * 600 ms with no repeat means release. macOS sends no repeat, so there each press toggles (ADR 0010).
+ * It unregisters the old keys first (ADR 0019). Returns false when the OS refuses `accel`.
  */
 export function startGlobalShortcutHotkey(
   h: PttHandlers,
   toggle = process.platform === 'darwin',
   accel = 'Control+Alt+Space'
 ): boolean {
+  stopGlobalShortcutHotkey()
   let down = false
   let timer: NodeJS.Timeout | undefined
   const ok = globalShortcut.register(accel, () => {
@@ -185,5 +198,15 @@ export function startGlobalShortcutHotkey(
     }, 600)
   })
   log('hotkey', 'globalShortcut', accel, ok ? 'registered' : 'FAILED')
+  if (ok) {
+    bound = {
+      accel,
+      stop: () => {
+        clearTimeout(timer)
+        if (down) h.onUp('globalShortcut')
+        down = false
+      }
+    }
+  }
   return ok
 }
