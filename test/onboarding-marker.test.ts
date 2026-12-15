@@ -76,18 +76,20 @@ describe('the robin on each step', () => {
 
 describe('the "Tap a key twice" choices', () => {
   const step = section('step-keys')
+  // "Custom keys" needs the key recorder, so only Settings offers it (ADR 0019).
+  const tourTriggers = TYPED_TRIGGERS.filter((t) => t !== 'custom')
 
   it('are one native radio for each trigger', () => {
     expect(step).toMatch(/<fieldset[^>]*id="typed"/)
     const values = [...step.matchAll(/type="radio" name="typed" value="([^"]+)"/g)].map((m) => m[1])
-    expect(values).toEqual([...TYPED_TRIGGERS])
+    expect(values).toEqual(tourTriggers)
   })
 
   it('each choice has a hand-drawn ring that a screen reader skips', () => {
     const rings = [
       ...step.matchAll(/<svg\s+class="ring"[^>]*aria-hidden="true"[\s\S]*?<\/svg\s*>/g)
     ]
-    expect(rings).toHaveLength(TYPED_TRIGGERS.length)
+    expect(rings).toHaveLength(tourTriggers.length)
   })
 
   it('the selected choice has the highlighter and the ring', () => {

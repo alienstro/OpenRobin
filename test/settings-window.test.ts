@@ -168,3 +168,21 @@ describe('model list of the settings window', () => {
     expect(filterModels('haiku', FALLBACK_MODELS.chat)[0]?.id).toBe('anthropic/claude-haiku-5.5')
   })
 })
+
+// Issue #60: a key recorder for push-to-talk and the ask box.
+describe('the key recorder controls', () => {
+  it('has Change and Reset to default for both shortcuts, with their texts', () => {
+    for (const w of ['ptt', 'ask']) {
+      expect(html).toMatch(new RegExp(`id="${w}-change"[^>]*data-i18n="keys.change"`))
+      expect(html).toMatch(new RegExp(`id="${w}-reset"[^>]*data-i18n="keys.reset"`))
+      expect(html).toContain(`id="${w}-keys-status"`)
+    }
+    expect(en['keys.change']).toBe('Change')
+    expect(fil['keys.reset']).toBeTruthy()
+  })
+
+  it('keeps the double-tap triggers next to "Custom keys"', () => {
+    const values = [...html.matchAll(/<option value="(double-\w+|custom|off)"/g)].map((m) => m[1])
+    expect(values).toEqual(['double-ctrl', 'double-alt', 'double-shift', 'custom', 'off'])
+  })
+})

@@ -70,6 +70,8 @@ export const IPC = {
   settingsSave: 'settings:save',
   /** main -> settings window: the app saved the settings (the pills turned them off). */
   settingsChanged: 'settings:changed',
+  /** settings window -> main: let the shortcut keys go while the key recorder is open. */
+  keysPause: 'keys:pause',
   keySave: 'key:save',
   keyClear: 'key:clear',
   keyTest: 'key:test',
@@ -317,12 +319,24 @@ export interface JobsApi {
 // ---- Settings window ----
 
 export type KeySource = 'stored' | 'env' | 'none'
+export type HotkeyPath = 'portal' | 'keyhook' | 'globalShortcut' | 'none'
 
 export interface SettingsSnapshot {
   settings: Settings
   defaults: Settings
   key: { source: KeySource; backend: string; canStore: boolean }
-  hotkey: { label: string; status: string; toggle: boolean }
+  /**
+   * `path`: how push-to-talk listens. Only 'keyhook' takes a modifier-only chord (ADR 0019).
+   * `custom`: the user may record keys (macOS and X11, not Wayland).
+   */
+  hotkey: {
+    label: string
+    status: string
+    toggle: boolean
+    path: HotkeyPath
+    mac: boolean
+    custom: boolean
+  }
   /** State of the double-tap key listener. */
   typedStatus: string
 }
@@ -423,7 +437,10 @@ export interface SettingsApi {
   routines: RoutinesApi
   mcp: McpApi
   get(): Promise<SettingsSnapshot>
-  save(s: Settings): Promise<Settings>
+  /** `error` is set when the keys are invalid or the OS refused them. The old keys then stay. */
+  save(s: Settings): Promise<{ settings: Settings; error: string | null }>
+  /** Let the shortcut keys go while the key recorder is open, and bind them again after. */
+  pauseKeys(paused: boolean): Promise<void>
   /** The app saved the settings without this window. */
   onChanged(cb: (s: Settings) => void): void
   /** Stores the key (main process only keeps it). Resolves to an error message or null. */

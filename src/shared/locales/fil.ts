@@ -40,10 +40,28 @@ export const fil: Record<MessageKey, string> = {
   'trigger.active': 'Aktibo (pindutin nang dalawang beses ang {modifier})',
   'trigger.unavailable': 'Hindi available: hindi nagsimula ang key listener.',
   'trigger.off': 'Naka-off',
+  'trigger.custom': 'Aktibo ({keys})',
+  'keys.change': 'Palitan',
+  'keys.reset': 'Ibalik sa default',
+  'keys.recording':
+    'Pindutin nang matagal ang mga bagong key, saka bitawan. Kinakansela ng Escape.',
+  'keys.needsKeyHint':
+    'Kapag walang Accessibility permission, kailangan ng isang key na hindi modifier: isang letra, numero, Space o F1–F12.',
+  'keys.unsupported':
+    'Gamitin lang ang Ctrl, Alt, Shift, Cmd o Super, isang letra, numero, Space o F1–F12.',
+  'keys.tooMany': 'Gumamit ng 1 hanggang 3 key.',
+  'keys.escape': 'Pinapahinto ng Escape ang agent. Pumili ng ibang key.',
+  'keys.noModifier':
+    'Magdagdag ng Ctrl, Alt, Shift, Cmd o Super. Hinaharangan ng key na walang modifier ang pag-type.',
+  'keys.needsKey':
+    'Magdagdag ng letra, numero, Space o F1–F12. Kailangan ng shortcut na ito ng isang key na hindi modifier.',
+  'keys.same': 'Hindi puwedeng pareho ang mga key ng push-to-talk at ng ask box.',
+  'keys.refused':
+    'Tinanggihan ng system ang mga key na ito. Baka ginagamit ito ng ibang app. Gumagana pa rin ang mga lumang key.',
   'hotkey.starting': 'nagsisimula…',
   'hotkey.portal': 'Aktibo (xdg-desktop-portal GlobalShortcuts)',
   'hotkey.portalFailed': 'Nabigo ang portal: {error}',
-  'hotkey.mac': 'Aktibo (pindutin nang matagal ang Control+Option)',
+  'hotkey.mac': 'Aktibo (pindutin nang matagal ang {keys})',
   'hotkey.global': 'Aktibo (Electron globalShortcut)',
   'hotkey.globalMac': 'Aktibo (Electron globalShortcut, toggle mode)',
   'hotkey.none': 'Walang hotkey na na-register',
@@ -264,7 +282,7 @@ export const fil: Record<MessageKey, string> = {
     'Push-to-talk: pindutin para magsalita, pindutin ulit para ipadala',
   'onboarding.pressTheShortcutNow': 'Pindutin ang shortcut ngayon para i-test ito.',
   'onboarding.onAMacThe':
-    'Sa Mac, kailangan ng mga shortcut ang Accessibility permission. Binabasa lang ng OpenRobin ang mga key na Control, Option at Shift at ang mga click. Hindi nito sine-save ang mga ito. Kung humingi rin ang macOS ng Input Monitoring, payagan ito.',
+    'Sa Mac, kailangan ng mga shortcut ang Accessibility permission. Ginagamit lang ng OpenRobin ang mga key ng mga shortcut nito at ang mga click. Hindi nito sine-save ang mga ito. Kung humingi rin ang macOS ng Input Monitoring, payagan ito.',
   'onboarding.allowAccessibility': 'Payagan ang Accessibility…',
   'onboarding.openAccessibilitySettings': 'Buksan ang Accessibility settings',
   'onboarding.yourDesktopKeepsThese':
@@ -324,6 +342,8 @@ export const fil: Record<MessageKey, string> = {
   'settings.altTwice': 'Alt, dalawang beses',
   'settings.shiftTwice': 'Shift, dalawang beses',
   'settings.off': 'Naka-off',
+  'settings.customKeys': 'Sariling mga key',
+  'settings.askKeys': 'Mga key ng ask box',
   'settings.onWaylandTheSystem':
     'Sa Wayland, walang global key event na ibinibigay ang system sa mga app. Doon, gamitin ang shortcut na <kbd>Ctrl+Alt+A</kbd> (palitan ito sa System Settings › Shortcuts), o ang tray menu.',
   'settings.memory': 'Memory',

@@ -1,4 +1,4 @@
-import { BrowserWindow, app, globalShortcut, ipcMain, screen } from 'electron'
+import { BrowserWindow, app, ipcMain, screen } from 'electron'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
@@ -50,14 +50,23 @@ import {
   pushOverlayConfig,
   registerSettingsIpc,
   setHotkeyInfo,
+  setKeyControl,
+  areKeysPaused,
   setOnboardingOpener
 } from './settings-window'
 import { createTray, refreshTrayMenu, setTrayStatus } from './tray'
 import { initUpdater } from './updater'
 import { fixedCorner, setPointerSource, startKwinCursor, toBuddyMove } from './cursor'
-import { startGlobalShortcutHotkey, startPortalHotkey, type PttSource } from './hotkey'
-import { startMacHotkey } from './mac-hotkey'
-import { ensureMicAccess, onAccessibilityGranted } from './mac-permissions'
+import {
+  startGlobalShortcutHotkey,
+  startPortalHotkey,
+  stopGlobalShortcutHotkey,
+  type PttHandlers,
+  type PttSource
+} from './hotkey'
+import { startMacHotkey, stopMacHotkey } from './mac-hotkey'
+import { chordLabel, resolvePtt, toAccelerator } from '../shared/chord'
+import { ensureMicAccess, hasAccessibility, onAccessibilityGranted } from './mac-permissions'
 import { log } from './log'
 import { getLocale, t } from '../shared/i18n'
 import { IPC } from '../shared/ipc'
@@ -110,17 +119,47 @@ function onPtt(down: boolean, source: PttSource): void {
   else void pttUp()
 }
 
-async function setupHotkey(): Promise<void> {
-  const handlers = {
-    onDown: (s: PttSource) => onPtt(true, s),
-    onUp: (s: PttSource) => onPtt(false, s),
-    onAsk: () => openTyped()
+const isMac = process.platform === 'darwin'
+const pttHandlers: PttHandlers = {
+  onDown: (s: PttSource) => onPtt(true, s),
+  onUp: (s: PttSource) => onPtt(false, s),
+  onAsk: () => openTyped()
+}
+
+/**
+ * Bind push-to-talk to the stored keys on macOS and X11 (ADR 0019). The old keys go first.
+ * Returns false when the OS refuses the keys.
+ */
+async function bindPtt(stored: readonly string[] = getSettings().pttKeys): Promise<boolean> {
+  stopMacHotkey()
+  stopGlobalShortcutHotkey()
+  if (isMac) {
+    const keys = resolvePtt(stored, true)
+    if (await startMacHotkey(pttHandlers, keys)) {
+      const label = chordLabel(keys, true)
+      setStatus('hotkey', 'macOS key hook (key down and key up)')
+      setHotkeyInfo(() => t('hotkey.mac', { keys: label }), label, false, 'keyhook')
+      return true
+    }
   }
+  const keys = resolvePtt(stored, false)
+  const ok = startGlobalShortcutHotkey(pttHandlers, isMac, toAccelerator(keys))
+  setStatus('hotkey', ok ? 'globalShortcut (down only, emulated up)' : 'NO HOTKEY')
+  setHotkeyInfo(
+    () => (ok ? t(isMac ? 'hotkey.globalMac' : 'hotkey.global') : t('hotkey.none')),
+    chordLabel(keys, isMac),
+    ok && isMac,
+    ok ? 'globalShortcut' : 'none'
+  )
+  return ok
+}
+
+async function setupHotkey(): Promise<void> {
   if (isWayland) {
     try {
-      await startPortalHotkey(handlers)
+      await startPortalHotkey(pttHandlers)
       setStatus('hotkey', 'portal GlobalShortcuts bound')
-      setHotkeyInfo(() => t('hotkey.portal'))
+      setHotkeyInfo(() => t('hotkey.portal'), undefined, false, 'portal')
       return
     } catch (e) {
       log('hotkey', 'portal failed:', (e as Error).message)
@@ -129,27 +168,16 @@ async function setupHotkey(): Promise<void> {
       setHotkeyInfo(() => t('hotkey.portalFailed', { error }))
     }
   }
-  if (process.platform === 'darwin') {
-    if (await startMacHotkey(handlers)) {
-      setStatus('hotkey', 'macOS key hook (key down and key up)')
-      setHotkeyInfo(() => t('hotkey.mac'))
-      return
-    }
+  await bindPtt()
+  if (isMac && !hasAccessibility()) {
     // No Accessibility permission yet: keep the emulated shortcut, and switch when it is allowed.
     onAccessibilityGranted(() => {
-      globalShortcut.unregisterAll()
-      void setupHotkey().then(pushOverlayConfig)
-      void applyTypedTrigger().then((s) => setStatus('typed', s))
+      // An open key recorder binds the keys when it closes, with the hook then.
+      if (areKeysPaused()) return
+      void bindPtt().then(pushOverlayConfig)
+      void applyTypedTrigger().then((r) => setStatus('typed', r.status))
     })
   }
-  const ok = startGlobalShortcutHotkey(handlers)
-  setStatus('hotkey', ok ? 'globalShortcut (down only, emulated up)' : 'NO HOTKEY')
-  const fallbackLabel = process.platform === 'darwin' ? 'Ctrl+Option+Space' : undefined
-  setHotkeyInfo(
-    () => (ok ? t(fallbackLabel ? 'hotkey.globalMac' : 'hotkey.global') : t('hotkey.none')),
-    fallbackLabel,
-    ok && process.platform === 'darwin'
-  )
 }
 
 /**
@@ -230,6 +258,13 @@ app.whenReady().then(async () => {
   registerSettingsIpc()
   registerOnboardingIpc()
   setOnboardingOpener(openOnboarding)
+  setKeyControl({
+    bindPtt,
+    pausePtt: () => {
+      stopMacHotkey()
+      stopGlobalShortcutHotkey()
+    }
+  })
   initLoop({ openSettings, setStatus, onActivity: setTrayStatus })
   initAgent({ onActivity: setTrayStatus, stopAnswers: stopAll })
   app.on(
@@ -265,7 +300,7 @@ app.whenReady().then(async () => {
     if (getSettings().onboardingDone) void ensureMicAccess()
     setupDebugSignals()
     void setupHotkey().then(pushOverlayConfig)
-    void applyTypedTrigger().then((s) => setStatus('typed', s))
+    void applyTypedTrigger().then((r) => setStatus('typed', r.status))
     // First run: the tour. Later runs without a key: settings, so the user can paste one.
     if (!getSettings().onboardingDone || process.env['OPENROBIN_OPEN_ONBOARDING'] === '1') {
       openOnboarding()

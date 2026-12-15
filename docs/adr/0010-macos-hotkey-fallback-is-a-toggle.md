@@ -8,7 +8,7 @@ issue: none
 ## Context
 
 Without the Accessibility permission, macOS push-to-talk uses Electron `globalShortcut` for
-Ctrl+Option+Space. `globalShortcut` fires on key down only. The fallback guessed the release:
+Ctrl+Option+Space (the default; the user can choose other keys, ADR 0019). `globalShortcut` fires on key down only. The fallback guessed the release:
 600 ms with no repeat meant "up". X11 repeats a held key, so the guess works there. macOS sends
 no repeat, so the recording stopped 600 ms after each press, while the user still held the keys.
 
@@ -20,7 +20,8 @@ no repeat, so the recording stopped 600 ms after each press, while the user stil
 - The main process sends a `hotkeyToggle` flag to the overlay, the tour and Settings. In toggle
   mode they tell the user to press, then press again, and to allow Accessibility for hold.
 - Texts that fit both modes say "use the shortcut", not "hold the shortcut".
-- With Accessibility, the key hook stays the main path: hold Ctrl+Option (key down and key up).
+- With Accessibility, the key hook stays the main path: hold the push-to-talk keys (key down and
+  key up). The default is Ctrl+Option, and the user can choose other keys (ADR 0019).
 
 ## Consequences
 

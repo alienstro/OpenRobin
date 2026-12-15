@@ -34,10 +34,26 @@ export const en = {
   'trigger.active': 'Active (double-tap {modifier})',
   'trigger.unavailable': 'Not available: the key listener could not start.',
   'trigger.off': 'Off',
+  'trigger.custom': 'Active ({keys})',
+  'keys.change': 'Change',
+  'keys.reset': 'Reset to default',
+  'keys.recording': 'Hold the new keys, then let go. Escape cancels.',
+  'keys.needsKeyHint':
+    'Without the Accessibility permission, the keys need one key that is not a modifier: a letter, a digit, Space or F1–F12.',
+  'keys.unsupported':
+    'Use only Ctrl, Alt, Shift, Cmd or Super, a letter, a digit, Space or F1–F12.',
+  'keys.tooMany': 'Use 1 to 3 keys.',
+  'keys.escape': 'Escape stops the agent. Choose other keys.',
+  'keys.noModifier': 'Add Ctrl, Alt, Shift, Cmd or Super. A key with no modifier blocks typing.',
+  'keys.needsKey':
+    'Add a letter, a digit, Space or F1–F12. This shortcut needs one key that is not a modifier.',
+  'keys.same': 'Push-to-talk and the ask box cannot use the same keys.',
+  'keys.refused':
+    'The system refused these keys. Another app may use them. The old keys still work.',
   'hotkey.starting': 'starting…',
   'hotkey.portal': 'Active (xdg-desktop-portal GlobalShortcuts)',
   'hotkey.portalFailed': 'Portal failed: {error}',
-  'hotkey.mac': 'Active (hold Control+Option)',
+  'hotkey.mac': 'Active (hold {keys})',
   'hotkey.global': 'Active (Electron globalShortcut)',
   'hotkey.globalMac': 'Active (Electron globalShortcut, toggle mode)',
   'hotkey.none': 'No hotkey could be registered',
@@ -252,7 +268,7 @@ export const en = {
   'onboarding.pushToTalkToggle': 'Push-to-talk: press to speak, press again to send',
   'onboarding.pressTheShortcutNow': 'Press the shortcut now to test it.',
   'onboarding.onAMacThe':
-    'On a Mac, the shortcuts need the Accessibility permission. OpenRobin only reads the Control, Option and Shift keys and the clicks. It does not save them. If macOS also asks for Input Monitoring, allow it.',
+    'On a Mac, the shortcuts need the Accessibility permission. OpenRobin only uses the keys of its shortcuts and the clicks. It does not save them. If macOS also asks for Input Monitoring, allow it.',
   'onboarding.allowAccessibility': 'Allow Accessibility…',
   'onboarding.openAccessibilitySettings': 'Open Accessibility settings',
   'onboarding.yourDesktopKeepsThese':
@@ -309,6 +325,8 @@ export const en = {
   'settings.altTwice': 'Alt, twice',
   'settings.shiftTwice': 'Shift, twice',
   'settings.off': 'Off',
+  'settings.customKeys': 'Custom keys',
+  'settings.askKeys': 'Ask-box keys',
   'settings.onWaylandTheSystem':
     'On Wayland the system gives apps no global key events. There, use the shortcut <kbd>Ctrl+Alt+A</kbd> (change it in System Settings › Shortcuts), or the tray menu.',
   'settings.memory': 'Memory',

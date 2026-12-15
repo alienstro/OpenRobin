@@ -90,6 +90,7 @@ if (page.endsWith('panel.html')) {
   const settingsApi: SettingsApi = {
     get: () => ipcRenderer.invoke(IPC.settingsGet),
     save: (s) => ipcRenderer.invoke(IPC.settingsSave, s),
+    pauseKeys: (paused) => ipcRenderer.invoke(IPC.keysPause, paused),
     onChanged: on(IPC.settingsChanged),
     saveKey: (key) => ipcRenderer.invoke(IPC.keySave, key),
     clearKey: () => ipcRenderer.invoke(IPC.keyClear),

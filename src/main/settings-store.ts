@@ -22,7 +22,15 @@ const file = (): string => join(app.getPath('userData'), 'settings.json')
 
 export async function loadSettings(): Promise<Settings> {
   try {
-    current = normalizeSettings(JSON.parse(await readFile(file(), 'utf8')))
+    const raw = JSON.parse(await readFile(file(), 'utf8')) as Record<string, unknown> | null
+    current = normalizeSettings(raw)
+    // A bad chord falls back to the default keys (ADR 0019).
+    for (const k of ['pttKeys', 'askKeys'] as const) {
+      const stored = raw?.[k]
+      const empty = stored === undefined || (Array.isArray(stored) && !stored.length)
+      if (!empty && !current[k].length)
+        log('settings', `invalid ${k} ${JSON.stringify(stored)}, using the default keys`)
+    }
   } catch {
     current = { ...DEFAULT_SETTINGS }
   }
