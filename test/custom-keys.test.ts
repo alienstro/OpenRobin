@@ -172,12 +172,7 @@ describe('rebindKeys', () => {
     )
     const next = { ...prev, pttKeys: ['Control', 'Shift', 'K'] }
     expect(await rebindKeys(prev, next, d)).toBe(false)
-    expect(log).toEqual([
-      'release ask',
-      'ptt Control+Shift+K',
-      'ptt default',
-      'ask double-ctrl'
-    ])
+    expect(log).toEqual(['release ask', 'ptt Control+Shift+K', 'ptt default', 'ask double-ctrl'])
   })
 
   it('binds the old keys again when the OS refuses the new ask keys', async () => {
