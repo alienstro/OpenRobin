@@ -6,7 +6,12 @@
 import { app, screen } from 'electron'
 import { join } from 'node:path'
 import { AppError } from '../../shared/errors'
-import { describeAction, type ResolvedAction } from '../../shared/agent-action'
+import {
+  describeAction,
+  navigationKey,
+  type KeyCombo,
+  type ResolvedAction
+} from '../../shared/agent-action'
 import { ApprovalGate, type Decision } from '../../shared/agent-gate'
 import { resolveAction } from '../../shared/agent-resolve'
 import {
@@ -97,7 +102,7 @@ export function initAgent(deps: {
   void history.load().then(pushState)
   registerJobsIpc({
     snapshot,
-    start: (task) => startJob(task),
+    start: (task) => startJob(task, undefined, navigationKey(task)),
     stop: () => stopJob('button'),
     clearHistory: () => {
       history.clear()
@@ -213,7 +218,11 @@ const sleep = (ms: number, signal: AbortSignal): Promise<void> =>
   })
 
 /** Start a job. Resolves to an error text for the user, or null when the job runs. */
-export async function startJob(task: string, routine?: string): Promise<string | null> {
+export async function startJob(
+  task: string,
+  routine?: string,
+  key?: KeyCombo
+): Promise<string | null> {
   const blocked = blockedReason()
   if (blocked) return blocked
   const settings = getSettings()
@@ -323,7 +332,7 @@ export async function startJob(task: string, routine?: string): Promise<string |
   card(t('agent.waitingPermission'))
   pushState()
   ended = job
-    .run()
+    .run(key)
     .then(finish, (e: Error) => finish(failedEarly(job.record, e.message, Date.now())))
   return null
 }

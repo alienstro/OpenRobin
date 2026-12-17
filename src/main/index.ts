@@ -33,6 +33,7 @@ import {
   stopJob
 } from './agent'
 import { makeQuitHandler } from './quit'
+import { navigationKey } from '../shared/agent-action'
 import { parseTaskCommand } from '../shared/agent-command'
 import { initPanel, getPanelWindow, reloadPanelForLanguage } from './panel'
 import { applyTypedTrigger } from './key-trigger'
@@ -104,7 +105,7 @@ const noKwin = process.env['OPENROBIN_NO_KWIN'] === '1'
 async function askOrJob(text: string): Promise<boolean> {
   const task = parseTaskCommand(text)
   if (task === null) return askText(text)
-  const error = await startJob(task)
+  const error = await startJob(task, undefined, navigationKey(task))
   if (error) sendBubble({ text: error, kind: 'error', ttlMs: 9000 })
   return !error
 }
@@ -271,7 +272,12 @@ app.whenReady().then(async () => {
     'before-quit',
     makeQuitHandler(shutdownAgent, () => app.exit(0))
   )
-  setJobControl({ stop: stopJob, start: (task) => startJob(task), isAsking, answer: onAgentCard })
+  setJobControl({
+    stop: stopJob,
+    start: (task, key) => startJob(task, undefined, key),
+    isAsking,
+    answer: onAgentCard
+  })
   initPanel({
     onAsk: (text) => void askOrJob(text),
     onWalk: onWalkAction,

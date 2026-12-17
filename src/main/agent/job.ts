@@ -12,6 +12,7 @@ import {
   REPLY_HELP,
   ReplyError,
   sensitiveReason,
+  type KeyCombo,
   type AgentAction,
   type ResolvedAction
 } from '../../shared/agent-action'
@@ -184,7 +185,7 @@ export class JobRunner {
     this.ctl.abort()
   }
 
-  async run(): Promise<JobRecord> {
+  async run(key?: KeyCombo): Promise<JobRecord> {
     const { signal } = this.ctl
     try {
       if (signal.aborted) return this.end('stopped', this.stopText())
@@ -192,6 +193,26 @@ export class JobRunner {
       await untilAborted(this.deps.input.start(), signal)
       if (signal.aborted) return this.end('stopped', this.stopText())
       this.deps.ready()
+      if (key) {
+        if (this.limits.maxSteps < 1)
+          return this.end('limit', t('job.limit.steps', { max: this.limits.maxSteps }))
+        const over = this.overBudget()
+        if (over) return this.end('limit', over)
+        this.rec.status = 'running'
+        this.changed()
+        const action: AgentAction = {
+          kind: 'key',
+          combo: key,
+          field: 'unknown',
+          target: this.rec.task
+        }
+        const label = describeAction(action)
+        const { outcome, detail } = await this.act(action, [], signal)
+        this.addStep(1, '', label, outcome, detail)
+        if (signal.aborted || outcome === 'stopped') return this.end('stopped', this.stopText())
+        if (outcome === 'denied') return this.end('stopped', t('job.denied', { action: label }))
+        return outcome === 'ok' ? this.end('done', label) : this.end('failed', detail ?? label)
+      }
       // A stop must also end the connection to the servers, which can be slow.
       await untilAborted(this.deps.tools.open(), signal)
       if (signal.aborted) return this.end('stopped', this.stopText())

@@ -6,6 +6,7 @@ import { DOODLE_GRACE_MS, resolveTag, speechTiedIds, type ScreenInfo } from '../
 import type { Gray } from '../shared/locate'
 import { ReplyParser, type SpokenUnit } from '../shared/reply'
 import { walkIntent } from '../shared/walkthrough'
+import { navigationKey, type KeyCombo } from '../shared/agent-action'
 import { approvalIntent } from '../shared/agent-voice'
 import type { AgentCardAction, AnnotationItem, BuddyState, MicResult } from '../shared/ipc'
 import { captureForModel, type ModelShots } from './capture'
@@ -119,7 +120,7 @@ export { onWalkAction, stopWalk }
 export interface JobControl {
   stop(reason: 'tray' | 'hotkey'): void
   /** Starts a job. Returns the reason why it cannot start, or null. */
-  start(task: string): Promise<string | null>
+  start(task: string, key?: KeyCombo): Promise<string | null>
   /** True while an action waits for the answer of the user. */
   isAsking(): boolean
   answer(action: AgentCardAction): void
@@ -273,6 +274,13 @@ export function pttDown(): void {
   state('listening')
 }
 
+async function startNavigation(text: string, key: KeyCombo): Promise<boolean> {
+  state('idle')
+  const error = await jobs.start(text, key)
+  if (error) sendBubble({ text: error, kind: 'error', ttlMs: 9000 })
+  return !error
+}
+
 /** Hotkey released: transcribe + screenshot in parallel, ask the model, speak, point. */
 export async function pttUp(): Promise<void> {
   if (!recording) return
@@ -300,10 +308,12 @@ export async function pttUp(): Promise<void> {
       if (!signal.aborted) answerApproval(heard)
       return
     }
-    const [transcript, shots] = await Promise.all([
-      client.transcribe(settings.sttModel, rec.wav, signal, voice().sttLanguage),
-      capture()
-    ])
+    const heard = client.transcribe(settings.sttModel, rec.wav, signal, voice().sttLanguage)
+    const shots = capture().then(
+      (value) => ({ value }),
+      (error) => ({ error })
+    )
+    const transcript = await heard
     if (signal.aborted) return
     log('loop', 'heard', JSON.stringify(transcript), `${Date.now() - t0}ms`)
     if (!transcript) {
@@ -316,7 +326,16 @@ export async function pttUp(): Promise<void> {
       return
     }
     if (await handleWalkIntent(transcript)) return
-    await answer(transcript, shots, ctl, t0)
+    if (signal.aborted) return
+    const key = !isWalking() && navigationKey(transcript)
+    if (key) {
+      await startNavigation(transcript, key)
+      return
+    }
+    const result = await shots
+    if (signal.aborted) return
+    if ('error' in result) throw result.error
+    await answer(transcript, result.value, ctl, t0)
   } catch (e) {
     if (signal.aborted) return
     showError(e)
@@ -400,6 +419,8 @@ export async function askText(text: string): Promise<boolean> {
   try {
     state('thinking')
     const t0 = Date.now()
+    const key = !isWalking() && navigationKey(question)
+    if (key) return await startNavigation(question, key)
     // The question box must be gone from the screen before the screenshot.
     await new Promise((r) => setTimeout(r, PANEL_GONE_MS))
     if (signal.aborted) return false

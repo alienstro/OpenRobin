@@ -44,6 +44,20 @@ const MODIFIER_NAMES = new Map<string, Modifier>([
   ['win', 'meta']
 ])
 
+const navigationKeys = new Map([
+  ['next tab', 'ctrl+Tab'],
+  ['previous tab', 'ctrl+shift+Tab'],
+  ['scroll down', 'PageDown'],
+  ['scroll up', 'PageUp'],
+  ['page down', 'PageDown'],
+  ['page up', 'PageUp']
+])
+
+export function navigationKey(text: string): KeyCombo | undefined {
+  const key = navigationKeys.get(text.trim().toLowerCase().replace(/[.!]$/, ''))
+  return key ? (parseCombo(key) ?? undefined) : undefined
+}
+
 export interface KeyCombo {
   modifiers: Modifier[]
   /** A name from NAMED_KEYS, or one letter or digit. */

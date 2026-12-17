@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   describeAction,
+  navigationKey,
   parseAgentReply,
   parseCombo,
   ReplyError,
@@ -413,6 +414,45 @@ const run = (r: Rig, limits: JobLimits = DEFAULT_LIMITS, task = 'do it'): JobRun
 
 const click = reply({ type: 'click', x: 10, y: 20, target: 'Save' })
 const done = reply({ type: 'done', summary: 'Finished' })
+
+describe('direct navigation', () => {
+  it.each([
+    'How do I scroll down?',
+    'next tab and type hello',
+    'do not scroll up',
+    'next tab?',
+    'constructor'
+  ])('leaves %s to chat', (text) => {
+    expect(navigationKey(text)).toBeUndefined()
+  })
+  it.each([
+    ['Next tab.', 'ctrl+Tab'],
+    ['previous tab', 'ctrl+shift+Tab'],
+    ['scroll down', 'PageDown'],
+    ['scroll up', 'PageUp'],
+    ['page down', 'PageDown'],
+    ['page up', 'PageUp']
+  ])('asks before %s without tools or a model', async (task, key) => {
+    const r = rig([])
+    r.deps.tools.open = async () => {
+      throw Error('unexpected tools')
+    }
+    r.deps.capture = async () => {
+      throw Error('unexpected capture')
+    }
+    const rec = await run(r, DEFAULT_LIMITS, task).run(navigationKey(task))
+    expect(rec.status).toBe('done')
+    expect(r.asked).toMatchObject([{ kind: 'key', combo: parseCombo(key) }])
+    expect(r.calls).toContain('key ' + parseCombo(key)?.key)
+    expect(rec.tokens).toBe(0)
+  })
+  it('respects denial without a second attempt', async () => {
+    const r = rig([], ['deny'])
+    const rec = await run(r, DEFAULT_LIMITS, 'next tab').run(navigationKey('next tab'))
+    expect(rec.status).toBe('stopped')
+    expect(r.calls).not.toContain('key Tab')
+  })
+})
 
 describe('job loop', () => {
   it('runs click then done, and each action comes after the prompt', async () => {
