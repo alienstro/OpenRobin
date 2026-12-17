@@ -10,8 +10,8 @@
 <p align="center"><b>An open-source AI buddy next to your cursor. It looks, talks and points.</b></p>
 
 <p align="center">
-  <a href="docs/media/openrobin-demo.mp4"><img src="docs/media/openrobin-demo.gif" width="720" alt="OpenRobin hears a spoken question, looks at the screen, answers out loud and marks the answer on the screen with rings and arrows"></a>
-  <br><sub>A preview GIF. Select it to watch the 41 s demo video (MP4, no audio). The video source is in <code>docs/video/</code>.</sub>
+  <a href="docs/media/openrobin-demo.mp4"><img src="docs/media/openrobin-demo.gif" width="720" alt="OpenRobin answers a spoken and a typed question about a GitHub page, marks the answer with hand-drawn rings, guides a bug report step by step, and clicks the Issues tab after the user says allow all"></a>
+  <br><sub>A preview GIF. Select it to watch the 68 s demo video (MP4, no audio), a real recording at 1.5× speed. The video source is in <code>docs/video/</code>.</sub>
 </p>
 
 OpenRobin lives next to your cursor on Linux and macOS. Hold a hotkey and talk, or type. It looks

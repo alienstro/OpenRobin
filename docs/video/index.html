@@ -17,12 +17,14 @@
       .scene { position: absolute; inset: 0; opacity: 0; }
       h1, .caption { font-family: "Space Grotesk", system-ui, sans-serif; }
 
-      .step { position: absolute; left: 192px; top: 40px; font-size: 28px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
-      .caption { position: absolute; left: 192px; top: 84px; font-size: 56px; font-weight: 700; letter-spacing: -.01em; color: var(--cream); }
-      .card { position: absolute; overflow: hidden; border-radius: 18px; background: var(--dark2); box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 0 0 1px rgba(245, 241, 234, .1); }
-      .card img { display: block; width: 100%; height: 100%; transform-origin: 50% 40%; }
-      .wide { left: 192px; top: 172px; width: 1536px; height: 864px; }
-      .tag { position: absolute; font-size: 28px; color: var(--muted); text-align: center; }
+      .step { position: absolute; left: 240px; top: 30px; font-size: 28px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+      .caption { position: absolute; left: 240px; top: 72px; font-size: 48px; font-weight: 700; letter-spacing: -.01em; color: var(--cream); }
+      .speed { position: absolute; right: 240px; top: 40px; padding: 6px 18px; border-radius: 999px; font-size: 28px; font-weight: 600; color: var(--muted); box-shadow: inset 0 0 0 1px rgba(245, 241, 234, .25); }
+      .card { position: absolute; left: 240px; top: 150px; width: 1440px; height: 810px; overflow: hidden; border-radius: 18px; background: var(--dark2); box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 0 0 1px rgba(245, 241, 234, .1); }
+      .card video { display: block; width: 100%; height: 100%; }
+      .sub { position: absolute; left: 160px; top: 980px; width: 1600px; text-align: center; font-size: 30px; line-height: 1.35; color: var(--cream); }
+      .sub span { display: inline-block; opacity: 0; }
+      .sub b { color: var(--accent); font-weight: 600; }
 
       /* Title and end cards */
       .center { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
@@ -35,71 +37,72 @@
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="41" data-width="1920" data-height="1080" data-fps="30">
+    <div id="root" data-composition-id="main" data-start="0" data-duration="67.5" data-width="1920" data-height="1080" data-fps="30">
       <div class="scene center" id="s0">
         <img src="assets/robin-idle.png" alt="The OpenRobin robin" />
-        <h1><em>OpenRobin:</em> an AI helper next to your cursor</h1>
-        <p>For Linux and macOS</p>
+        <h1><em>OpenRobin:</em> an AI buddy next to your cursor</h1>
+        <p>A real recording on macOS, with no sound.</p>
       </div>
 
       <div class="scene" id="s1">
-        <div class="step">1 · Ask</div>
-        <div class="caption">Hold a hotkey and talk.</div>
-        <div class="card wide"><img src="assets/shots/listening.png" alt="The robin listens" /></div>
+        <div class="step">1 · Ask by voice</div>
+        <div class="caption">“Where do I download OpenRobin on this page?”</div>
+        <div class="speed">1.5× speed</div>
+        <div class="card"><video id="v1" class="clip" src="assets/clips/voice.mp4" muted playsinline data-start="3.5" data-duration="13.33" data-track-index="1"></video></div>
       </div>
 
       <div class="scene" id="s2">
-        <div class="step">2 · Answer</div>
-        <div class="caption">It answers out loud, right next to your cursor.</div>
-        <div class="card wide"><img src="assets/shots/speaking.png" alt="The robin shows a caption with the answer" /></div>
+        <div class="step">2 · Type a question</div>
+        <div class="caption">“What license does this project use?”</div>
+        <div class="speed">1.5× speed</div>
+        <div class="card"><video id="v2" class="clip" src="assets/clips/typed.mp4" muted playsinline data-start="16.83" data-duration="14" data-track-index="1"></video></div>
       </div>
 
       <div class="scene" id="s3">
-        <div class="step">3 · Point</div>
-        <div class="caption">It marks the place: a ring, a box or an arrow.</div>
-        <div class="card" style="left:299px;top:172px;width:1382px;height:864px"><img src="assets/shots/annotations.png" alt="A ring, a box, an arrow and a line on the screen" /></div>
+        <div class="step">3 · Guide step by step</div>
+        <div class="caption">“How do I report a bug? Show me step by step.”</div>
+        <div class="speed">1.5× speed</div>
+        <div class="card"><video id="v3" class="clip" src="assets/clips/walk.mp4" muted playsinline data-start="30.83" data-duration="14" data-track-index="1"></video></div>
       </div>
 
       <div class="scene" id="s4">
-        <div class="step">4 · Guide</div>
-        <div class="caption">It guides you step by step.</div>
-        <div class="card" style="left:299px;top:172px;width:1382px;height:864px"><img src="assets/shots/walkthrough-step.png" alt="A walkthrough step with a ring on a button" /></div>
+        <div class="step">4 · Do it for me</div>
+        <div class="caption">“Open the Issues tab for me.”</div>
+        <div class="speed">1.5× speed</div>
+        <div class="card"><video id="v4" class="clip" src="assets/clips/agent.mp4" muted playsinline data-start="44.83" data-duration="18.67" data-track-index="1"></video></div>
       </div>
 
-      <div class="scene" id="s5">
-        <div class="step">5 · Agent</div>
-        <div class="caption">An agent asks you before each click.</div>
-        <div class="card" style="left:220px;top:330px;width:900px;height:482px"><img src="assets/shots/agent-approve.png" alt="The approval prompt of an agent job" /></div>
-        <div class="card" style="left:1180px;top:200px;width:640px;height:780px"><img src="assets/shots/agent-jobs.png" alt="The jobs window" /></div>
-        <div class="tag" style="left:220px;top:830px;width:900px">Allow once, allow for the job, or deny.</div>
-      </div>
-
-      <div class="scene" id="s6">
-        <div class="step">6 · Settings</div>
-        <div class="caption">Your own key. Your own language.</div>
-        <div class="card" style="left:520px;top:172px;width:574px;height:800px"><img src="assets/shots/settings.png" alt="Settings in English" style="object-fit:cover;object-position:top" /></div>
-        <div class="card" style="left:1126px;top:172px;width:574px;height:800px"><img src="assets/shots/fil-settings.png" alt="Settings in Filipino" style="object-fit:cover;object-position:top" /></div>
-        <div class="tag" style="left:520px;top:990px;width:574px">English</div>
-        <div class="tag" style="left:1126px;top:990px;width:574px">Filipino</div>
-      </div>
-
-      <div class="scene center" id="s7">
+      <div class="scene center" id="s5">
         <img src="assets/robin-pointing.png" alt="The robin points" />
         <p class="big">Free and open source.<br />Bring your own OpenRouter key.</p>
         <p class="url">github.com/alienstro/OpenRobin</p>
       </div>
+
+      <!-- The robin's real words, from the app log. Times follow the recording at 1.5× speed. -->
+      <div id="c1" class="clip sub" data-start="9.5" data-duration="7.2" data-track-index="2"><span>Look at the Releases section on the right side, where the latest version is 0.1.1 - Demo Video. Click it to find the downloadable files for Linux and macOS.</span></div>
+      <div id="c2" class="clip sub" data-start="22.2" data-duration="7.8" data-track-index="2"><span>This project uses the MIT license, which you can see in the About section on the right. It's a very relaxed license that lets people use and change the code freely.</span></div>
+      <div id="c3" class="clip sub" data-start="34.83" data-duration="5.2" data-track-index="2"><span>Reporting a bug takes a few steps, so I'll walk you through it. You'll start at the Issues tab.</span></div>
+      <div id="c4" class="clip sub" data-start="40.17" data-duration="4.5" data-track-index="2"><span>Click the Issues tab at the top of the repository, next to Code.</span></div>
+      <div id="c5" class="clip sub" data-start="47.5" data-duration="3.3" data-track-index="2"><span>On it, clicking the Issues tab.</span></div>
+      <div id="c6" class="clip sub" data-start="50.9" data-duration="3.4" data-track-index="2"><span><b>You:</b> “Allow all.”</span></div>
+      <div id="c7" class="clip sub" data-start="58.17" data-duration="5.2" data-track-index="2"><span>Job done: Clicked the Issues tab; the repository's Issues page is now displayed.</span></div>
     </div>
 
     <script>
       window.__timelines = window.__timelines || {};
       const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
-      // [id, start, length] in seconds. Each scene fades in and out in 0.5 s. The last one stays to the end.
-      const SCENES = [["#s0", 0, 4.5], ["#s1", 4.5, 5], ["#s2", 9.5, 5.5], ["#s3", 15, 5.5], ["#s4", 20.5, 5], ["#s5", 25.5, 6], ["#s6", 31.5, 5.5], ["#s7", 37, 4]];
+      // [id, start, length] in seconds. Each scene fades in and out in 0.4 s. The last one stays to the end.
+      const SCENES = [["#s0", 0, 3.5], ["#s1", 3.5, 13.33], ["#s2", 16.83, 14], ["#s3", 30.83, 14], ["#s4", 44.83, 18.67], ["#s5", 63.5, 4]];
       SCENES.forEach(([id, t, len], i) => {
-        if (i === 0) tl.set(id, { opacity: 1 }, 0); else tl.fromTo(id, { opacity: 0 }, { opacity: 1, duration: 0.5 }, t);
-        tl.fromTo(`${id} .card img, ${id} > img`, { scale: 1 }, { scale: 1.04, duration: len, ease: "none" }, t);
+        if (i === 0) tl.set(id, { opacity: 1 }, 0); else tl.fromTo(id, { opacity: 0 }, { opacity: 1, duration: 0.4 }, t);
         tl.fromTo(`${id} .caption, ${id} h1, ${id} .big`, { y: 16 }, { y: 0, duration: 0.6 }, t);
-        if (i < SCENES.length - 1) tl.to(id, { opacity: 0, duration: 0.5, ease: "power2.in" }, t + len - 0.5);
+        if (i < SCENES.length - 1) tl.to(id, { opacity: 0, duration: 0.4, ease: "power2.in" }, t + len - 0.4);
+      });
+      // Each subtitle fades in at its start and out just before its end.
+      document.querySelectorAll(".sub").forEach((el) => {
+        const t = parseFloat(el.dataset.start), len = parseFloat(el.dataset.duration), span = el.querySelector("span");
+        tl.fromTo(span, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.3 }, t);
+        tl.to(span, { opacity: 0, duration: 0.25 }, t + len - 0.3);
       });
       window.__timelines["main"] = tl;
     </script>

@@ -1,17 +1,24 @@
 # OpenRobin demo video
 
-This folder holds the source of `docs/media/openrobin-demo.mp4`. The video is 41 s long, 1920x1080, 24 fps, with no audio. It is a [HyperFrames](https://hyperframes.heygen.com) composition: one HTML file and one GSAP timeline.
+This folder holds the source of `docs/media/openrobin-demo.mp4`. The video is about 68 s long, 1920x1080, 30 fps, with no audio. It is a [HyperFrames](https://hyperframes.heygen.com) composition: one HTML file and one GSAP timeline.
 
-Each scene is a real screenshot of the running app, with a short caption. The screenshots come from `docs/shots/` and were taken in the nested KWin (`scripts/nested-kwin.sh`) with the mock model, so no real key and no private content appear. The robin art is in `assets/`. The two desktop shots (`listening.png`, `speaking.png`) are crops of `ui-listening.png` and `ui-speaking.png`.
+Each scene is a real screen recording of the running app on macOS, with the real model through OpenRouter. Nothing in the scenes is a mock-up:
+
+- The stage is a clean Chrome window (a new, empty profile, logged out) with the public OpenRobin GitHub page. All other windows were hidden.
+- The spoken questions come from WAV files that the macOS `say` voice made, given through `OPENROBIN_FAKE_MIC`. The typed question is typed into the real ask box through the Chromium debug port (`scripts/cdp.mjs`). The transcription, the answers, the marks and the clicks are real.
+- The clips in `assets/clips/` play at 1.5× speed, and each scene says so. The agent scene cuts out 7 s in which the approval card waited for the spoken "Allow all".
+- The Dock is cropped out. The subtitles are the robin's own words, from the app log.
+
+The robin art is in `assets/`.
 
 ## Render
 
-Needs Node.js, ffmpeg and Chrome Headless Shell (`npx hyperframes@0.10.2 doctor` checks them). Run from this folder:
+Needs Node.js, ffmpeg and Chrome Headless Shell (`npx hyperframes doctor` checks them). Run from this folder:
 
 ```sh
-npx hyperframes@0.10.2 check
-npx hyperframes@0.10.2 preview
-npx hyperframes@0.10.2 render -q standard -o /tmp/raw.mp4
+npx hyperframes check
+npx hyperframes preview
+npx hyperframes render -q standard -o /tmp/raw.mp4
 
 # Make the small MP4 and the GIF that the main README shows
 ffmpeg -i /tmp/raw.mp4 -r 24 -c:v libx264 -crf 32 -preset slow -pix_fmt yuv420p -movflags +faststart -an ../media/openrobin-demo.mp4
