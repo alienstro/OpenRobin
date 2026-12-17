@@ -8,6 +8,7 @@ Each scene is a real screen recording of the running app on macOS, with the real
 - The spoken questions come from WAV files that the macOS `say` voice made, given through `OPENROBIN_FAKE_MIC`. The typed question is typed into the real ask box through the Chromium debug port (`scripts/cdp.mjs`). The transcription, the answers, the marks and the clicks are real.
 - The clips in `assets/clips/` play at 1.5× speed, and each scene says so. The agent scene cuts out 7 s in which the approval card waited for the spoken "Allow all".
 - The Dock is cropped out. The subtitles are the robin's own words, from the app log.
+- The owner's full name in the GitHub Contributors list is hidden in each frame: the name area gets the page background, except where an OpenRobin card covers it.
 
 The robin art is in `assets/`.
 
