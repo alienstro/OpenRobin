@@ -1,4 +1,5 @@
 import type { Settings } from '../shared/settings'
+import { SMART_CATEGORIES } from '../shared/agent-direct'
 import type { SettingsSnapshot } from '../shared/ipc'
 import type { UpdateState } from '../shared/update'
 import { LOCALES } from '../shared/locales'
@@ -295,6 +296,13 @@ const showVoiceNote = (): void => {
   voiceNote.hidden = !LOCALES[languageSelect.value]?.voiceLimited
 }
 languageSelect.addEventListener('change', showVoiceNote)
+// Smart permissions and Always allow show their own notes (ADR 0021).
+const modeSelect = $<HTMLSelectElement>('permission-mode')
+function showMode(): void {
+  $('smart-box').hidden = modeSelect.value !== 'smart'
+  $('always-warning').hidden = modeSelect.value !== 'always'
+}
+modeSelect.addEventListener('change', showMode)
 $('cancel').addEventListener('click', () => api.close())
 
 $('save').addEventListener('click', async () => {
@@ -312,7 +320,13 @@ $('save').addEventListener('click', async () => {
     pinAnnotations: $<HTMLInputElement>('pin').checked,
     memoryEnabled: $<HTMLInputElement>('memory-on').checked,
     morningEnabled: $<HTMLInputElement>('morning-on').checked,
-    agentAlwaysAllow: $<HTMLInputElement>('always-allow').checked,
+    agentPermissionMode: modeSelect.value as Settings['agentPermissionMode'],
+    agentSmart: {
+      navigation: $<HTMLInputElement>('smart-navigation').checked,
+      apps: $<HTMLInputElement>('smart-apps').checked,
+      media: $<HTMLInputElement>('smart-media').checked,
+      search: $<HTMLInputElement>('smart-search').checked
+    },
     updateChecks: $<HTMLInputElement>('update-on').checked,
     language: languageSelect.value,
     morningTime: $<HTMLInputElement>('morning-time').value || snap.settings.morningTime,
@@ -474,7 +488,9 @@ async function init(): Promise<void> {
   $<HTMLInputElement>('pin').checked = s.pinAnnotations
   $<HTMLInputElement>('memory-on').checked = s.memoryEnabled
   $<HTMLInputElement>('morning-on').checked = s.morningEnabled
-  $<HTMLInputElement>('always-allow').checked = s.agentAlwaysAllow
+  modeSelect.value = s.agentPermissionMode
+  for (const c of SMART_CATEGORIES) $<HTMLInputElement>(`smart-${c}`).checked = s.agentSmart[c]
+  showMode()
   $<HTMLInputElement>('update-on').checked = s.updateChecks
   languageSelect.value = s.language
   showVoiceNote()

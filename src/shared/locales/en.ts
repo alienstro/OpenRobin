@@ -87,6 +87,7 @@ export const en = {
   'job.badReply': 'The model did not send a valid action.',
   'job.stepDone': 'Done: {text}',
   'job.stepGiveUp': 'Give up: {text}',
+  'job.appMissing': 'OpenRobin found no program for {app}.',
   'job.denied': 'You denied {action}.',
   'job.deniedRow': 'You said no to {n} actions in a row.',
   'job.lastFailed': 'The last action did not run: {detail}.',
@@ -126,6 +127,13 @@ export const en = {
   'action.type': 'Type "{text}"{into}',
   'action.typeInto': ' into "{target}"',
   'action.key': 'Press {combo}',
+  'action.openApp': 'Open {app}',
+  'action.webSearch': 'Search the web for "{query}"',
+  'app.calculator': 'the calculator',
+  'app.terminal': 'the terminal',
+  'app.files': 'the file manager',
+  'app.textEditor': 'the text editor',
+  'app.systemSettings': 'System Settings',
   'tool.call': 'Use the tool "{tool}" of "{server}" with {args}',
   'job.routineTitle': 'Routine {routine}: {task}',
   'agent.needsKey': 'Add your OpenRouter key in Settings first.',
@@ -346,6 +354,16 @@ export const en = {
   'settings.alwaysAllow': 'Always allow: run each action of a job with no prompt',
   'settings.alwaysAllowWarning':
     'Text on a web page or in an email can trick the model. With this on, nothing checks an action before it runs. OpenRobin still never types into a password field, and Esc or Stop still stops the job.',
+  'settings.permissionMode': 'Permissions',
+  'settings.modeAsk': 'Ask: ask before the first action of each job',
+  'settings.modeSmart': 'Smart permissions: run the commands below with no prompt',
+  'settings.smartNote':
+    'Smart permissions runs only these exact commands when you say or type them. Other actions ask first. A job asks again before it sends a message, deletes data or buys something.',
+  'settings.smartNavigation': 'Navigation: "next tab", "previous tab", "scroll down", "page up"',
+  'settings.smartApps':
+    'App launches: "open calculator", "open terminal", "open files", "open text editor", "open system settings"',
+  'settings.smartMedia': 'Media controls: "pause", "next track", "volume up", "mute"',
+  'settings.smartSearch': 'Web searches: "search for …" opens DuckDuckGo in your browser',
   'settings.routines': 'Routines',
   'settings.morningSuggestionsOnceA':
     'Morning suggestions: once a day, look at my screen and show up to 3 ideas',

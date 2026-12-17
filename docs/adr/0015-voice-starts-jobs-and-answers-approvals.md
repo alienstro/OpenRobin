@@ -14,7 +14,7 @@ The user also wanted to answer the approval prompt (**Allow once**, **Allow for 
 
 ## Decision
 
-ADR 0020 adds an exception for exact navigation commands. Robin sends these commands directly to the job controller.
+ADR 0020 and ADR 0021 add an exception for exact direct commands. Robin sends these commands directly to the job controller.
 
 - The chat prompt has a `[DO:task]` tag. The model uses it when the user asks Robin to do
   something, and uses `POINT` or a walkthrough when the user asks how. `DO` is only for what the

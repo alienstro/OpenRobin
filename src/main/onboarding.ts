@@ -166,7 +166,7 @@ export function registerOnboardingIpc(): void {
     // The tour must not be in the screenshot, or the answer would describe the tour.
     w.hide()
     try {
-      return await askText(demoQuestion())
+      return await askText(demoQuestion(), false)
     } finally {
       demoRunning = false
       if (alive()) {

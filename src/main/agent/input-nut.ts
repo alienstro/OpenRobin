@@ -44,7 +44,14 @@ const NAMED: Record<string, string> = {
   End: 'end',
   PageUp: 'pageup',
   PageDown: 'pagedown',
-  Space: 'space'
+  Space: 'space',
+  // Media keys of direct commands (ADR 0021). libnut has them on macOS and on X11.
+  PlayPause: 'audio_play',
+  NextTrack: 'audio_next',
+  PreviousTrack: 'audio_prev',
+  VolumeUp: 'audio_vol_up',
+  VolumeDown: 'audio_vol_down',
+  Mute: 'audio_mute'
 }
 
 export class NutInput implements InputBackend {

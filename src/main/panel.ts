@@ -35,7 +35,7 @@ const LIFETIME_MS = 60_000
 
 let win: BrowserWindow | null = null
 let timer: NodeJS.Timeout | undefined
-let onAsk: (text: string) => void = () => undefined
+let onAsk: (text: string, typed: boolean) => void = () => undefined
 let onWalk: (action: WalkAction) => void = () => undefined
 let onDismiss: () => void = () => undefined
 let onAgent: (action: AgentCardAction) => void = () => undefined
@@ -47,7 +47,8 @@ let agentApprove = false
 let lastInit: PanelInit | null = null
 
 export function initPanel(deps: {
-  onAsk: (text: string) => void
+  /** `typed` is false for a pill: its text comes from the model (ADR 0021). */
+  onAsk: (text: string, typed: boolean) => void
   onWalk: (action: WalkAction) => void
   /** The user closed the box (Escape or a click outside) without asking. */
   onDismiss: () => void
@@ -74,8 +75,9 @@ export function initPanel(deps: {
   })
   ipcMain.on(IPC.panelAsk, (e, text: unknown) => {
     if (!trusted(e) || typeof text !== 'string' || !text.trim()) return
+    const typed = mode === 'ask'
     closePanel()
-    onAsk(text.trim().slice(0, 500))
+    onAsk(text.trim().slice(0, 500), typed)
   })
   ipcMain.on(IPC.panelClose, (e) => {
     if (!trusted(e) || mode === 'walk' || mode === 'agent') return

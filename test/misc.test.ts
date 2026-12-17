@@ -39,10 +39,42 @@ describe('settings', () => {
     expect(s.showCaptions).toBe(false)
     expect('evil' in s).toBe(false)
   })
-  it('keeps "Always allow" off unless the stored value is true (ADR 0017)', () => {
-    expect(DEFAULT_SETTINGS.agentAlwaysAllow).toBe(false)
-    expect(normalizeSettings({ agentAlwaysAllow: 'yes' }).agentAlwaysAllow).toBe(false)
-    expect(normalizeSettings({ agentAlwaysAllow: true }).agentAlwaysAllow).toBe(true)
+  it('keeps Ask as the default mode, with each Smart category on (ADR 0021)', () => {
+    expect(DEFAULT_SETTINGS.agentPermissionMode).toBe('ask')
+    expect(DEFAULT_SETTINGS.agentSmart).toEqual({
+      navigation: true,
+      apps: true,
+      media: true,
+      search: true
+    })
+  })
+  it('keeps the old "Always allow" choice on upgrade (ADR 0017, ADR 0021)', () => {
+    expect(normalizeSettings({ agentAlwaysAllow: true }).agentPermissionMode).toBe('always')
+    expect(normalizeSettings({ agentAlwaysAllow: false }).agentPermissionMode).toBe('ask')
+    expect(normalizeSettings({ agentAlwaysAllow: 'yes' }).agentPermissionMode).toBe('ask')
+    expect('agentAlwaysAllow' in normalizeSettings({ agentAlwaysAllow: true })).toBe(false)
+  })
+  it('an unknown mode asks, also over an old "Always allow"', () => {
+    for (const mode of ['yolo', 'Smart', 1, null]) {
+      expect(normalizeSettings({ agentPermissionMode: mode }).agentPermissionMode).toBe('ask')
+      expect(
+        normalizeSettings({ agentPermissionMode: mode, agentAlwaysAllow: true }).agentPermissionMode
+      ).toBe('ask')
+    }
+  })
+  it('keeps the mode and each category choice through a save and a load', () => {
+    const saved = normalizeSettings({
+      agentPermissionMode: 'smart',
+      agentSmart: { navigation: false, apps: true, media: false, search: true, extra: true }
+    })
+    const loaded = normalizeSettings(JSON.parse(JSON.stringify(saved)))
+    expect(loaded.agentPermissionMode).toBe('smart')
+    expect(loaded.agentSmart).toEqual({ navigation: false, apps: true, media: false, search: true })
+  })
+  it('a bad category value keeps the default of that category', () => {
+    const s = normalizeSettings({ agentSmart: { navigation: 'no', media: false } })
+    expect(s.agentSmart).toEqual({ navigation: true, apps: true, media: false, search: true })
+    expect(normalizeSettings({ agentSmart: 'all' }).agentSmart).toEqual(DEFAULT_SETTINGS.agentSmart)
   })
   it('accepts only known typed triggers', () => {
     expect(normalizeSettings({ typedTrigger: 'double-alt' }).typedTrigger).toBe('double-alt')

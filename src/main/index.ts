@@ -33,7 +33,7 @@ import {
   stopJob
 } from './agent'
 import { makeQuitHandler } from './quit'
-import { navigationKey } from '../shared/agent-action'
+import { directCommand } from '../shared/agent-direct'
 import { parseTaskCommand } from '../shared/agent-command'
 import { initPanel, getPanelWindow, reloadPanelForLanguage } from './panel'
 import { applyTypedTrigger } from './key-trigger'
@@ -101,11 +101,11 @@ const isWayland = process.env['XDG_SESSION_TYPE'] === 'wayland'
 /** Debug switch used to document what works without the KWin helper script. */
 const noKwin = process.env['OPENROBIN_NO_KWIN'] === '1'
 
-/** A typed text is a question, or a job when it starts with "/do". */
-async function askOrJob(text: string): Promise<boolean> {
+/** A typed text is a question, or a job when it starts with "/do". A pill is not typed. */
+async function askOrJob(text: string, typed = true): Promise<boolean> {
   const task = parseTaskCommand(text)
-  if (task === null) return askText(text)
-  const error = await startJob(task, undefined, navigationKey(task))
+  if (task === null) return askText(text, typed)
+  const error = await startJob(task, undefined, typed ? directCommand(task) : undefined)
   if (error) sendBubble({ text: error, kind: 'error', ttlMs: 9000 })
   return !error
 }
@@ -274,12 +274,12 @@ app.whenReady().then(async () => {
   )
   setJobControl({
     stop: stopJob,
-    start: (task, key) => startJob(task, undefined, key),
+    start: (task, direct) => startJob(task, undefined, direct),
     isAsking,
     answer: onAgentCard
   })
   initPanel({
-    onAsk: (text) => void askOrJob(text),
+    onAsk: (text, typed) => void askOrJob(text, typed),
     onWalk: onWalkAction,
     onDismiss: panelDismissed,
     onAgent: onAgentCard,

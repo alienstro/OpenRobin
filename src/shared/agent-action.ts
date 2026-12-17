@@ -7,6 +7,7 @@ import { t, type MessageKey } from './i18n'
 import { HIDDEN_CHARS, MAX_TOOL_ARGS, SERVER_ID, describeToolCall } from './mcp'
 import { MAX_REF, hostOf, parseWebUrl } from './browser'
 import type { Point } from './pointing'
+import type { AppId } from './agent-direct'
 
 export const MOUSE_BUTTONS = ['left', 'right', 'middle'] as const
 export type MouseButton = (typeof MOUSE_BUTTONS)[number]
@@ -44,23 +45,9 @@ const MODIFIER_NAMES = new Map<string, Modifier>([
   ['win', 'meta']
 ])
 
-const navigationKeys = new Map([
-  ['next tab', 'ctrl+Tab'],
-  ['previous tab', 'ctrl+shift+Tab'],
-  ['scroll down', 'PageDown'],
-  ['scroll up', 'PageUp'],
-  ['page down', 'PageDown'],
-  ['page up', 'PageUp']
-])
-
-export function navigationKey(text: string): KeyCombo | undefined {
-  const key = navigationKeys.get(text.trim().toLowerCase().replace(/[.!]$/, ''))
-  return key ? (parseCombo(key) ?? undefined) : undefined
-}
-
 export interface KeyCombo {
   modifiers: Modifier[]
-  /** A name from NAMED_KEYS, or one letter or digit. */
+  /** A name from NAMED_KEYS or MEDIA_KEYS (direct commands only), or one letter or digit. */
   key: string
 }
 
@@ -84,6 +71,9 @@ export type AgentAction =
   | { kind: 'page_click'; ref: number; label?: string; pageUrl?: string }
   | { kind: 'page_type'; ref: number; text: string; label?: string; pageUrl?: string }
   | { kind: 'page_go'; url: string }
+  /** Direct commands only (agent-direct.ts). The model cannot write these kinds. */
+  | { kind: 'open_app'; app: AppId }
+  | { kind: 'web_search'; query: string }
 
 /** An action that moves, clicks, scrolls or types. These need the approval of the user. */
 export type ActionKind = AgentAction['kind']
@@ -293,6 +283,36 @@ export function sensitiveReason(a: AgentAction): string | null {
   return null
 }
 
+/** Words of a control that sends, deletes or buys. A wrong match only adds a prompt. */
+const RISKY =
+  /\b(?:send|sent|submit|post|publish|reply|forward|delete|remove|erase|trash|discard|wipe|uninstall|buy|purchase|pay|payment|checkout|check out|order|subscribe|donate|transfer)\b/i
+const MESSAGE_FIELD = /\b(?:message|chat|email|e-mail|mail|comment|reply|post|tweet|dm)\b/i
+/** "sendEmail" and "delete_file" become "send Email" and "delete file". */
+const words = (name: string): string =>
+  name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_\-./]+/g, ' ')
+
+/**
+ * True when the action may send a message, delete data or make a purchase. Smart mode asks for
+ * such an action, also after a job grant (ADR 0021). This is a best effort, like sensitiveReason.
+ */
+export function isRisky(a: AgentAction): boolean {
+  switch (a.kind) {
+    case 'click':
+      return RISKY.test(a.target)
+    case 'page_click':
+      return RISKY.test(a.label ?? '')
+    case 'key':
+      if (a.combo.key === 'Delete' || a.combo.key === 'Backspace') return true
+      if (a.combo.key === 'Enter' && MESSAGE_FIELD.test(a.target)) return true
+      return RISKY.test(a.target)
+    case 'tool':
+      // A generic tool can name the act in its arguments, as {"action":"delete"}.
+      return RISKY.test(words(a.tool)) || RISKY.test(words(a.argsText))
+    default:
+      return false
+  }
+}
+
 /** The text of the approval prompt and the job log. */
 export function describeAction(a: AgentAction): string {
   if (a.kind === 'tool') return describeToolCall(a.server, a.tool, a.argsText)
@@ -312,6 +332,10 @@ export function describeAction(a: AgentAction): string {
       })
     case 'page_go':
       return t('action.pageGo', { url: a.url })
+    case 'open_app':
+      return t('action.openApp', { app: appName(a.app) })
+    case 'web_search':
+      return t('action.webSearch', { query: a.query })
   }
   const at =
     a.kind === 'type' || a.kind === 'key'
@@ -336,6 +360,16 @@ export function describeAction(a: AgentAction): string {
       return t('action.key', { combo: [...a.combo.modifiers, a.combo.key].join('+') })
   }
 }
+
+const APP_KEY = {
+  calculator: 'app.calculator',
+  terminal: 'app.terminal',
+  files: 'app.files',
+  'text-editor': 'app.textEditor',
+  'system-settings': 'app.systemSettings'
+} as const satisfies Record<AppId, MessageKey>
+
+export const appName = (app: AppId): string => t(APP_KEY[app])
 
 const BUTTON_KEY = {
   left: 'action.button.left',

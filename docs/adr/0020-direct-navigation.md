@@ -21,6 +21,7 @@ Robin keeps cloud transcription and the existing approval rules.
 The job sends one shortcut without a spoken acknowledgment, a model request, or a connection to tool servers.
 Walkthroughs and voice approvals keep their existing paths.
 The model and scheduled routines cannot select this shortcut path.
+ADR 0021 adds media, app and search commands to this path, and a Smart mode that runs them with no prompt.
 
 ## Consequences
 

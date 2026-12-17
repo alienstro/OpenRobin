@@ -6,12 +6,8 @@
 import { app, screen } from 'electron'
 import { join } from 'node:path'
 import { AppError } from '../../shared/errors'
-import {
-  describeAction,
-  navigationKey,
-  type KeyCombo,
-  type ResolvedAction
-} from '../../shared/agent-action'
+import { describeAction, type ResolvedAction } from '../../shared/agent-action'
+import { directCommand, type DirectCommand } from '../../shared/agent-direct'
 import { ApprovalGate, type Decision } from '../../shared/agent-gate'
 import { resolveAction } from '../../shared/agent-resolve'
 import {
@@ -39,6 +35,7 @@ import { NutInput } from './input-nut'
 import { PortalInput } from './input-portal'
 import { hideJobsWindow, openJobsWindow, pushJobs, registerJobsIpc } from './jobs-window'
 import { JobRunner, type BrowserBackend } from './job'
+import { desktop } from './desktop'
 import { McpSession } from '../mcp/manager'
 import { getBrowserLink } from '../browser'
 import { getServers } from '../mcp/store'
@@ -102,7 +99,7 @@ export function initAgent(deps: {
   void history.load().then(pushState)
   registerJobsIpc({
     snapshot,
-    start: (task) => startJob(task, undefined, navigationKey(task)),
+    start: (task) => startJob(task, undefined, directCommand(task)),
     stop: () => stopJob('button'),
     clearHistory: () => {
       history.clear()
@@ -217,12 +214,17 @@ const sleep = (ms: number, signal: AbortSignal): Promise<void> =>
     })
   })
 
-/** Start a job. Resolves to an error text for the user, or null when the job runs. */
+/**
+ * Start a job. `direct` must come from text of the user (ADR 0021): never from a routine or the
+ * model. Resolves to an error text for the user, or null when the job runs.
+ */
 export async function startJob(
   task: string,
   routine?: string,
-  key?: KeyCombo
+  direct?: DirectCommand
 ): Promise<string | null> {
+  // The ask box and the hotkey stop the job just before a direct command (ADR 0021).
+  if (direct && runner?.stopped) await within(ended, QUIT_CLOSE_MS)
   const blocked = blockedReason()
   if (blocked) return blocked
   const settings = getSettings()
@@ -246,9 +248,13 @@ export async function startJob(
       now: Date.now,
       sleep,
       language: () => voice().answerLanguage,
+      desktop,
       gate: new ApprovalGate(
         (a, signal) => askUser(a, signal),
-        () => getSettings().agentAlwaysAllow
+        () => ({
+          mode: getSettings().agentPermissionMode,
+          smart: getSettings().agentSmart
+        })
       ),
       capture: async (signal) => {
         line = t('agent.lookingAtScreen')
@@ -332,7 +338,7 @@ export async function startJob(
   card(t('agent.waitingPermission'))
   pushState()
   ended = job
-    .run(key)
+    .run(direct)
     .then(finish, (e: Error) => finish(failedEarly(job.record, e.message, Date.now())))
   return null
 }

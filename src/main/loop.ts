@@ -6,7 +6,7 @@ import { DOODLE_GRACE_MS, resolveTag, speechTiedIds, type ScreenInfo } from '../
 import type { Gray } from '../shared/locate'
 import { ReplyParser, type SpokenUnit } from '../shared/reply'
 import { walkIntent } from '../shared/walkthrough'
-import { navigationKey, type KeyCombo } from '../shared/agent-action'
+import { directCommand, type DirectCommand } from '../shared/agent-direct'
 import { approvalIntent } from '../shared/agent-voice'
 import type { AgentCardAction, AnnotationItem, BuddyState, MicResult } from '../shared/ipc'
 import { captureForModel, type ModelShots } from './capture'
@@ -120,7 +120,7 @@ export { onWalkAction, stopWalk }
 export interface JobControl {
   stop(reason: 'tray' | 'hotkey'): void
   /** Starts a job. Returns the reason why it cannot start, or null. */
-  start(task: string, key?: KeyCombo): Promise<string | null>
+  start(task: string, direct?: DirectCommand): Promise<string | null>
   /** True while an action waits for the answer of the user. */
   isAsking(): boolean
   answer(action: AgentCardAction): void
@@ -274,9 +274,10 @@ export function pttDown(): void {
   state('listening')
 }
 
-async function startNavigation(text: string, key: KeyCombo): Promise<boolean> {
+/** A direct command of the user (ADR 0020, ADR 0021): one job action, no model request. */
+async function startDirect(text: string, direct: DirectCommand): Promise<boolean> {
   state('idle')
-  const error = await jobs.start(text, key)
+  const error = await jobs.start(text, direct)
   if (error) sendBubble({ text: error, kind: 'error', ttlMs: 9000 })
   return !error
 }
@@ -327,9 +328,9 @@ export async function pttUp(): Promise<void> {
     }
     if (await handleWalkIntent(transcript)) return
     if (signal.aborted) return
-    const key = !isWalking() && navigationKey(transcript)
-    if (key) {
-      await startNavigation(transcript, key)
+    const direct = isWalking() ? undefined : directCommand(transcript)
+    if (direct) {
+      await startDirect(transcript, direct)
       return
     }
     const result = await shots
@@ -400,7 +401,8 @@ export function openTyped(): void {
 
 /** The user typed a question (or clicked a pill): same loop, no microphone. */
 /** Resolves to true when the answer finished with no error (the tour uses it). */
-export async function askText(text: string): Promise<boolean> {
+/** `typed` is false for a pill: model text never becomes a direct command (ADR 0021). */
+export async function askText(text: string, typed = true): Promise<boolean> {
   const question = text.trim()
   if (!question) return false
   if (await handleWalkIntent(question)) {
@@ -419,11 +421,11 @@ export async function askText(text: string): Promise<boolean> {
   try {
     state('thinking')
     const t0 = Date.now()
-    const key = !isWalking() && navigationKey(question)
-    if (key) return await startNavigation(question, key)
-    // The question box must be gone from the screen before the screenshot.
+    // The question box must be gone before the screenshot, and before a key goes to the focused app.
     await new Promise((r) => setTimeout(r, PANEL_GONE_MS))
     if (signal.aborted) return false
+    const direct = typed && !isWalking() ? directCommand(question) : undefined
+    if (direct) return await startDirect(question, direct)
     const shots = await capture()
     if (signal.aborted) return false
     log('loop', 'typed', JSON.stringify(question))

@@ -52,9 +52,29 @@ The default is to ask for the first action. One **Allow all for this job** answe
 once. The grant ends with the job, and the next job asks again. After the grant you do not see the later actions before
 they run, so text on the screen that tricks the model is not checked (ADR 0017).
 
-**Always allow.** Settings › Agent jobs › **Always allow** runs each action with no prompt. It is off by default. Text on
-the screen can trick the model, and with this switch on nothing checks an action before it runs. The password-field
-block, the caps, Esc and **Stop** still work (ADR 0017).
+**Permissions.** Settings › Agent jobs › **Permissions** has three modes (ADR 0017, ADR 0021):
+
+| Mode                  | Effect                                                                                                    |
+| --------------------- | --------------------------------------------------------------------------------------------------------- |
+| **Ask** (default)     | The rules above.                                                                                          |
+| **Smart permissions** | An exact direct command of an enabled category runs once with no prompt. All other actions ask as in Ask. |
+| **Always allow**      | Each action of each job runs with no prompt.                                                              |
+
+Direct commands are a fixed English list (`src/shared/agent-direct.ts`). You say or type the whole
+command, with no other words. The voice, the ask box, `/do` and the jobs window accept them. They run
+as one job action with no model request (ADR 0020):
+
+| Category      | Commands                                                                       | Action                               |
+| ------------- | ------------------------------------------------------------------------------ | ------------------------------------ |
+| Navigation    | "next tab", "previous tab", "scroll up/down", "page up/down"                   | One shortcut                         |
+| App launches  | "open" + calculator, terminal, files, text editor, system settings             | A fixed command, with no shell       |
+| Media control | "play", "pause", "next/previous track", "volume up/down", "mute"               | One media key (play and mute toggle) |
+| Web searches  | "search for …", "search the web for …", "google …" (no "and", "then" or comma) | DuckDuckGo in the default browser    |
+
+In Smart mode, a category gives no permission to the same action from the model or a routine. A job grant does not cover
+an action that may send a message, delete data or make a purchase: that action asks each time. Text
+on the screen can trick the model, and with **Always allow** nothing checks an action before it
+runs. In all modes the password-field block, the caps, Esc and **Stop** still work.
 
 **Answer by voice.** While an action waits, hold the hotkey and say the answer (ADR 0015). That
 press does not stop the job. Only the whole phrase counts (`src/shared/agent-voice.ts`):
