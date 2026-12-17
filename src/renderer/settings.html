@@ -297,13 +297,51 @@
 
       <section aria-labelledby="h-jobs">
         <h2 id="h-jobs" data-i18n="settings.agentJobs">Agent jobs</h2>
-        <label class="check"
-          ><input id="always-allow" type="checkbox" />
-          <span data-i18n="settings.alwaysAllow"
-            >Always allow: run each action of a job with no prompt</span
-          ></label
-        >
-        <p class="muted small" data-i18n="settings.alwaysAllowWarning">
+        <label for="permission-mode" data-i18n="settings.permissionMode">Permissions</label>
+        <select id="permission-mode">
+          <option value="ask" data-i18n="settings.modeAsk">
+            Ask: ask before the first action of each job
+          </option>
+          <option value="smart" data-i18n="settings.modeSmart">
+            Smart permissions: run the commands below with no prompt
+          </option>
+          <option value="always" data-i18n="settings.alwaysAllow">
+            Always allow: run each action of a job with no prompt
+          </option>
+        </select>
+        <div id="smart-box" hidden>
+          <p class="muted small" data-i18n="settings.smartNote">
+            Smart permissions runs only these exact commands when you say or type them. Other
+            actions ask first. A job asks again before it sends a message, deletes data or buys
+            something.
+          </p>
+          <label class="check"
+            ><input id="smart-navigation" type="checkbox" />
+            <span data-i18n="settings.smartNavigation"
+              >Navigation: "next tab", "previous tab", "scroll down", "page up"</span
+            ></label
+          >
+          <label class="check"
+            ><input id="smart-apps" type="checkbox" />
+            <span data-i18n="settings.smartApps"
+              >App launches: "open calculator", "open terminal", "open files", "open text editor",
+              "open system settings"</span
+            ></label
+          >
+          <label class="check"
+            ><input id="smart-media" type="checkbox" />
+            <span data-i18n="settings.smartMedia"
+              >Media controls: "pause", "next track", "volume up", "mute"</span
+            ></label
+          >
+          <label class="check"
+            ><input id="smart-search" type="checkbox" />
+            <span data-i18n="settings.smartSearch"
+              >Web searches: "search for …" opens DuckDuckGo in your browser</span
+            ></label
+          >
+        </div>
+        <p id="always-warning" class="muted small" data-i18n="settings.alwaysAllowWarning" hidden>
           Text on a web page or in an email can trick the model. With this on, nothing checks an
           action before it runs. OpenRobin still never types into a password field, and Esc or Stop
           still stops the job.

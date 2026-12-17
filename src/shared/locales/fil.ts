@@ -95,6 +95,7 @@ export const fil: Record<MessageKey, string> = {
   'job.badReply': 'Hindi nagpadala ang model ng wastong action.',
   'job.stepDone': 'Tapos na: {text}',
   'job.stepGiveUp': 'Sumuko: {text}',
+  'job.appMissing': 'Walang nahanap na program ang OpenRobin para sa {app}.',
   'job.denied': 'Tinanggihan mo ang {action}.',
   'job.deniedRow': 'Sunod-sunod kang tumanggi sa {n} action.',
   'job.lastFailed': 'Hindi tumakbo ang huling action: {detail}.',
@@ -134,6 +135,13 @@ export const fil: Record<MessageKey, string> = {
   'action.type': 'I-type ang "{text}"{into}',
   'action.typeInto': ' sa "{target}"',
   'action.key': 'Pindutin ang {combo}',
+  'action.openApp': 'Buksan ang {app}',
+  'action.webSearch': 'Hanapin sa web ang "{query}"',
+  'app.calculator': 'calculator',
+  'app.terminal': 'terminal',
+  'app.files': 'file manager',
+  'app.textEditor': 'text editor',
+  'app.systemSettings': 'System Settings',
   'tool.call': 'Gamitin ang tool na "{tool}" ng "{server}" na may {args}',
   'job.routineTitle': 'Routine {routine}: {task}',
   'agent.needsKey': 'Idagdag muna ang OpenRouter key mo sa Settings.',
@@ -365,6 +373,17 @@ export const fil: Record<MessageKey, string> = {
   'settings.alwaysAllow': 'Laging payagan: gawin ang bawat hakbang ng job nang hindi nagtatanong',
   'settings.alwaysAllowWarning':
     'Puwedeng linlangin ng text sa isang web page o email ang model. Kapag naka-on ito, walang sumusuri sa isang hakbang bago ito gawin. Hindi pa rin magta-type ang OpenRobin sa password field, at napapahinto pa rin ng Esc o ng Stop ang job.',
+  'settings.permissionMode': 'Mga pahintulot',
+  'settings.modeAsk': 'Magtanong: magtanong bago ang unang hakbang ng bawat job',
+  'settings.modeSmart': 'Smart permissions: gawin ang mga utos sa ibaba nang hindi nagtatanong',
+  'settings.smartNote':
+    'Ang Smart permissions ay gumagawa lang ng mga eksaktong utos na ito kapag sinabi o tinype mo. Magtatanong muna ang ibang hakbang. Magtatanong ulit ang job bago ito magpadala ng mensahe, magbura ng data, o bumili.',
+  'settings.smartNavigation': 'Navigation: "next tab", "previous tab", "scroll down", "page up"',
+  'settings.smartApps':
+    'Pagbukas ng app: "open calculator", "open terminal", "open files", "open text editor", "open system settings"',
+  'settings.smartMedia': 'Media controls: "pause", "next track", "volume up", "mute"',
+  'settings.smartSearch':
+    'Paghahanap sa web: binubuksan ng "search for …" ang DuckDuckGo sa browser mo',
   'settings.routines': 'Mga routine',
   'settings.morningSuggestionsOnceA':
     'Mga suhestiyon sa umaga: isang beses kada araw, tingnan ang screen ko at magpakita ng hanggang 3 ideya',

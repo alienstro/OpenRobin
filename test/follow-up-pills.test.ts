@@ -126,10 +126,16 @@ describe('follow-up pills window', () => {
     expect(deps.onHideSuggestions).not.toHaveBeenCalled()
   })
 
-  it('a click on a pill still asks that question', () => {
+  it('a click on a pill still asks that question, as text of the model (ADR 0021)', () => {
     panel.showPills(['Where does it save?'])
     fromPanel(IPC.panelAsk, 'Where does it save?')
-    expect(deps.onAsk).toHaveBeenCalledWith('Where does it save?')
+    expect(deps.onAsk).toHaveBeenCalledWith('Where does it save?', false)
+  })
+
+  it('the ask box marks its text as typed by the user (ADR 0021)', () => {
+    panel.openAskBox()
+    fromPanel(IPC.panelAsk, 'next tab')
+    expect(deps.onAsk).toHaveBeenCalledWith('next tab', true)
   })
 
   it('the pills still close after 60 seconds', () => {

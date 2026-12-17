@@ -22,7 +22,14 @@ const NAMED_KEYSYM: Record<string, number> = {
   End: 0xff57,
   PageUp: 0xff55,
   PageDown: 0xff56,
-  Space: 0x20
+  Space: 0x20,
+  // XF86 keysyms of the media keys of direct commands (ADR 0021).
+  PlayPause: 0x1008ff14,
+  NextTrack: 0x1008ff17,
+  PreviousTrack: 0x1008ff16,
+  VolumeUp: 0x1008ff13,
+  VolumeDown: 0x1008ff11,
+  Mute: 0x1008ff12
 }
 
 const MODIFIER_KEYSYM: Record<Modifier, number> = {

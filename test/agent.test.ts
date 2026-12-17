@@ -6,10 +6,19 @@ import {
   ReplyError,
   sensitiveReason,
   type AgentAction,
+  type KeyCombo,
   type ResolvedAction
 } from '../src/shared/agent-action'
 import { resolveAction } from '../src/shared/agent-resolve'
+import { comboKeysyms } from '../src/shared/agent-keys'
 import { ApprovalGate, type Decision } from '../src/shared/agent-gate'
+import {
+  appCommand,
+  directCategory,
+  directCommand,
+  searchUrl,
+  type SmartCategories
+} from '../src/shared/agent-direct'
 import { PointerWatch } from '../src/shared/agent-watch'
 import { DEFAULT_LIMITS, type JobLimits } from '../src/shared/agent-job'
 import { estimateStepTokens, JobRunner, type JobDeps } from '../src/main/agent/job'
@@ -33,6 +42,8 @@ import {
 } from '../src/shared/mcp'
 
 const reply = (action: object, thought = 'ok'): string => JSON.stringify({ thought, action })
+/** A combo of the fixed lists. Media keys are not in parseCombo, on purpose. */
+const parseKey = (combo: string): KeyCombo => parseCombo(combo) ?? { modifiers: [], key: combo }
 
 describe('parseAgentReply', () => {
   it('reads a click', () => {
@@ -215,7 +226,7 @@ describe('ApprovalGate', () => {
       return 'job'
     })
     expect(await g.check(click, ctl.signal)).toBe(false)
-    expect(g.covers()).toBe(false)
+    expect(g.covers(click)).toBe(false)
   })
 })
 
@@ -390,6 +401,10 @@ function rig(answers: string[], decisions: Decision[] = []): Rig {
         return { text: `result of ${tool}`, isError: false }
       }
     },
+    desktop: {
+      openApp: async (app) => void calls.push(`app ${app}`),
+      search: async (q) => void calls.push(`search ${q}`)
+    },
     ready: () => void calls.push('ready'),
     beforeApproval: () => void calls.push('before'),
     afterApproval: (ok) => void calls.push(`after ${ok}`),
@@ -413,6 +428,375 @@ const run = (r: Rig, limits: JobLimits = DEFAULT_LIMITS, task = 'do it'): JobRun
 
 const click = reply({ type: 'click', x: 10, y: 20, target: 'Save' })
 const done = reply({ type: 'done', summary: 'Finished' })
+
+describe('direct commands (ADR 0020, ADR 0021)', () => {
+  it.each([
+    'How do I scroll down?',
+    'next tab and type hello',
+    'do not scroll up',
+    'next tab?',
+    'constructor',
+    'open the calculator and type 2+2',
+    'open notepad',
+    'open settings',
+    'search for cats and open the first result',
+    'search for cats, then buy one',
+    'search for weather. Then open terminal',
+    'Search for rock And roll',
+    'search for',
+    'please pause',
+    'mute the call and send a message',
+    `search for ${'a'.repeat(201)}`
+  ])('leaves %s to the model', (text) => {
+    expect(directCommand(text)).toBeUndefined()
+  })
+  it.each([
+    ['Next tab.', 'navigation', 'ctrl+Tab'],
+    ['previous tab', 'navigation', 'ctrl+shift+Tab'],
+    ['scroll down', 'navigation', 'PageDown'],
+    ['scroll up', 'navigation', 'PageUp'],
+    ['page down', 'navigation', 'PageDown'],
+    ['page up', 'navigation', 'PageUp'],
+    ['Pause.', 'media', 'PlayPause'],
+    ['next song', 'media', 'NextTrack'],
+    ['previous track', 'media', 'PreviousTrack'],
+    ['volume up', 'media', 'VolumeUp'],
+    ['volume down', 'media', 'VolumeDown'],
+    ['mute', 'media', 'Mute']
+  ])('maps %s to one %s key', (text, category, combo) => {
+    const d = directCommand(text)
+    expect(d?.category).toBe(category)
+    expect(d?.action).toMatchObject({ kind: 'key', combo: parseKey(combo) })
+  })
+  it.each([
+    ['Open the calculator', 'calculator'],
+    ['launch terminal', 'terminal'],
+    ['open Finder', 'files'],
+    ['open file manager', 'files'],
+    ['start the text editor', 'text-editor'],
+    ['open system settings', 'system-settings']
+  ])('maps %s to the app %s', (text, app) => {
+    expect(directCommand(text)).toEqual({ category: 'apps', action: { kind: 'open_app', app } })
+  })
+  it('keeps the words of a search as the user said them', () => {
+    expect(directCommand('Search the web for New York weather.')).toEqual({
+      category: 'search',
+      action: { kind: 'web_search', query: 'New York weather' }
+    })
+    expect(directCommand('google rust & go')?.action).toEqual({
+      kind: 'web_search',
+      query: 'rust & go'
+    })
+  })
+  it('maps each media key to its XF86 keysym for the Wayland portal', () => {
+    const sym = (key: string): number => comboKeysyms({ modifiers: [], key }).key
+    expect([
+      sym('PlayPause'),
+      sym('NextTrack'),
+      sym('PreviousTrack'),
+      sym('VolumeUp'),
+      sym('VolumeDown'),
+      sym('Mute')
+    ]).toEqual([0x1008ff14, 0x1008ff17, 0x1008ff16, 0x1008ff13, 0x1008ff11, 0x1008ff12])
+  })
+  it('encodes the query into the search address', () => {
+    expect(searchUrl('a&b c/?')).toBe('https://duckduckgo.com/?q=a%26b%20c%2F%3F')
+  })
+  it('the model cannot ask for a media key', () => {
+    expect(parseCombo('PlayPause')).toBeNull()
+    expect(() => parseAgentReply(reply({ type: 'key', key: 'Mute' }))).toThrow(ReplyError)
+  })
+  it('knows the category of the actual action only for the fixed actions', () => {
+    const k = (combo: string): AgentAction => ({
+      kind: 'key',
+      combo: parseKey(combo),
+      field: 'unknown',
+      target: ''
+    })
+    expect(directCategory(k('ctrl+Tab'))).toBe('navigation')
+    expect(directCategory(k('PlayPause'))).toBe('media')
+    expect(directCategory(k('Enter'))).toBeNull()
+    expect(directCategory(k('ctrl+shift+PageDown'))).toBeNull()
+    expect(directCategory({ kind: 'open_app', app: 'calculator' })).toBe('apps')
+    expect(directCategory({ kind: 'open_app', app: 'rm -rf' as never })).toBeNull()
+    expect(directCategory({ kind: 'web_search', query: 'cats' })).toBe('search')
+    expect(directCategory({ kind: 'web_search', query: 'cats and dogs' })).toBeNull()
+    expect(directCategory({ kind: 'type', text: 'next tab', field: 'text', target: '' })).toBeNull()
+  })
+
+  describe('fixed app commands', () => {
+    const none = (): boolean => false
+    it('uses the bundle id on macOS', () => {
+      expect(appCommand('calculator', 'darwin', none, '/Users/u')).toEqual({
+        file: '/usr/bin/open',
+        args: ['-b', 'com.apple.calculator']
+      })
+      expect(appCommand('system-settings', 'darwin', none, '/Users/u')?.args).toEqual([
+        '-b',
+        'com.apple.systempreferences'
+      ])
+    })
+    it('uses the first known program on the Linux PATH', () => {
+      const has = (p: string): boolean => p === 'kcalc' || p === 'galculator'
+      expect(appCommand('calculator', 'linux', has, '/home/u')).toEqual({ file: 'kcalc', args: [] })
+      expect(appCommand('files', 'linux', (p) => p === 'xdg-open', '/home/u')).toEqual({
+        file: 'xdg-open',
+        args: ['/home/u']
+      })
+    })
+    it('gives null when no program is there', () => {
+      expect(appCommand('terminal', 'linux', none, '/home/u')).toBeNull()
+      expect(appCommand('files', 'linux', none, '/home/u')).toBeNull()
+      expect(appCommand('calculator', 'win32', () => true, 'C:\\')).toBeNull()
+    })
+  })
+})
+
+const ALL_ON: SmartCategories = { navigation: true, apps: true, media: true, search: true }
+const smart =
+  (on: Partial<SmartCategories> = ALL_ON) =>
+  () => ({
+    mode: 'smart' as const,
+    smart: { navigation: false, apps: false, media: false, search: false, ...on }
+  })
+
+describe('Smart permissions gate (ADR 0021)', () => {
+  const sig = (): AbortSignal => new AbortController().signal
+  const tab = directCommand('next tab')!.action as ResolvedAction
+  const send = {
+    kind: 'click',
+    x: 1,
+    y: 1,
+    screen: 1,
+    button: 'left',
+    count: 1,
+    target: 'Send'
+  } as ResolvedAction
+  const save = { ...send, target: 'Save' } as ResolvedAction
+
+  it('runs a direct action of an enabled category once, with no prompt', async () => {
+    const ask = vi.fn(async (): Promise<Decision> => 'deny')
+    const g = new ApprovalGate(ask, smart({ navigation: true }))
+    expect(await g.check(tab, sig(), true)).toBe(true)
+    expect(ask).not.toHaveBeenCalled()
+    // No job grant comes from it: the next model action still asks.
+    expect(g.covers(save)).toBe(false)
+  })
+  it('asks when the category is off', async () => {
+    const ask = vi.fn(async (): Promise<Decision> => 'deny')
+    const g = new ApprovalGate(ask, smart({ media: true }))
+    expect(await g.check(tab, sig(), true)).toBe(false)
+    expect(ask).toHaveBeenCalledOnce()
+  })
+  it('asks for the same shortcut when the model sends it', async () => {
+    const ask = vi.fn(async (): Promise<Decision> => 'deny')
+    expect(await new ApprovalGate(ask, smart()).check(tab, sig())).toBe(false)
+    expect(ask).toHaveBeenCalledOnce()
+  })
+  it('asks when a direct source holds an action out of the fixed list', async () => {
+    const ask = vi.fn(async (): Promise<Decision> => 'deny')
+    const enter = { ...tab, combo: { modifiers: [], key: 'Enter' } } as ResolvedAction
+    expect(await new ApprovalGate(ask, smart()).check(enter, sig(), true)).toBe(false)
+    expect(ask).toHaveBeenCalledOnce()
+  })
+  it.each([
+    ['a message', send],
+    ['a deletion', { ...send, target: 'Delete conversation' }],
+    ['a purchase', { kind: 'page_click', ref: 3, label: 'Buy now' }],
+    [
+      'a sent message by Enter',
+      { ...tab, combo: { modifiers: [], key: 'Enter' }, target: 'chat message box' }
+    ],
+    ['a delete key', { ...tab, combo: { modifiers: ['meta'], key: 'Backspace' }, target: 'file' }],
+    [
+      'a tool that sends',
+      { kind: 'tool', server: 's', tool: 'sendEmail', args: {}, argsText: '{}' }
+    ],
+    [
+      'a tool whose arguments delete',
+      {
+        kind: 'tool',
+        server: 's',
+        tool: 'files',
+        args: { action: 'delete' },
+        argsText: '{"action":"delete"}'
+      }
+    ]
+  ])('asks again for %s after a job grant', async (_, risky) => {
+    const ask = vi.fn(async (): Promise<Decision> => 'job')
+    const g = new ApprovalGate(ask, smart())
+    await g.check(save, sig())
+    expect(g.covers(save)).toBe(true)
+    expect(g.covers(risky as ResolvedAction)).toBe(false)
+    expect(await g.check(risky as ResolvedAction, sig())).toBe(true)
+    expect(ask).toHaveBeenCalledTimes(2)
+  })
+  it('Ask keeps ADR 0017: a job grant covers a risky action', async () => {
+    const ask = vi.fn(async (): Promise<Decision> => 'job')
+    const g = new ApprovalGate(ask)
+    await g.check(save, sig())
+    expect(g.covers(send)).toBe(true)
+    expect(g.covers(tab, true)).toBe(true)
+  })
+  it('Ask asks before a direct action', async () => {
+    const ask = vi.fn(async (): Promise<Decision> => 'deny')
+    expect(await new ApprovalGate(ask).check(tab, sig(), true)).toBe(false)
+    expect(ask).toHaveBeenCalledOnce()
+  })
+  it('Always allow keeps ADR 0017: no prompt, also for a risky action', async () => {
+    const ask = vi.fn(async (): Promise<Decision> => 'deny')
+    const g = new ApprovalGate(ask, () => ({ mode: 'always', smart: ALL_ON }))
+    expect(await g.check(send, sig())).toBe(true)
+    expect(ask).not.toHaveBeenCalled()
+  })
+  it('an unknown mode asks, also for a direct action', async () => {
+    const ask = vi.fn(async (): Promise<Decision> => 'deny')
+    const g = new ApprovalGate(ask, () => ({ mode: 'yolo' as never, smart: ALL_ON }))
+    expect(await g.check(tab, sig(), true)).toBe(false)
+    expect(ask).toHaveBeenCalledOnce()
+  })
+  it('a stopped job runs nothing, also in Smart mode', async () => {
+    const ctl = new AbortController()
+    ctl.abort()
+    expect(await new ApprovalGate(async () => 'once', smart()).check(tab, ctl.signal, true)).toBe(
+      false
+    )
+  })
+})
+
+describe('direct jobs', () => {
+  const desktop = (r: Rig, fail = false): string[] => {
+    const opened: string[] = []
+    r.deps.desktop = {
+      openApp: async (app) => {
+        opened.push(`app ${app}`)
+        if (fail) throw new Error('No calculator app is installed.')
+      },
+      search: async (q) => void opened.push(`search ${q}`)
+    }
+    r.deps.tools.open = async () => {
+      throw Error('unexpected tools')
+    }
+    r.deps.capture = async () => {
+      throw Error('unexpected capture')
+    }
+    return opened
+  }
+  it.each([
+    ['Next tab.', 'ctrl+Tab'],
+    ['previous tab', 'ctrl+shift+Tab'],
+    ['scroll down', 'PageDown'],
+    ['scroll up', 'PageUp'],
+    ['page down', 'PageDown'],
+    ['page up', 'PageUp']
+  ])('asks before %s without tools or a model', async (task, key) => {
+    const r = rig([])
+    desktop(r)
+    const rec = await run(r, DEFAULT_LIMITS, task).run(directCommand(task))
+    expect(rec.status).toBe('done')
+    expect(r.asked).toMatchObject([{ kind: 'key', combo: parseCombo(key) }])
+    expect(r.calls).toContain('key ' + parseCombo(key)?.key)
+    expect(rec.tokens).toBe(0)
+  })
+  it('respects denial without a second attempt', async () => {
+    const r = rig([], ['deny'])
+    const rec = await run(r, DEFAULT_LIMITS, 'next tab').run(directCommand('next tab'))
+    expect(rec.status).toBe('stopped')
+    expect(r.calls).not.toContain('key Tab')
+  })
+  it('Smart: an enabled category runs the shortcut with no prompt', async () => {
+    const r = rig([])
+    desktop(r)
+    r.deps.gate = new ApprovalGate(async () => 'deny', smart({ navigation: true }))
+    const rec = await run(r, DEFAULT_LIMITS, 'next tab').run(directCommand('next tab'))
+    expect(rec.status).toBe('done')
+    expect(r.calls).toContain('key Tab')
+    expect(r.calls).not.toContain('before')
+  })
+  it('Smart: a disabled category asks, and a denial sends nothing', async () => {
+    const r = rig([])
+    desktop(r)
+    const ask = vi.fn(async (): Promise<Decision> => 'deny')
+    r.deps.gate = new ApprovalGate(ask, smart({ media: true }))
+    const rec = await run(r, DEFAULT_LIMITS, 'next tab').run(directCommand('next tab'))
+    expect(ask).toHaveBeenCalledOnce()
+    expect(rec.status).toBe('stopped')
+    expect(r.calls.some((c) => c.startsWith('key'))).toBe(false)
+  })
+  it.each(['pause', 'mute', 'next song'])('Smart: media runs %s with one key', async (task) => {
+    const r = rig([])
+    desktop(r)
+    r.deps.gate = new ApprovalGate(async () => 'deny', smart({ media: true }))
+    const rec = await run(r, DEFAULT_LIMITS, task).run(directCommand(task))
+    expect(rec.status).toBe('done')
+    expect(r.calls.filter((c) => c.startsWith('key'))).toHaveLength(1)
+  })
+  it('Smart: an app starts with no input session and no prompt', async () => {
+    const r = rig([])
+    const opened = desktop(r)
+    r.deps.gate = new ApprovalGate(async () => 'deny', smart({ apps: true }))
+    const rec = await run(r, DEFAULT_LIMITS, 'open calculator').run(
+      directCommand('open calculator')
+    )
+    expect(rec.status).toBe('done')
+    expect(opened).toEqual(['app calculator'])
+    expect(r.calls).not.toContain('start')
+  })
+  it('Smart: a search opens the browser once', async () => {
+    const r = rig([])
+    const opened = desktop(r)
+    r.deps.gate = new ApprovalGate(async () => 'deny', smart({ search: true }))
+    const rec = await run(r, DEFAULT_LIMITS, 'search for cats').run(
+      directCommand('search for cats')
+    )
+    expect(rec.status).toBe('done')
+    expect(opened).toEqual(['search cats'])
+  })
+  it('a missing app fails once, with the reason, and with no second try', async () => {
+    const r = rig([])
+    const opened = desktop(r, true)
+    r.deps.gate = new ApprovalGate(async () => 'deny', smart())
+    const rec = await run(r, DEFAULT_LIMITS, 'open calculator').run(
+      directCommand('open calculator')
+    )
+    expect(rec.status).toBe('failed')
+    expect(rec.reason).toContain('No calculator app is installed.')
+    expect(opened).toHaveLength(1)
+  })
+  it.each(['deny', 'timeout', 'stop'])('Ask: a %s opens nothing', async (how) => {
+    const r = rig([])
+    const opened = desktop(r)
+    r.deps.gate = new ApprovalGate(async () => {
+      if (how === 'timeout') throw new Error('timeout')
+      if (how === 'stop') job.stop('button')
+      return 'deny'
+    })
+    const job = run(r, DEFAULT_LIMITS, 'open calculator')
+    const rec = await job.run(directCommand('open calculator'))
+    expect(rec.status).toBe('stopped')
+    expect(opened).toEqual([])
+  })
+  it('Smart: a shortcut of the model asks, also when navigation is on', async () => {
+    const r = rig([reply({ type: 'key', key: 'ctrl+Tab' }), done])
+    const ask = vi.fn(async (): Promise<Decision> => 'deny')
+    r.deps.gate = new ApprovalGate(ask, smart())
+    await run(r, DEFAULT_LIMITS, 'next tab').run()
+    expect(ask).toHaveBeenCalled()
+    expect(r.calls).not.toContain('key Tab')
+  })
+  it('Smart: a model job asks for a send after a job grant', async () => {
+    const sendClick = reply({ type: 'click', x: 1, y: 1, target: 'Send' })
+    const r = rig([click, sendClick, done], ['job', 'deny'])
+    r.deps.gate = new ApprovalGate(async (a) => {
+      r.asked.push(a)
+      return r.decisions.shift() ?? 'deny'
+    }, smart())
+    const rec = await run(r).run()
+    expect(r.asked.map((a) => (a as { target?: string }).target)).toEqual(['Save', 'Send'])
+    expect(r.calls.filter((c) => c.startsWith('click'))).toHaveLength(1)
+    expect(rec.status).not.toBe('failed')
+  })
+})
 
 describe('job loop', () => {
   it('runs click then done, and each action comes after the prompt', async () => {
@@ -689,14 +1073,14 @@ describe('review fixes (PR 6)', () => {
     const ask = vi.fn(async (): Promise<Decision> => 'job')
     const g = new ApprovalGate(ask)
     await g.check(key('Tab'), sig())
-    expect(g.covers()).toBe(true)
-    expect(g.covers()).toBe(true)
+    expect(g.covers(key('Enter'))).toBe(true)
+    expect(g.covers(typed('hi'))).toBe(true)
     expect(ask).toHaveBeenCalledTimes(1)
   })
   it('ADR 0017: always allow runs every action with no prompt', async () => {
     const ask = vi.fn(async (): Promise<Decision> => 'deny')
     let always = true
-    const g = new ApprovalGate(ask, () => always)
+    const g = new ApprovalGate(ask, () => ({ mode: always ? 'always' : 'ask', smart: ALL_ON }))
     expect(await g.check(key('Enter'), sig())).toBe(true)
     expect(await g.check(typed('hi'), sig())).toBe(true)
     expect(ask).not.toHaveBeenCalled()
@@ -709,7 +1093,7 @@ describe('review fixes (PR 6)', () => {
     expect(
       await new ApprovalGate(
         async () => 'once',
-        () => true
+        () => ({ mode: 'always', smart: ALL_ON })
       ).check(key('a'), ctl.signal)
     ).toBe(false)
   })

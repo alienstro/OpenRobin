@@ -1,4 +1,6 @@
 import { DEFAULT_LIMITS } from './agent-job'
+import { PERMISSION_MODES, type PermissionMode } from './agent-gate'
+import { SMART_CATEGORIES, type SmartCategories } from './agent-direct'
 import { isTime } from './routines'
 import { isLocale } from './i18n'
 import { chordProblem, normalizeChord } from './chord'
@@ -33,8 +35,10 @@ export interface Settings {
   agentMaxSteps: number
   agentMaxTokens: number
   agentMaxCostUsd: number
-  /** Run each action of a job with no prompt (ADR 0017). Off by default. */
-  agentAlwaysAllow: boolean
+  /** Ask (default), Smart permissions or Always allow (ADR 0017, ADR 0021). */
+  agentPermissionMode: PermissionMode
+  /** The direct-command groups that Smart permissions runs with no prompt (ADR 0021). */
+  agentSmart: SmartCategories
   /** Once a day, look at the screen and show up to 3 suggestions (docs/routines.md). */
   morningEnabled: boolean
   /** Local time of the morning suggestions, "HH:MM". */
@@ -71,7 +75,8 @@ export const DEFAULT_SETTINGS: Settings = {
   agentMaxSteps: DEFAULT_LIMITS.maxSteps,
   agentMaxTokens: DEFAULT_LIMITS.maxTokens,
   agentMaxCostUsd: DEFAULT_LIMITS.maxCostUsd,
-  agentAlwaysAllow: false,
+  agentPermissionMode: 'ask',
+  agentSmart: { navigation: true, apps: true, media: true, search: true },
   morningEnabled: false,
   morningTime: '09:00',
   updateChecks: true,
@@ -97,8 +102,7 @@ export function normalizeSettings(raw: unknown): Settings {
     'pinAnnotations',
     'onboardingDone',
     'morningEnabled',
-    'updateChecks',
-    'agentAlwaysAllow'
+    'updateChecks'
   ] as const) {
     if (typeof o[k] === 'boolean') out[k] = o[k]
   }
@@ -108,6 +112,19 @@ export function normalizeSettings(raw: unknown): Settings {
   out.agentMaxSteps = Math.round(cap(o['agentMaxSteps'], 1, 100, out.agentMaxSteps))
   out.agentMaxTokens = Math.round(cap(o['agentMaxTokens'], 10_000, 2_000_000, out.agentMaxTokens))
   out.agentMaxCostUsd = cap(o['agentMaxCostUsd'], 0.05, 20, out.agentMaxCostUsd)
+  // The old "Always allow" box (ADR 0017) counts only when no mode is stored. An unknown mode asks.
+  const mode = o['agentPermissionMode']
+  if (mode === undefined)
+    out.agentPermissionMode = o['agentAlwaysAllow'] === true ? 'always' : 'ask'
+  else out.agentPermissionMode = PERMISSION_MODES.find((m) => m === mode) ?? 'ask'
+  const smart = o['agentSmart']
+  out.agentSmart = { ...out.agentSmart }
+  if (smart && typeof smart === 'object') {
+    for (const c of SMART_CATEGORIES) {
+      const v = (smart as Record<string, unknown>)[c]
+      if (typeof v === 'boolean') out.agentSmart[c] = v
+    }
+  }
   if (isTime(o['morningTime'])) out.morningTime = o['morningTime']
   if (o['language'] === 'auto' || isLocale(o['language'])) out.language = o['language']
   const trigger = TYPED_TRIGGERS.find((t) => t === o['typedTrigger'])

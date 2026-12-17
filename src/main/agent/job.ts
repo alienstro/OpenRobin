@@ -16,6 +16,7 @@ import {
   type ResolvedAction
 } from '../../shared/agent-action'
 import type { ApprovalGate } from '../../shared/agent-gate'
+import type { AppId, DirectCommand } from '../../shared/agent-direct'
 import type { ScreenInfo, ScreenShot } from '../../shared/annotations'
 import type { ChatMessage } from '../openrouter'
 import {
@@ -110,6 +111,14 @@ export interface BrowserBackend {
   go(url: string, signal: AbortSignal): Promise<string>
 }
 
+/** Fixed system commands of direct commands (ADR 0021). They take no shell input. */
+export interface DesktopBackend {
+  /** Start a known app. Rejects with a message for the user when the app is not there. */
+  openApp(app: AppId): Promise<void>
+  /** Open the search page of the query in the default browser. */
+  search(query: string): Promise<void>
+}
+
 /** The job keeps this many tool results for the prompt. They are never saved. */
 const KEEP_RESULTS = 3
 
@@ -127,6 +136,7 @@ export interface JobDeps {
   input: InputBackend
   tools: ToolBackend
   browser: BrowserBackend
+  desktop: DesktopBackend
   /** The input session is open: the user has answered the dialogs of the system. */
   ready(): void
   /** Show the prompt state: the user may now move the mouse to the buttons. */
@@ -150,6 +160,8 @@ export class JobRunner {
   private readonly rec: JobRecord
   private results: { n: number; text: string }[] = []
   private step = 0
+  /** False for an app or a search: those jobs never open the input session. */
+  private usesInput = true
 
   constructor(
     task: string,
@@ -177,6 +189,11 @@ export class JobRunner {
     return this.rec.endedAt !== undefined
   }
 
+  /** True after a stop. The job may still close its input session. */
+  get stopped(): boolean {
+    return this.ctl.signal.aborted
+  }
+
   /** Stop the job at once: the model call, the approval prompt and the action in progress. */
   stop(reason: StopReason): void {
     if (this.finished || this.ctl.signal.aborted) return
@@ -184,14 +201,18 @@ export class JobRunner {
     this.ctl.abort()
   }
 
-  async run(): Promise<JobRecord> {
+  /** `direct` is a direct command of the user: one fixed action, with no model (ADR 0020). */
+  async run(direct?: DirectCommand): Promise<JobRecord> {
     const { signal } = this.ctl
+    // An app or a search needs no input session. The Esc watch of startJob still starts (ADR 0021).
+    this.usesInput = !direct || direct.action.kind === 'key'
     try {
       if (signal.aborted) return this.end('stopped', this.stopText())
       // A stop must not wait for a portal that never answers (review S4).
-      await untilAborted(this.deps.input.start(), signal)
+      if (this.usesInput) await untilAborted(this.deps.input.start(), signal)
       if (signal.aborted) return this.end('stopped', this.stopText())
       this.deps.ready()
+      if (direct) return await this.runDirect(direct.action, signal)
       // A stop must also end the connection to the servers, which can be slow.
       await untilAborted(this.deps.tools.open(), signal)
       if (signal.aborted) return this.end('stopped', this.stopText())
@@ -202,9 +223,27 @@ export class JobRunner {
       if (signal.aborted) return this.end('stopped', this.stopText())
       return this.end('failed', (e as Error).message)
     } finally {
-      await this.deps.input.releaseAll()
-      await this.deps.input.close().catch(() => undefined)
+      if (this.usesInput) {
+        await this.deps.input.releaseAll()
+        await this.deps.input.close().catch(() => undefined)
+      }
     }
+  }
+
+  /** One action through the gate. A failure ends the job: it never runs the action again. */
+  private async runDirect(action: AgentAction, signal: AbortSignal): Promise<JobRecord> {
+    if (this.limits.maxSteps < 1)
+      return this.end('limit', t('job.limit.steps', { max: this.limits.maxSteps }))
+    const over = this.overBudget()
+    if (over) return this.end('limit', over)
+    this.rec.status = 'running'
+    this.changed()
+    const label = describeAction(action)
+    const { outcome, detail } = await this.act(action, [], signal, true)
+    this.addStep(1, '', label, outcome, detail)
+    if (signal.aborted || outcome === 'stopped') return this.end('stopped', this.stopText())
+    if (outcome === 'denied') return this.end('stopped', t('job.denied', { action: label }))
+    return outcome === 'ok' ? this.end('done', label) : this.end('failed', detail ?? label)
   }
 
   private async loop(signal: AbortSignal): Promise<JobRecord> {
@@ -282,7 +321,8 @@ export class JobRunner {
   private async act(
     action: AgentAction,
     screens: ScreenInfo[],
-    signal: AbortSignal
+    signal: AbortSignal,
+    direct = false
   ): Promise<{ outcome: StepOutcome; detail?: string }> {
     const blocked = sensitiveReason(action)
     if (blocked) return { outcome: 'blocked', detail: t('job.neverTypes', { reason: blocked }) }
@@ -303,20 +343,21 @@ export class JobRunner {
       if (page.kind === 'page_read') return this.runPage(page, signal)
       return this.askAndRun(page, signal)
     }
-    return this.askAndRun(resolved, signal)
+    return this.askAndRun(resolved, signal, direct)
   }
 
   /** Ask the gate, then run the action. This is the only way to an action that changes something. */
   private async askAndRun(
     resolved: ResolvedAction,
-    signal: AbortSignal
+    signal: AbortSignal,
+    direct = false
   ): Promise<{ outcome: StepOutcome; detail?: string }> {
     // A granted action shows no prompt, so the mouse watch stays on (review S1).
-    const prompt = !this.deps.gate.covers()
+    const prompt = !this.deps.gate.covers(resolved, direct)
     if (prompt) this.deps.beforeApproval(resolved)
     let allowed = false
     try {
-      allowed = await this.deps.gate.check(resolved, signal)
+      allowed = await this.deps.gate.check(resolved, signal, direct)
     } finally {
       if (prompt) this.deps.afterApproval(allowed)
     }
@@ -330,7 +371,7 @@ export class JobRunner {
       await this.perform(resolved, signal)
       return { outcome: 'ok' }
     } catch (e) {
-      await this.deps.input.releaseAll()
+      if (this.usesInput) await this.deps.input.releaseAll()
       if (signal.aborted) return { outcome: 'stopped' }
       return { outcome: 'error', detail: (e as Error).message }
     } finally {
@@ -441,6 +482,10 @@ export class JobRunner {
         return input.typeText(a.text, signal)
       case 'key':
         return input.pressKey(a.combo)
+      case 'open_app':
+        return this.deps.desktop.openApp(a.app)
+      case 'web_search':
+        return this.deps.desktop.search(a.query)
       case 'tool':
       case 'page_read':
       case 'page_click':
