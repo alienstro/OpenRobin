@@ -1,174 +1,239 @@
-# OpenRobin
+<h1 align="center">OpenRobin</h1>
 
-[![OpenRobin demo](docs/media/openrobin-demo.gif)](docs/media/openrobin-demo.mp4)
+<p align="center">
+  <a href="https://github.com/alienstro/OpenRobin/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/alienstro/OpenRobin/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+  <img alt="Platforms: Linux and macOS 14+" src="https://img.shields.io/badge/platform-Linux%20%7C%20macOS%2014%2B-lightgrey">
+  <a href="https://github.com/alienstro/OpenRobin/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/alienstro/OpenRobin"></a>
+</p>
 
-The GIF is a preview. Select it to watch the 41 s demo video (MP4, no audio). The source of the video is in `docs/video/`.
+<p align="center"><b>An open-source AI buddy next to your cursor. It looks, talks and points.</b></p>
 
-An AI buddy that lives next to your cursor, for Linux and macOS. Hold a hotkey and talk: it
-looks at your screen, answers out loud and points at things. Inspired by
-[farzaa/clicky](https://github.com/farzaa/clicky) (macOS-only), with its own name and look.
+<p align="center">
+  <a href="docs/media/openrobin-demo.mp4"><img src="docs/media/openrobin-demo.gif" width="720" alt="OpenRobin hears a spoken question, looks at the screen, answers out loud and marks the answer on the screen with rings and arrows"></a>
+  <br><sub>A preview GIF. Select it to watch the 41 s demo video (MP4, no audio). The video source is in <code>docs/video/</code>.</sub>
+</p>
 
-> **Status: phase 5a (agent jobs; the macOS build is not yet tested on a Mac).** Hold the hotkey (or type), and OpenRobin looks at all your screens,
-> answers out loud while the text still streams in, and marks places with rings, boxes, arrows
-> and lines. It can guide you step by step, keep its marks on their target while you scroll, and
-> remember your preferences. Everything goes through [OpenRouter](https://openrouter.ai) with **your own API
-> key** (no server in between). See [docs/platform-notes.md](docs/platform-notes.md) for what is
-> verified where, and [docs/architecture.md](docs/architecture.md) for how it fits together.
+OpenRobin lives next to your cursor on Linux and macOS. Hold a hotkey and talk, or type. It looks
+at all your screens, answers out loud while the text still streams in, and marks places on the
+screen with rings, boxes, arrows and lines. It can guide you step by step and do small tasks for
+you, but each action waits for your yes. Every model call goes through
+[OpenRouter](https://openrouter.ai) with **your own key**, with no server in between. So you can
+use any vision model that OpenRouter has. Inspired by [farzaa/clicky](https://github.com/farzaa/clicky)
+(macOS only), with its own name and look.
 
-![The OpenRobin overlay marks a field, a button, a word and a path on the screen](docs/shots/ui-annotations.png)
+> **Status: preview (v0.1.1).** Tested on KDE Plasma 6 (Wayland) and on macOS 27.2.
+> This README describes `main`. Some features, such as agent jobs by voice and your own hotkeys,
+> are newer than the last release. See [docs/platform-notes.md](docs/platform-notes.md) for what
+> is verified where.
 
-## How it works
+## Try it in 60 seconds
 
-Hold **Ctrl+Alt+Space** (on a Mac, **Ctrl+Option**) and talk. Change the keys in Settings ›
-Talking (macOS and X11). On release: your speech is transcribed (OpenRouter
-`/audio/transcriptions`), every screen is captured, and both go to a Claude vision model
-(`/chat/completions`, streamed). The reply is spoken **sentence by sentence while it arrives**
-(`/audio/speech`), shown in a caption bubble, and the robin and the overlay mark places as the
-voice reaches them. Press the hotkey again while it talks: it stops at once and listens.
-
-- **Tags.** The model puts `[POINT:x,y:label:screenN]`, `[RING]`, `[BOX]`, `[ARROW]`, `[LINE]`
-  and `[SUGGEST:question]` in its text. See [docs/annotation-tags.md](docs/annotation-tags.md).
-- **Several screens.** Each screen is sent as its own image. Screen 1 holds the pointer.
-- **Typed question.** Tap **Ctrl twice** (Settings › Typing: Ctrl, Alt, Shift, your own keys or
-  off) to open a text box next to the robin. On Wayland, apps get no global key events: use the portal
-  shortcut **Ctrl+Alt+A** (rebind it in System Settings › Shortcuts) or the tray menu.
-- **Follow-up pills.** After an answer, 2 or 3 short questions show next to the robin. A click
-  asks one. × closes them, and "Don't show these" turns them off (Settings can turn them on again).
-- **Walkthroughs.** For a "how do I ..." task with many steps, the robin shows one step at a time
-  in a small card with **Next** and **Stop**. It looks at the screen again before each step. It
-  moves on when you click the target, press **Next**, or say "next". See
-  [docs/walkthrough.md](docs/walkthrough.md).
-- **Pinned marks.** A ring or box stays on its target when the window scrolls or moves, and it
-  fades when the target is gone. See [docs/pinned-annotations.md](docs/pinned-annotations.md).
-- **Memory.** OpenRobin keeps short text notes: your preferences ("shorter answers", "simpler
-  words", a language) and summaries of past chats. Never a screenshot. View, edit, clear or turn
-  it off in Settings › Memory. See [docs/memory.md](docs/memory.md).
-- **Agent jobs.** Ask for a task aloud ("close this window for me"), in Tray › Agent jobs… or with
-  `/do …` in the typed box. OpenRobin looks at the screen, picks one action at a time, shows it next
-  to the pointer and runs it only after you press **Allow once** or **Allow all for this job**, or say
-  "allow" or "allow all" while you hold the hotkey. Esc, **Stop**,
-  or a move of the mouse while it clicks or types stops it at once. There are caps for steps, tokens and cost. See
-  [docs/agent.md](docs/agent.md).
-- **Apps (MCP).** In Settings › Apps you add an MCP server (a command, or an address with OAuth or a
-  token). The agent can call its tools. Each call shows the tool and all arguments,
-  and needs your yes. You can trust the read-only marks of one server, and then its read-only tools
-  run with no question. See
-  [docs/mcp.md](docs/mcp.md).
-- **Routines and morning suggestions.** Save a routine (a name, a prompt, a daily time or "on app
-  start"). It runs as an agent job, so each action still needs your yes, and no answer counts as No.
-  Once a day OpenRobin can also look at your screen and show up to 3 ideas as pills. You can turn
-  that off in Settings. See [docs/routines.md](docs/routines.md).
-- **Browser extension.** A Chromium and Firefox extension lets the agent read the page you look at
-  with no question, and click, type and open addresses only after your yes. It connects through
-  native messaging (a private file, no open port), needs a pairing code, and never reads or fills
-  a password field. See [docs/browser-extension.md](docs/browser-extension.md).
-- **Updates.** The Linux AppImage checks for a new version at start and once a day, loads it in the
-  background and asks before it restarts. The Mac app has no Apple signature, so it only shows a
-  link to the new release. Turn the checks off in Settings › Updates. See
-  [docs/install.md](docs/install.md#updates).
-- **Languages.** Every text is in a message catalog. English ships first. Choose the language in
-  Settings › Language (the voice answer follows it). To add a language, read
-  [docs/translating.md](docs/translating.md).
-- **First-run tour.** On the first start a short tour checks the key, the microphone, screen
-  capture and the shortcuts, and asks a demo question. Skip it any time. Tray › Welcome tour…
-  opens it again.
-
-Defaults (all configurable in Settings): `anthropic/claude-sonnet-5.5` to see and answer,
-`openai/gpt-4o-mini-transcribe` to hear, `hexgrad/kokoro-82m` (voice `af_heart`) to speak.
-
-## Install
-
-Download the files from the [releases page](https://github.com/alienstro/OpenRobin/releases): a Linux
-AppImage (`x86_64`, `arm64`) and a macOS `.dmg` (Apple Silicon, Intel). The Mac app has no Apple
-signature, so right-click **OpenRobin** and choose **Open** on the first start. Full steps for
-Linux, Arch (AUR), macOS and the browser extension: [docs/install.md](docs/install.md).
-
-**Unverified:** nobody has run the macOS build on a Mac yet.
-
-Each new Mac build has a new ad-hoc signature. macOS can then forget the permissions, so allow them
-again after an update. A signed build later will fix this.
-
-## Stack
-
-Electron + TypeScript ([electron-vite](https://electron-vite.org)), OpenRouter for all AI.
-Your key is pasted in Settings and stored encrypted (AES-256-GCM) in the app data folder, with a key
-file that only your user account can read. OpenRobin never uses the OS keychain, so no system prompt
-appears. The key never leaves the main process and is only sent to openrouter.ai.
-
-## Run it
-
-Needs Node 22+.
+You need an [OpenRouter key](https://openrouter.ai/keys), and Linux (x86_64 or arm64) or macOS 14+.
+Download from the [releases page](https://github.com/alienstro/OpenRobin/releases):
 
 ```sh
-npm install
-npm run dev          # native Wayland on Wayland sessions (Electron's default)
-npm run dev:x11      # force XWayland / X11, for comparison
+# Linux
+chmod +x OpenRobin-*-x86_64.AppImage
+./OpenRobin-*-x86_64.AppImage
 ```
 
-### KDE Plasma 6 / Wayland (one-time setup)
+On macOS, open the `.dmg` and move **OpenRobin** to Applications. The app has no Apple
+signature, so right-click it and choose **Open** on the first start.
+
+The welcome tour opens. Paste your key, press **Test key**, and follow the steps. Full steps for
+Linux, Arch (AUR), macOS, Wayland shortcuts and the browser extension:
+[docs/install.md](docs/install.md).
+
+**No key yet?** Run it from source against a fake OpenRouter that costs nothing:
 
 ```sh
-scripts/install-desktop-entry.sh
-```
-
-This installs `dev.openrobin.OpenRobin.desktop`, which lets xdg-desktop-portal identify the dev
-build so the GlobalShortcuts portal accepts it. The default push-to-talk key is
-**Ctrl+Alt+Space** (hold). If another app owns it, rebind it in System Settings > Shortcuts >
-openrobin.
-
-On first run the welcome tour opens: paste your OpenRouter key (get one at
-[openrouter.ai/keys](https://openrouter.ai/keys)), press **Test key**, and follow the steps. Pick
-models later in Settings (tray icon). The tray also reopens the tour. Screenshots are processed in memory/temp and deleted right away.
-
-### Dev switches
-
-| Env var                       | Effect                                                             |
-| ----------------------------- | ------------------------------------------------------------------ |
-| `OPENROUTER_API_KEY`          | Dev: use this key (or put it in a git-ignored `.env`)              |
-| `OPENROBIN_OPENROUTER_URL`    | Dev: API base URL, e.g. the mock server below                      |
-| `OPENROBIN_HUD=1`             | Show the debug HUD (top-right)                                     |
-| `OPENROBIN_OPEN_SETTINGS=1`   | Open Settings on start                                             |
-| `OPENROBIN_OPEN_ONBOARDING=1` | Open the welcome tour on start                                     |
-| `OPENROBIN_OPEN_JOBS=1`       | Open the agent jobs window on start                                |
-| `OPENROBIN_DATA_DIR=<dir>`    | Dev: keep settings, key file and memory in this folder             |
-| `OPENROBIN_DEBUG_TRACKER=1`   | Log the match score of each pinned shape                           |
-| `OPENROBIN_SUMMARY_IDLE_MS`   | Dev: wait this long (ms) before a memory note is written           |
-| `OPENROBIN_FAKE_MIC=<wav>`    | Use this WAV instead of the microphone                             |
-| `OPENROBIN_ASK_FILE=<file>`   | With debug signals: `SIGCONT` asks the text of this file           |
-| `OPENROBIN_DEBUG_SIGNALS=1`   | `SIGUSR2` = key down, `SIGHUP` = key up, `SIGWINCH` = open the box |
-| `OPENROBIN_KEEP_CAPTURES=1`   | Keep screenshots in `~/.config/openrobin/captures/`                |
-| `OPENROBIN_NO_KWIN=1`         | Skip the KWin helper script (buddy parks in a corner, not pinned)  |
-| `OPENROBIN_CAPTURE=electron`  | Use Electron `desktopCapturer` instead of Spectacle on KDE         |
-| `OPENROBIN_SELFSHOT=<prefix>` | Render the overlay alone to `<prefix>-{idle,listening}.png`, exit  |
-
-## Checks
-
-```sh
-npm run check   # eslint + tsc (node + web) + prettier + unit tests (vitest)
-npm test        # unit tests only
-npm run build
-```
-
-## Try it without spending credits
-
-```sh
-node scripts/mock-openrouter.mjs   # fake OpenRouter on :8787 (needs ffmpeg for a beep)
+git clone https://github.com/alienstro/OpenRobin.git && cd OpenRobin && npm install
+node scripts/mock-openrouter.mjs &
 OPENROBIN_OPENROUTER_URL=http://127.0.0.1:8787/api/v1 OPENROUTER_API_KEY=mock npm run dev
 ```
 
-## Test in a private desktop
+## How it works
 
-`scripts/nested-kwin.sh` starts a nested KDE session (virtual KWin, its own D-Bus) with a
-terminal that prints lines, and runs the built app in it. You can drive it with a command pipe
-and take Spectacle shots, with no private content on the screen and with no real session needed.
-`scripts/cdp.mjs` clicks and screenshots the windows of the app through the Chromium debug port.
-Details: [docs/platform-notes.md](docs/platform-notes.md#phase-3-walkthroughs-pins-memory-tour).
+![The OpenRobin overlay marks a field, a button, a word and a path on the screen](docs/shots/ui-annotations.png)
 
-## Secrets
+```mermaid
+flowchart LR
+  A[Hold the hotkey and talk,<br>or type a question] --> B[Speech to text<br>/audio/transcriptions]
+  B --> C[Capture every screen]
+  A -. typed .-> C
+  C --> D[Vision model, streamed<br>/chat/completions]
+  D --> E[Speak each sentence<br>/audio/speech]
+  D --> F[Draw the tags on the overlay<br>POINT, RING, BOX, ARROW, LINE]
+  E --> G[Caption bubble and<br>follow-up questions]
+  F --> G
+```
 
-Users paste their key in Settings. For local dev, copy `.env.example` to `.env` (git-ignored).
-Never commit keys.
+The model puts tags such as `[POINT:x,y:label:screenN]` and `[RING]` in its text. OpenRobin
+removes them from the voice and draws them when the voice reaches them. Press the hotkey again
+while it talks, and it stops at once and listens. See [docs/architecture.md](docs/architecture.md).
+
+## Features
+
+- **Voice in, voice out.** Hold **Ctrl+Alt+Space** (on a Mac, **Ctrl+Option**) and talk. It speaks
+  sentence by sentence while the answer arrives.
+- **Typed questions.** Tap **Ctrl twice** to open a text box next to the robin.
+- **Marks on the screen.** Rings, boxes, arrows, lines and hand-drawn doodles show where to look.
+  See [docs/annotation-tags.md](docs/annotation-tags.md).
+- **Several screens.** It sends each screen as its own image. Screen 1 holds the pointer.
+- **Walkthroughs.** For a "how do I ..." task, it shows one step at a time with **Next** and
+  **Stop**, and it looks at the screen again before each step. See [docs/walkthrough.md](docs/walkthrough.md).
+- **Pinned marks.** A ring or box stays on its target when the window scrolls or moves. See
+  [docs/pinned-annotations.md](docs/pinned-annotations.md).
+- **Follow-up questions.** After an answer, 2 or 3 short questions show next to the robin. You
+  can close them or turn them off.
+- **Memory.** Short text notes about your preferences and past chats, never a screenshot. View,
+  edit, clear or turn it off in Settings. See [docs/memory.md](docs/memory.md).
+- **Agent jobs.** Ask "close this window for me". It does one action at a time, and each action
+  waits for your yes. See [docs/agent.md](docs/agent.md).
+- **Apps (MCP).** Connect MCP servers in Settings › Apps. The agent can call their tools after your
+  yes. See [docs/mcp.md](docs/mcp.md).
+- **Routines.** Save a prompt with a daily time or "on app start". Once a day it can also suggest
+  up to 3 ideas. See [docs/routines.md](docs/routines.md).
+- **Browser extension.** For Chromium and Firefox. The agent reads the page that you look at, and
+  clicks or types only after your yes. See [docs/browser-extension.md](docs/browser-extension.md).
+- **Updates.** The Linux AppImage updates itself after your yes. The Mac app shows a link to the
+  new release. See [docs/install.md](docs/install.md#updates).
+- **Languages.** English ships first, and each text is in a message catalog. See
+  [docs/translating.md](docs/translating.md).
+- **First-run tour.** It checks the key, the microphone, screen capture and the shortcuts, and
+  asks a demo question.
+
+## Keys and controls
+
+| Action                    | Linux                                | macOS                                |
+| ------------------------- | ------------------------------------ | ------------------------------------ |
+| Talk                      | Hold **Ctrl+Alt+Space**              | Hold **Ctrl+Option**                 |
+| Type a question           | Tap **Ctrl** twice                   | Tap **Ctrl** twice                   |
+| Stop the voice and listen | Press the talk key again             | Press the talk key again             |
+| Stop an agent job         | **Esc**, **Stop**, or move the mouse | **Esc**, **Stop**, or move the mouse |
+
+Change the keys in Settings › Talking and Settings › Typing. On Wayland, apps get no global key
+events: use the portal shortcut **Ctrl+Alt+A** or the tray menu to type. See
+[docs/install.md](docs/install.md).
+
+## Agent jobs
+
+| Control                            | What it does                                             | Why                                                                     |
+| ---------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **Allow once**                     | Runs this one action                                     | You see each action before it runs                                      |
+| **Allow all for this job**         | Runs this action and the rest of this job with no prompt | A long task does not need a yes for each click. The next job asks again |
+| Say "allow" or "allow all"         | Answers the prompt by voice while you hold the hotkey    | Your hands can stay on your work                                        |
+| **Esc**, **Stop**, or a mouse move | Stops the job at once                                    | You can always take back control                                        |
+| Caps                               | Limits the steps, tokens and cost of each job            | A job cannot run without end                                            |
+
+## Connect apps (MCP)
+
+OpenRobin is an MCP client. In Settings › Apps, add an MCP server: a command, or an address with
+OAuth or a token. Each tool call shows the tool and all its arguments, and waits for your yes. You
+can trust the read-only marks of one server, and then its read-only tools run with no question.
+See [docs/mcp.md](docs/mcp.md).
+
+## Use any model
+
+All three jobs go through OpenRouter, so you can choose any model that it has in Settings.
+
+| Job            | Default model                           | OpenRouter endpoint           |
+| -------------- | --------------------------------------- | ----------------------------- |
+| See and answer | `anthropic/claude-sonnet-5.5`           | `/chat/completions`, streamed |
+| Hear           | `openai/gpt-4o-mini-transcribe`         | `/audio/transcriptions`       |
+| Speak          | `hexgrad/kokoro-82m` (voice `af_heart`) | `/audio/speech`               |
+
+## Why it feels fast
+
+- **It speaks while the answer streams.** The first sentence goes to the voice model before the
+  model writes the rest.
+- **It draws as it speaks.** Each mark shows when the voice reaches it, not after the full answer.
+- **You can cut in.** Press the hotkey while it talks, and it stops at once and listens.
+- **Measured:** from a typed question to the first spoken word, the median was **4.7 s** (5 runs,
+  3.8 to 5.1 s). The first text arrived after a median of **1.6 s**. Test on 2026-12-17 on macOS
+  27.2 with `anthropic/claude-sonnet-5.5` and the voice model `fish-audio/s3-pro`, through
+  OpenRouter. The default voice model can give other times.
+
+## OpenRobin compared
+
+|                         | OpenRobin                                 | Clicky (open-source repo)                                     | HeyClicky              |
+| ----------------------- | ----------------------------------------- | ------------------------------------------------------------- | ---------------------- |
+| Open source             | Yes, MIT                                  | Yes, MIT                                                      | No                     |
+| Platforms               | Linux, macOS 14+                          | macOS 14.2+                                                   | Mac, Windows 10 and 11 |
+| Models                  | Any model on OpenRouter                   | Anthropic (answers), AssemblyAI (hearing), ElevenLabs (voice) | Not listed             |
+| Keys and servers        | One OpenRouter key, no server             | Three keys and your own Cloudflare Worker                     | Not listed             |
+| Agent that acts for you | Yes, after your yes                       | Not listed                                                    | Not listed             |
+| Price                   | Free app; you pay OpenRouter for your use | Free code; you pay the three APIs                             | Free download          |
+
+Details for other products as of December 2026, from the
+[clicky README](https://github.com/farzaa/clicky). Clicky is the open-source code that HeyClicky
+grew out of.
+
+## Annotation tags
+
+The model draws with tags in its answer. The full grammar is in
+[docs/annotation-tags.md](docs/annotation-tags.md).
+
+| Tag                         | Draws                                              |
+| --------------------------- | -------------------------------------------------- |
+| `[POINT:x,y:label:screenN]` | The robin flies to the spot and draws a ring there |
+| `[RING:...]`, `[BOX:...]`   | A ring, or a highlight box, with no flight         |
+| `[ARROW:...]`, `[LINE:...]` | An arrow or a line from one point to another       |
+| `[SUGGEST:question]`        | A follow-up question pill                          |
+
+## Safety
+
+- **Your key stays with you.** It is stored encrypted (AES-256-GCM) in the app data folder, with a
+  key file that only your user account can read. It is only sent to openrouter.ai. OpenRobin never
+  uses the OS keychain.
+- **No telemetry.** OpenRobin sends nothing to its makers. It talks only to OpenRouter, to the MCP
+  servers that you add, and to GitHub for the update check (which you can turn off).
+- **Screenshots do not stay.** They are processed in memory or a temp folder and deleted at once.
+  Memory notes are text only.
+- **Each action waits for your yes.** Agent jobs, MCP tool calls and browser actions ask first.
+  A routine with no answer counts as No.
+- **You can always stop it.** Esc, **Stop**, or a mouse move stops an agent job at once.
+- **The browser extension has no open port.** It uses native messaging and a pairing code, and it
+  never reads or fills a password field.
+
+## FAQ
+
+**Which key do I need?** One [OpenRouter key](https://openrouter.ai/keys). OpenRobin uses it for
+the answers, the hearing and the voice.
+
+**What leaves my computer?** Your question, the screenshots of your screens and the memory notes
+that fit the question go to OpenRouter. Nothing goes to the makers of OpenRobin.
+
+**What does it cost?** The app is free. You pay OpenRouter for the models that you use. To try it
+without cost, use the mock server in [Try it in 60 seconds](#try-it-in-60-seconds).
+
+**Can it click or type without me?** Only after your yes. **Allow all for this job** lets one job
+run without more prompts, and the next job asks again. Esc stops it at once.
+
+**Why does macOS block the first start?** The app has no Apple signature yet. Right-click
+**OpenRobin** and choose **Open**. Each new Mac build has a new signature, so allow the
+permissions again after an update.
+
+**Why does push-to-talk not work on Wayland?** The shortcut portal needs a desktop file. Make it
+once with the steps in [docs/install.md](docs/install.md).
+
+**Which desktops work?** OpenRobin is tested on KDE Plasma 6 on Wayland, and on macOS 14+. See
+[docs/platform-notes.md](docs/platform-notes.md) for other desktops and what is verified where.
+
+## Roadmap
+
+- A signed Mac app, so that macOS keeps the permissions after an update.
+- One shared look for all app windows ([#27](https://github.com/alienstro/OpenRobin/issues/27)).
+- Keep the welcome tour open when a step needs a restart ([#44](https://github.com/alienstro/OpenRobin/issues/44)).
+- Clear errors when a model returns an empty answer ([#55](https://github.com/alienstro/OpenRobin/issues/55)).
+- New screenshots of the current look in the docs ([#33](https://github.com/alienstro/OpenRobin/issues/33)).
+
+## Contributing
+
+Pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md), and run `npm run check`
+before you open one.
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). Inspired by [farzaa/clicky](https://github.com/farzaa/clicky) (MIT).
