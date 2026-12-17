@@ -272,7 +272,9 @@ export class JobRunner {
         return this.end('stopped', t('job.deniedRow', { n: MAX_DENIALS_IN_A_ROW }))
       }
       if (outcome !== 'ok') note = t('job.lastFailed', { detail: detail ?? outcome })
-      else await this.deps.sleep(SETTLE_AFTER_ACTION_MS, signal).catch(() => undefined)
+      else if (reply.step.kind !== 'page_read') {
+        await this.deps.sleep(SETTLE_AFTER_ACTION_MS, signal).catch(() => undefined)
+      }
     }
   }
 

@@ -1057,6 +1057,14 @@ describe('MCP rules', () => {
 const page = (action: object): string => reply(action)
 
 describe('browser actions', () => {
+  it('waits for the screen after a click but skips the wait after a page read', async () => {
+    const r = rig([page({ type: 'page_read' }), page({ type: 'page_click', ref: 3 }), done])
+    const waits: number[] = []
+    r.deps.sleep = async (ms) => void waits.push(ms)
+    await run(r).run()
+    expect(waits).toEqual([600])
+  })
+
   it('reads the page with no prompt and gives the text to the model as data', async () => {
     const seen: string[] = []
     const r = rig([page({ type: 'page_read' }), done])

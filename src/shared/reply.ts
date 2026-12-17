@@ -14,6 +14,7 @@ export interface SpokenUnit {
 }
 
 /** A sentence shorter than this joins the next one: a tiny TTS request is not worth it. */
+const MIN_FIRST_SENTENCE_CHARS = 12
 const MIN_SENTENCE_CHARS = 24
 /** A long run with no full stop can end at a comma, a semicolon or a colon. */
 const SOFT_BREAK_CHARS = 140
@@ -145,7 +146,8 @@ export class ReplyParser {
     const text = this.cur.trimEnd()
     if (!text) return false
     if (newline) return clean(text).length > 0
-    if (clean(text).length < MIN_SENTENCE_CHARS) return false
+    const minimum = this.spoken ? MIN_SENTENCE_CHARS : MIN_FIRST_SENTENCE_CHARS
+    if (clean(text).length < minimum) return false
     if (TERMINATOR.test(text)) return !ABBREVIATION.test(text)
     return text.length > SOFT_BREAK_CHARS && /[,;:]$/.test(text)
   }

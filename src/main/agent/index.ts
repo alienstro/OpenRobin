@@ -249,7 +249,11 @@ export async function startJob(task: string, routine?: string): Promise<string |
         sendControl({ on: false, hint: '' })
         await sleep(CARD_GONE_MS, signal)
         try {
-          return await captureForModel(join(app.getPath('userData'), 'captures'), getLastPointer())
+          return await captureForModel(
+            join(app.getPath('userData'), 'captures'),
+            getLastPointer(),
+            'agent'
+          )
         } catch (e) {
           throw new AppError('capture', (e as Error).message, 'capture')
         } finally {

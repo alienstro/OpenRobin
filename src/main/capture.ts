@@ -16,6 +16,7 @@ const MAX_SCREENS = 4
 /** Longest side of one image that we send to the model. */
 const MAX_EDGE = 1568
 
+type CaptureMode = 'agent' | 'tracking'
 type Method = 'spectacle' | 'desktopCapturer'
 
 /** Native size of a display in physical px. */
@@ -37,9 +38,15 @@ async function viaSpectacle(file: string): Promise<void> {
  * Electron desktopCapturer. On Wayland this uses the ScreenCast portal. The portal shows a
  * picker each session, and the user can pick only some screens.
  */
-async function viaDesktopCapturer(displays: Display[]): Promise<Map<number, NativeImage>> {
+async function viaDesktopCapturer(
+  displays: Display[],
+  mode: CaptureMode
+): Promise<Map<number, NativeImage>> {
   const big = displays
-    .map(physicalSize)
+    .map((display) => {
+      const size = physicalSize(display)
+      return mode === 'agent' ? fitSize(size.width, size.height, MAX_EDGE) : size
+    })
     .reduce(
       (m, s) => ({ width: Math.max(m.width, s.width), height: Math.max(m.height, s.height) }),
       { width: 1, height: 1 }
@@ -76,14 +83,15 @@ function assertScreenAccess(before: boolean, prompt: boolean): void {
 async function grab(
   dir: string,
   displays: Display[],
-  prompt: boolean
+  prompt: boolean,
+  mode: CaptureMode = 'tracking'
 ): Promise<{ images: Map<number, NativeImage>; method: Method }> {
   assertScreenAccess(true, prompt)
-  await mkdir(dir, { recursive: true })
   const kde =
     process.env['OPENROBIN_CAPTURE'] !== 'electron' &&
     (process.env['XDG_CURRENT_DESKTOP'] ?? '').includes('KDE')
   if (kde) {
+    await mkdir(dir, { recursive: true })
     const file = join(dir, `screen-${Date.now()}.png`)
     try {
       await viaSpectacle(file)
@@ -103,7 +111,7 @@ async function grab(
       if (process.env['OPENROBIN_KEEP_CAPTURES'] !== '1') await rm(file, { force: true })
     }
   }
-  const images = await viaDesktopCapturer(displays)
+  const images = await viaDesktopCapturer(displays, mode)
   assertScreenAccess(false, prompt)
   return { images, method: 'desktopCapturer' }
 }
@@ -161,20 +169,24 @@ export async function captureFrames(
  * Capture every screen (up to MAX_SCREENS) and prepare each one for the model: scale it down
  * and encode it as JPEG. The screen with the pointer is screen 1.
  */
-export async function captureForModel(dir: string, pointer: Point | null): Promise<ModelShots> {
+export async function captureForModel(
+  dir: string,
+  pointer: Point | null,
+  mode: CaptureMode = 'tracking'
+): Promise<ModelShots> {
   const t0 = Date.now()
   const all = screen.getAllDisplays()
   const displays = orderDisplays(all, pointer, screen.getPrimaryDisplay()).slice(0, MAX_SCREENS)
-  const { images, method } = await grab(dir, displays, true)
+  const { images, method } = await grab(dir, displays, true, mode)
   const screens: ScreenShot[] = []
   const frames = new Map<number, Gray>()
   for (const d of displays) {
     let img = images.get(d.id)
     if (!img) continue
     const full = img.getSize()
-    frames.set(d.id, grayFrame(img))
+    if (mode === 'tracking') frames.set(d.id, grayFrame(img))
     const sent = fitSize(full.width, full.height, MAX_EDGE)
-    if (sent.width !== full.width) img = img.resize({ ...sent, quality: 'best' })
+    if (sent.width !== full.width) img = img.resize({ ...sent, quality: 'better' })
     screens.push({
       index: screens.length + 1,
       displayId: d.id,
