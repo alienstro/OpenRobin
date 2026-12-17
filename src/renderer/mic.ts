@@ -101,6 +101,8 @@ export class ClipPlayer {
   private ctx: AudioContext | null = null
   /** Context time when the last scheduled clip ends. */
   private tail = 0
+  private idleTimer?: number
+  private pending = 0
   /** Decoding is async: this chain keeps the clips in order. */
   private chain: Promise<void> = Promise.resolve()
   private generation = 0
@@ -113,15 +115,33 @@ export class ClipPlayer {
 
   /** Open the audio output now, so the first clip has no start-up delay. */
   warm(): void {
-    if (!this.ctx) this.ctx = new AudioContext()
-    void this.ctx.resume()
+    this.output()
+    if (!this.pending) this.closeWhenIdle()
+  }
+
+  private output(): AudioContext {
+    window.clearTimeout(this.idleTimer)
+    const ctx = (this.ctx ??= new AudioContext())
+    if (ctx.state === 'suspended') void ctx.resume()
+    return ctx
+  }
+
+  private closeWhenIdle(): void {
+    window.clearTimeout(this.idleTimer)
+    if (!this.ctx) return
+    this.idleTimer = window.setTimeout(() => {
+      void this.ctx?.close().catch(() => undefined)
+      this.ctx = null
+      this.tail = 0
+    }, 15000)
   }
 
   enqueue(id: number, mp3: Uint8Array | null, silentMs: number): void {
     const gen = this.generation
+    const ctx = this.output()
+    this.pending++
     this.chain = this.chain.then(async () => {
       if (gen !== this.generation) return
-      const ctx = (this.ctx ??= new AudioContext())
       let buffer: AudioBuffer | null = null
       let error: string | undefined
       if (mp3) {
@@ -133,18 +153,22 @@ export class ClipPlayer {
         }
         if (gen !== this.generation) return
       }
-      const startAt = Math.max(ctx.currentTime + 0.03, this.tail)
+      const startAt = Math.max(ctx.currentTime, this.tail)
       const length = buffer ? buffer.duration : error ? 0 : silentMs / 1000
       this.tail = startAt + length
       if (buffer) {
         const source = ctx.createBufferSource()
         source.buffer = buffer
         source.connect(ctx.destination)
+        source.onended = () => this.sources.delete(source)
         source.start(startAt)
         this.sources.add(source)
       }
       this.at(gen, startAt, () => this.onEvent({ id, type: 'started' }))
-      this.at(gen, startAt + length, () => this.onEvent({ id, type: 'ended', error }))
+      this.at(gen, startAt + length, () => {
+        if (--this.pending === 0) this.closeWhenIdle()
+        this.onEvent({ id, type: 'ended', error })
+      })
     })
   }
 
@@ -171,8 +195,8 @@ export class ClipPlayer {
       }
     }
     this.sources.clear()
-    void this.ctx?.close().catch(() => undefined)
-    this.ctx = null
+    this.pending = 0
+    this.closeWhenIdle()
     this.tail = 0
     this.chain = Promise.resolve()
   }

@@ -38,6 +38,12 @@ describe('ReplyParser sentences', () => {
     ])
   })
 
+  it('releases a short first instruction as the next sentence starts', () => {
+    const parser = new ReplyParser()
+    expect(parser.push('Click Save now. ')).toEqual([])
+    expect(texts(parser.push('Then'))).toEqual(['Click Save now.'])
+  })
+
   it('joins a very short sentence with the next one', () => {
     const { units } = run(['Sure. Click the Save button in the toolbar.'])
     expect(texts(units)).toEqual(['Sure. Click the Save button in the toolbar.'])
