@@ -12,7 +12,7 @@ export const fil: Record<MessageKey, string> = {
   'tray.jobs': 'Mga agent job…',
   'tray.stop': 'Ihinto',
   'tray.newConversation': 'Bagong usapan',
-  'tray.settings': 'Settings…',
+  'tray.settings': 'Settings',
   'tray.tour': 'Welcome tour…',
   'tray.quit': 'Isara ang OpenRobin',
   'tray.tooltip': 'OpenRobin',

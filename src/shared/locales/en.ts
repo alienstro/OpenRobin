@@ -7,7 +7,7 @@ export const en = {
   'tray.jobs': 'Agent jobs…',
   'tray.stop': 'Stop',
   'tray.newConversation': 'New conversation',
-  'tray.settings': 'Settings…',
+  'tray.settings': 'Settings',
   'tray.tour': 'Welcome tour…',
   'tray.quit': 'Quit OpenRobin',
   'tray.tooltip': 'OpenRobin',
