@@ -316,6 +316,7 @@ $('save').addEventListener('click', async () => {
     ttsVoice: voiceValue(),
     followCursor: $<HTMLInputElement>('follow').checked,
     showCaptions: $<HTMLInputElement>('captions').checked,
+    showShortcutHint: $<HTMLInputElement>('shortcut-hint').checked,
     showSuggestions: $<HTMLInputElement>('suggestions').checked,
     pinAnnotations: $<HTMLInputElement>('pin').checked,
     memoryEnabled: $<HTMLInputElement>('memory-on').checked,
@@ -484,6 +485,7 @@ async function init(): Promise<void> {
   draft.ask = s.askKeys
   $<HTMLInputElement>('follow').checked = s.followCursor
   $<HTMLInputElement>('captions').checked = s.showCaptions
+  $<HTMLInputElement>('shortcut-hint').checked = s.showShortcutHint
   $<HTMLInputElement>('suggestions').checked = s.showSuggestions
   $<HTMLInputElement>('pin').checked = s.pinAnnotations
   $<HTMLInputElement>('memory-on').checked = s.memoryEnabled

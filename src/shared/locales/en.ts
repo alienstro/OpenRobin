@@ -327,6 +327,8 @@ export const en = {
   'settings.showCaptionsWhileSpeaking': 'Show captions while speaking',
   'settings.showFollowUpQuestions': 'Show follow-up question bubbles after an answer',
   'settings.keepRingsAndArrows': 'Keep rings and arrows on their target when I scroll',
+  'settings.appearance': 'Appearance',
+  'settings.showShortcutHint': 'Show keyboard shortcut reminder',
   'settings.typing': 'Typing',
   'settings.tapTwiceToType': 'Tap twice to type a question',
   'settings.ctrlTwice': 'Ctrl, twice',

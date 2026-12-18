@@ -17,6 +17,8 @@ export interface Settings {
   ttsVoice: string
   followCursor: boolean
   showCaptions: boolean
+  /** Show the idle shortcut reminder at the bottom right of the screen (issue 67). */
+  showShortcutHint: boolean
   /** Show follow-up questions as pills after an answer. */
   showSuggestions: boolean
   /** Key that you tap twice to type a question, or 'custom' for `askKeys`. */
@@ -65,6 +67,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ttsVoice: 'af_heart',
   followCursor: true,
   showCaptions: true,
+  showShortcutHint: true,
   showSuggestions: true,
   typedTrigger: 'double-ctrl',
   pttKeys: [],
@@ -97,6 +100,7 @@ export function normalizeSettings(raw: unknown): Settings {
   for (const k of [
     'followCursor',
     'showCaptions',
+    'showShortcutHint',
     'showSuggestions',
     'memoryEnabled',
     'pinAnnotations',

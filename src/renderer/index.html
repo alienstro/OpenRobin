@@ -36,7 +36,8 @@
       <span class="control-pill" id="control-text"></span>
     </div>
     <div id="bubble" class="bubble" role="status"></div>
-    <div id="hint" class="hint"></div>
+    <!-- Hidden until the first overlay config: an off choice must not flash (issue 67). -->
+    <div id="hint" class="hint" hidden></div>
     <pre id="hud" class="hud"></pre>
     <script type="module" src="./overlay.ts"></script>
   </body>

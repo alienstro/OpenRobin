@@ -32,6 +32,7 @@ export async function runSelfShot(prefix: string): Promise<void> {
   sendConfig({
     followCursor: true,
     showCaptions: true,
+    showShortcutHint: true,
     hotkeyLabel: 'Ctrl+Alt+Space',
     hotkeyToggle: false,
     hud: false
