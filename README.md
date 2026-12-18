@@ -117,6 +117,9 @@ Change the keys in Settings › Talking and Settings › Typing. On Wayland, app
 events: use the portal shortcut **Ctrl+Alt+A** or the tray menu to type. See
 [docs/install.md](docs/install.md).
 
+The idle reminder at the bottom right shows the talk key. To hide it, clear Settings › Talking ›
+Appearance › **Show keyboard shortcut reminder**. The keys continue to work.
+
 ## Agent jobs
 
 | Control                            | What it does                                             | Why                                                                     |

@@ -196,6 +196,7 @@ export type MicResult =
 export interface OverlayConfig {
   followCursor: boolean
   showCaptions: boolean
+  showShortcutHint: boolean
   hotkeyLabel: string
   /** A press starts and the next press sends, in place of hold (ADR 0010). */
   hotkeyToggle: boolean

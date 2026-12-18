@@ -105,6 +105,7 @@ export function pushOverlayConfig(): void {
   sendConfig({
     followCursor: s.followCursor,
     showCaptions: s.showCaptions,
+    showShortcutHint: s.showShortcutHint,
     hotkeyLabel: hotkeyInfo.label,
     hotkeyToggle: hotkeyInfo.toggle,
     hud: process.env['OPENROBIN_HUD'] === '1'

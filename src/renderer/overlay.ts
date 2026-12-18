@@ -34,6 +34,7 @@ const annotations = new Annotations(
 let config: OverlayConfig = {
   followCursor: true,
   showCaptions: true,
+  showShortcutHint: true,
   hotkeyLabel: 'Ctrl+Alt+Space',
   hotkeyToggle: false,
   hud: false
@@ -137,6 +138,7 @@ window.openrobin.onStatus((lines) => {
 window.openrobin.onConfig((c) => {
   config = c
   drawHint()
+  $('hint').hidden = !c.showShortcutHint
   document.body.classList.toggle('hud-on', c.hud)
   const h = homePos()
   if (!pointing && !c.followCursor) place(h.x, h.y)

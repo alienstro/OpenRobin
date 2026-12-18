@@ -344,6 +344,8 @@ export const fil: Record<MessageKey, string> = {
     'Ipakita ang mga bubble ng follow-up na tanong pagkatapos ng sagot',
   'settings.keepRingsAndArrows':
     'Panatilihin ang mga bilog at arrow sa target nila kapag nag-scroll ako',
+  'settings.appearance': 'Itsura',
+  'settings.showShortcutHint': 'Ipakita ang paalala ng keyboard shortcut',
   'settings.typing': 'Pag-type',
   'settings.tapTwiceToType': 'Pindutin nang dalawang beses para mag-type ng tanong',
   'settings.ctrlTwice': 'Ctrl, dalawang beses',
