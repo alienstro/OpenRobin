@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>OpenRobin — Your screen, explained</title>
+    <meta
+      name="description"
+      content="Ask about your screen by voice or text. OpenRobin points to the controls you need on macOS and Linux."
+    />
+    <link rel="icon" href="robin-idle.webp" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body id="top">
+    <svg style="display: none" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="git" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.06-.72.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.72 1.27 3.38.97.11-.76.41-1.27.74-1.57-2.58-.29-5.29-1.29-5.29-5.74 0-1.27.45-2.31 1.19-3.12-.12-.29-.52-1.47.11-3.08 0 0 .97-.31 3.19 1.19a11 11 0 0 1 5.81 0c2.22-1.5 3.19-1.19 3.19-1.19.63 1.61.23 2.79.11 3.08.74.81 1.19 1.85 1.19 3.12 0 4.46-2.72 5.44-5.31 5.73.42.36.79 1.07.79 2.16v3.19c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"
+        />
+      </symbol>
+      <symbol id="down" viewBox="0 0 24 24">
+        <path
+          d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"
+          stroke="currentColor"
+          stroke-width="2"
+          fill="none"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </symbol>
+    </svg>
+    <header>
+      <a class="brand" href="#top"
+        ><img src="robin-idle.webp" width="128" height="128" alt="" />OpenRobin</a
+      >
+      <nav>
+        <a href="#example">How it works</a><a href="#permissions">Permissions</a
+        ><a href="#faq">FAQ</a>
+      </nav>
+      <a class="github" href="https://github.com/alienstro/OpenRobin"
+        ><svg><use href="#git" /></svg>GitHub</a
+      >
+    </header>
+    <main>
+      <section class="intro">
+        <h1>
+          Your screen,
+          <em
+            >explained.<svg viewBox="0 0 420 20" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M4 16Q182 -5 416 12Q186 3 5 19Z" fill="currentColor" /></svg
+          ></em>
+        </h1>
+        <p>
+          Ask a question by voice or text. OpenRobin looks at your screen,<br />
+          points to what you need, clicks when you ask, and talks you through each step.
+        </p>
+        <div class="actions">
+          <button class="primary" data-dialog="downloads">
+            <svg><use href="#down" /></svg>Download OpenRobin
+          </button>
+          <button data-dialog="demo">
+            <svg viewBox="0 0 20 20">
+              <path d="M5 3Q5 1 7 2L18 9Q19 10 18 11L7 18Q5 19 5 17Z" fill="currentColor" /></svg
+            >Watch demo
+          </button>
+        </div>
+        <small>macOS 14+ &nbsp;·&nbsp; Linux &nbsp;·&nbsp; Open source</small>
+      </section>
+      <section id="example" aria-label="Interactive example of a photo editor">
+        <div class="window">
+          <div class="bar">
+            <div class="lights"><i></i><i></i><i></i></div>
+            <b>Lake Braies.jpg</b
+            ><span
+              ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                <path d="M12 16V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3" /></svg
+            ></span>
+          </div>
+          <div class="editor">
+            <div class="photo">
+              <img
+                src="lake-840.webp"
+                width="840"
+                height="560"
+                fetchpriority="high"
+                srcset="lake-480.webp 480w, lake-840.webp 840w, lake-1560.webp 1560w"
+                sizes="(max-width: 740px) 88vw, (max-width: 950px) 60vw, (max-width: 1227px) 64vw, 789px"
+                alt="Mountain peaks reflected in Lake Braies"
+              />
+              <div class="question" id="prompt">How do I brighten this photo?</div>
+            </div>
+            <div class="panel">
+              <strong
+                ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M2 6h6m4 0h10M2 18h10m4 0h6" />
+                  <circle cx="10" cy="6" r="2.5" />
+                  <circle cx="14" cy="18" r="2.5" /></svg
+                >Adjustments</strong
+              >
+              <div id="controls">
+                <div class="row active">
+                  <label for="adjust-0">Exposure</label><output for="adjust-0">0</output
+                  ><input id="adjust-0" type="range" min="-50" max="50" value="0" />
+                </div>
+                <div class="row">
+                  <label for="adjust-1">Contrast</label><output for="adjust-1">0</output
+                  ><input id="adjust-1" type="range" min="-50" max="50" value="0" />
+                </div>
+                <div class="row">
+                  <label for="adjust-2">Saturation</label><output for="adjust-2">0</output
+                  ><input id="adjust-2" type="range" min="-50" max="50" value="0" />
+                </div>
+                <div class="row">
+                  <label for="adjust-3">Warmth</label><output for="adjust-3">0</output
+                  ><input id="adjust-3" type="range" min="-50" max="50" value="0" />
+                </div>
+                <div class="row">
+                  <label for="adjust-4">Highlights</label><output for="adjust-4">0</output
+                  ><input id="adjust-4" type="range" min="-50" max="50" value="0" />
+                </div>
+              </div>
+            </div>
+            <div class="guide">
+              <div role="status" id="answer">
+                Drag <b>Exposure</b> to the right to brighten your photo.
+              </div>
+              <img src="robin-pointing.webp" width="256" height="256" alt="" />
+            </div>
+          </div>
+        </div>
+        <div class="switch">
+          <span>Try an example</span><button aria-pressed="true">Brighten</button
+          ><button aria-pressed="false">Add contrast</button
+          ><button aria-pressed="false">Boost color</button>
+        </div>
+      </section>
+      <section class="info" id="permissions">
+        <div>
+          <h2>
+            You choose when<br />
+            Robin can <em>act.</em>
+          </h2>
+          <p>Ask Robin to click, type, or press a key for you. Press <kbd>Esc</kbd> to stop a job at any time.</p>
+        </div>
+        <div class="modes">
+          <h3>Ask <small>Default</small></h3>
+          <p>Approve one action or give Robin permission for the rest of the job.</p>
+          <h3>Smart permissions</h3>
+          <p>
+            Choose which commands can skip approval. For example, enable navigation and say “next
+            tab.”
+          </p>
+          <h3>Always allow</h3>
+          <p>
+            Robin can act across jobs without asking. Choose this only if you understand the risks.
+          </p>
+        </div>
+      </section>
+      <section id="faq" class="info">
+        <h2>Common <em>questions</em></h2>
+        <div>
+          <details>
+            <summary>What do I need to get started?</summary>
+            <p>
+              Install OpenRobin on macOS 14 or later, or Linux. Add your
+              <a href="https://openrouter.ai/keys">OpenRouter API key</a> in the welcome tour. The
+              app is free. Model providers can charge for usage.
+            </p>
+          </details>
+          <details>
+            <summary>How do I ask a question?</summary>
+            <p>
+              Hold Ctrl+Option on macOS or Ctrl+Alt+Space on Linux to talk. Tap Ctrl twice to type.
+              You can change the shortcuts in Settings.
+            </p>
+          </details>
+          <details>
+            <summary>What leaves my computer?</summary>
+            <p>
+              OpenRobin sends your question, screenshots of your displays and relevant memory notes
+              to OpenRouter for screen questions. Voice input and speech also use cloud services.
+              Close sensitive windows before you ask.
+            </p>
+          </details>
+          <details>
+            <summary>Can I change the AI model?</summary>
+            <p>
+              Yes. In Settings, choose separate OpenRouter models for screen questions,
+              transcription and speech.
+            </p>
+          </details>
+          <details>
+            <summary>Where can I find the source code?</summary>
+            <p>
+              OpenRobin uses the MIT license. You can
+              <a href="https://github.com/alienstro/OpenRobin">read the code on GitHub</a> and
+              report issues there.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a class="brand" href="#top"
+        ><img src="robin-idle.webp" width="128" height="128" alt="" />OpenRobin</a
+      ><a href="https://github.com/alienstro/OpenRobin/blob/main/docs/install.md">Install guide</a
+      ><button class="primary" data-dialog="downloads">Download</button>
+    </footer>
+    <dialog id="downloads" aria-labelledby="dt">
+      <button class="close" aria-label="Close">×</button>
+      <h3 id="dt">Download OpenRobin</h3>
+      <p>Choose your system and processor for version 0.1.3.</p>
+      <div id="builds"></div>
+      <p>
+        OpenRobin needs an <a href="https://openrouter.ai/keys">OpenRouter key</a>. API charges may
+        apply.
+      </p>
+      <a href="https://github.com/alienstro/OpenRobin/releases/latest"
+        >Latest release and checksums</a
+      >
+    </dialog>
+    <dialog id="demo" aria-label="OpenRobin video demo">
+      <button class="close" aria-label="Close">×</button
+      ><video controls playsinline muted preload="none" src="demo.mp4"></video>
+    </dialog>
+  </body>
+</html>
