@@ -1,3 +1,4 @@
+/* global document */
 const examples = [
   ['How do I brighten this photo?', 'Drag <b>Exposure</b> to the right to brighten your photo.'],
   [
