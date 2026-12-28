@@ -193,12 +193,16 @@ function files(dir: string, ext: string, out: string[] = []): string[] {
 
 describe('use of the keys', () => {
   const keys = Object.keys(en)
-  it('every data-i18n key of a page is in English', () => {
+  /** `data-find` holds one or more keys: the related words of a setting. */
+  const findKeys = (html: string): string[] =>
+    [...html.matchAll(/data-find="([^"]+)"/g)].flatMap((m) => m[1]!.split(' '))
+  it('every data-i18n and data-find key of a page is in English', () => {
     for (const f of files('src/renderer', '.html')) {
       const html = readFileSync(f, 'utf8')
       for (const m of html.matchAll(/data-i18n(?:-[a-z-]+)?="([^"]+)"/g)) {
         expect(keys, `${f}: ${m[1]}`).toContain(m[1])
       }
+      for (const k of findKeys(html)) expect(keys, `${f}: ${k}`).toContain(k)
     }
   })
   it('every key of English is used in the code or in a page', () => {
@@ -206,8 +210,10 @@ describe('use of the keys', () => {
       .filter((f) => !f.includes('locales'))
       .map((f) => readFileSync(f, 'utf8'))
       .join('\n')
+    const searched = new Set(findKeys(text))
     const unused = keys.filter((k) => {
       const base = k.replace(/\.(zero|one|two|few|many|other)$/, '')
+      if (searched.has(k)) return false
       return !text.includes(`'${k}'`) && !text.includes(`"${k}"`) && !text.includes(`'${base}'`)
     })
     expect(unused).toEqual([])

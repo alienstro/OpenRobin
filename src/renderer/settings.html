@@ -21,6 +21,28 @@
         <img src="./assets/mascot/robin-idle.png" alt="" width="32" height="32" />
         OpenRobin
       </h1>
+      <div class="find">
+        <svg class="search" viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6" />
+          <path
+            d="M10.5 10.5 14 14"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+          />
+        </svg>
+        <input
+          id="find"
+          type="search"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Find a setting"
+          aria-label="Find a setting"
+          data-i18n-placeholder="settings.find"
+          data-i18n-aria-label="settings.find"
+        />
+        <p id="find-status" class="unseen" role="status"></p>
+      </div>
       <p class="group" id="g-robin" data-i18n="settings.groupRobin">Robin</p>
       <ul aria-labelledby="g-robin">
         <li>
@@ -63,7 +85,7 @@
     <main>
       <section id="page-models" aria-labelledby="h-models">
         <h2 id="h-models" tabindex="-1" data-i18n="settings.keyAndModels">Key and models</h2>
-        <div class="row between">
+        <div class="row between" data-setting data-find="settings.findKey">
           <div class="what">
             <label for="key" data-i18n="settings.apiKey">OpenRouter key</label>
             <p
@@ -87,13 +109,13 @@
         </div>
         <p id="key-status" class="status" role="status"></p>
         <h3 data-i18n="settings.models">Models</h3>
-        <div class="row between">
+        <div class="row between" data-setting data-find="settings.findChat">
           <div class="what">
             <label for="chat" data-i18n="settings.seesAndAnswers">Sees and answers</label>
           </div>
           <div class="combo wide" id="combo-chat"></div>
         </div>
-        <div class="row between">
+        <div class="row between" data-setting data-find="settings.findSpeech">
           <div class="what"><label for="stt" data-i18n="settings.hearsYou">Hears you</label></div>
           <div class="combo wide" id="combo-stt"></div>
         </div>
@@ -106,7 +128,7 @@
       <section id="page-voice" aria-labelledby="h-voice" hidden>
         <h2 id="h-voice" tabindex="-1" data-i18n="settings.voiceAndKeys">Voice and keys</h2>
         <h3 data-i18n="settings.talking">Talk to Robin</h3>
-        <div class="row between">
+        <div class="row between" data-setting data-find="settings.findShortcut">
           <div class="what">
             <span data-i18n="settings.pushToTalk">Push-to-talk</span>
             <p id="hotkey-how" class="muted small" data-i18n="settings.holdItWhileYou">
@@ -125,7 +147,7 @@
             </button>
           </div>
         </div>
-        <div class="row between">
+        <div class="row between" data-setting data-find="settings.findWake">
           <div class="what">
             <label for="wake-word" data-i18n="settings.wakeWord">Listen for “Robin”</label>
             <p id="wake-help" class="muted small" data-i18n="settings.wakeHint"></p>
@@ -133,7 +155,7 @@
           <input id="wake-word" type="checkbox" role="switch" aria-describedby="wake-help" />
         </div>
         <h3 data-i18n="settings.typing">Type to Robin</h3>
-        <div class="row between">
+        <div class="row between" data-setting data-find="settings.findShortcut">
           <div class="what">
             <label for="typed" data-i18n="settings.tapTwiceToType"
               >Tap twice to type a question</label
@@ -148,7 +170,7 @@
             <option value="off" data-i18n="settings.off">Off</option>
           </select>
         </div>
-        <div id="ask-row" class="row between" hidden>
+        <div id="ask-row" class="row between" data-setting data-find="settings.findShortcut" hidden>
           <div class="what">
             <span data-i18n="settings.askKeys">Ask-box keys</span>
             <p id="ask-keys-status" class="status" role="status" aria-live="polite"></p>
@@ -165,11 +187,11 @@
         </div>
         <p id="wayland-note" class="muted small" data-i18n="settings.onWaylandTheSystem" hidden></p>
         <h3 data-i18n="settings.howRobinSounds">How Robin sounds</h3>
-        <div class="row between">
+        <div class="row between" data-setting data-find="settings.findVoice">
           <div class="what"><label for="tts" data-i18n="settings.voice">Voice</label></div>
           <div class="combo wide" id="combo-tts"></div>
         </div>
-        <div class="row between">
+        <div class="row between" data-setting data-find="settings.findVoice">
           <div class="what">
             <label for="voice" data-i18n="settings.voiceStyle">Voice style</label>
           </div>
@@ -190,7 +212,7 @@
 
       <section id="page-screen" aria-labelledby="h-screen" hidden>
         <h2 id="h-screen" tabindex="-1" data-i18n="settings.onScreen">On screen</h2>
-        <div class="row between">
+        <div class="row between" data-setting data-find="settings.findCursor">
           <div class="what">
             <label for="follow" data-i18n="settings.followMyCursor">Follow my cursor</label>
             <p id="follow-help" class="muted small" data-i18n="settings.followHelp">
@@ -199,7 +221,7 @@
           </div>
           <input id="follow" type="checkbox" role="switch" aria-describedby="follow-help" />
         </div>
-        <div class="row between">
+        <div class="row between" data-setting data-find="settings.findCaptions">
           <div class="what">
             <label for="captions" data-i18n="settings.showCaptionsWhileSpeaking"
               >Show captions while speaking</label
@@ -207,7 +229,7 @@
           </div>
           <input id="captions" type="checkbox" role="switch" />
         </div>
-        <div class="row between">
+        <div class="row between" data-setting data-find="settings.findSuggestions">
           <div class="what">
             <label for="suggestions" data-i18n="settings.showFollowUpQuestions"
               >Show follow-up questions after an answer</label
@@ -215,7 +237,7 @@
           </div>
           <input id="suggestions" type="checkbox" role="switch" />
         </div>
-        <div class="row between">
+        <div class="row between" data-setting data-find="settings.findPin">
           <div class="what">
             <label for="pin" data-i18n="settings.keepRingsAndArrows"
               >Keep rings and arrows on their target when I scroll</label
@@ -223,7 +245,7 @@
           </div>
           <input id="pin" type="checkbox" role="switch" />
         </div>
-        <div class="row between">
+        <div class="row between" data-setting data-find="settings.findHint">
           <div class="what">
             <label for="shortcut-hint" data-i18n="settings.showShortcutHint"
               >Show keyboard shortcut reminder</label
@@ -235,7 +257,7 @@
 
       <section id="page-memory" aria-labelledby="h-memory" hidden>
         <h2 id="h-memory" tabindex="-1" data-i18n="settings.memory">Memory</h2>
-        <div class="row between">
+        <div class="row between" data-setting data-find="settings.findMemory">
           <div class="what">
             <label for="memory-on" data-i18n="settings.rememberMyPreferencesAnd"
               >Remember my preferences and past chats</label
@@ -246,29 +268,38 @@
           </div>
           <input id="memory-on" type="checkbox" role="switch" aria-describedby="memory-note" />
         </div>
-        <h3>
-          <label for="profile" data-i18n="settings.preferencesProfileMd"
-            >Preferences (PROFILE.md)</label
-          >
-        </h3>
-        <textarea
-          id="profile"
-          rows="3"
-          spellcheck="false"
-          placeholder="- answer length: short"
-        ></textarea>
-        <div class="row end">
-          <span id="profile-status" class="status" role="status"></span>
-          <button
-            id="profile-save"
-            type="button"
-            class="secondary"
-            data-i18n="settings.savePreferences"
-          >
-            Save preferences
-          </button>
+        <div data-setting>
+          <h3>
+            <label for="profile" data-i18n="settings.preferencesProfileMd"
+              >Preferences (PROFILE.md)</label
+            >
+          </h3>
+          <textarea
+            id="profile"
+            rows="3"
+            spellcheck="false"
+            placeholder="- answer length: short"
+          ></textarea>
+          <div class="row end">
+            <span id="profile-status" class="status" role="status"></span>
+            <button
+              id="profile-save"
+              type="button"
+              class="secondary"
+              data-i18n="settings.savePreferences"
+            >
+              Save preferences
+            </button>
+          </div>
         </div>
-        <h3 id="h-history" data-i18n="settings.pastChats">Past chats</h3>
+        <h3
+          data-setting
+          data-find="settings.findMemory settings.clearAllMemory"
+          id="h-history"
+          data-i18n="settings.pastChats"
+        >
+          Past chats
+        </h3>
         <ul id="history" class="history" aria-labelledby="h-history"></ul>
         <p id="history-empty" class="muted small" hidden data-i18n="settings.noNotesYet">
           No notes yet.
@@ -288,7 +319,11 @@
 
       <section id="page-permissions" aria-labelledby="h-permissions" hidden>
         <h2 id="h-permissions" tabindex="-1" data-i18n="settings.permissionMode">Permissions</h2>
-        <fieldset id="permission-mode">
+        <fieldset
+          id="permission-mode"
+          data-setting
+          data-find="settings.findAllow settings.modeAsk settings.modeSmart settings.alwaysAllow"
+        >
           <legend data-i18n="settings.modeLegend">Before Robin acts on your computer</legend>
           <div class="segments">
             <label
@@ -327,7 +362,7 @@
             job asks again before it sends a message, deletes data or buys something.
           </p>
           <div class="cells">
-            <label
+            <label data-setting data-find="settings.modeSmart"
               ><span class="what"
                 ><span data-i18n="settings.smartNavigation">Navigation</span
                 ><small class="muted small" data-i18n="settings.smartNavigationHelp"
@@ -335,7 +370,7 @@
                 ></span
               ><input id="smart-navigation" type="checkbox" role="switch"
             /></label>
-            <label
+            <label data-setting data-find="settings.modeSmart"
               ><span class="what"
                 ><span data-i18n="settings.smartMedia">Media controls</span
                 ><small class="muted small" data-i18n="settings.smartMediaHelp"
@@ -343,7 +378,7 @@
                 ></span
               ><input id="smart-media" type="checkbox" role="switch"
             /></label>
-            <label
+            <label data-setting data-find="settings.modeSmart"
               ><span class="what"
                 ><span data-i18n="settings.smartApps">App launches</span
                 ><small class="muted small" data-i18n="settings.smartAppsHelp"
@@ -352,7 +387,7 @@
                 ></span
               ><input id="smart-apps" type="checkbox" role="switch"
             /></label>
-            <label
+            <label data-setting data-find="settings.modeSmart"
               ><span class="what"
                 ><span data-i18n="settings.smartSearch">Web searches</span
                 ><small class="muted small" data-i18n="settings.smartSearchHelp"
@@ -369,7 +404,11 @@
         </p>
         <div id="mac-section" hidden>
           <h3 data-i18n="settings.macLets">What your Mac lets Robin use</h3>
-          <div class="row between">
+          <div
+            class="row between"
+            data-setting
+            data-find="settings.findAllow settings.findMicrophone"
+          >
             <div class="what">
               <span id="mac-microphone-name" data-i18n="settings.macMicrophone">Microphone</span>
               <p
@@ -394,7 +433,7 @@
               </button>
             </div>
           </div>
-          <div class="row between">
+          <div class="row between" data-setting data-find="settings.findAllow settings.findScreen">
             <div class="what">
               <span id="mac-screen-name" data-i18n="settings.macScreen">Screen Recording</span>
               <p id="mac-screen-help" class="muted small" data-i18n="settings.macScreenHelp">
@@ -415,7 +454,11 @@
               </button>
             </div>
           </div>
-          <div class="row between">
+          <div
+            class="row between"
+            data-setting
+            data-find="settings.findAllow settings.findAccessibility"
+          >
             <div class="what">
               <span id="mac-accessibility-name" data-i18n="settings.macAccessibility"
                 >Accessibility</span
@@ -443,7 +486,7 @@
             </div>
           </div>
         </div>
-        <div class="row between">
+        <div class="row between" data-setting data-find="settings.findAllow">
           <div class="what">
             <span data-i18n="settings.browserAppsRow">Browser and app permissions</span>
             <p id="open-apps-help" class="muted small" data-i18n="settings.browserAppsHelp">
@@ -465,7 +508,7 @@
       <section id="page-apps" aria-labelledby="h-apps" hidden>
         <h2 id="h-apps" tabindex="-1" data-i18n="settings.browserAndApps">Browser and apps</h2>
         <h3 data-i18n="settings.browser">Browser</h3>
-        <div class="row between">
+        <div class="row between" data-setting data-find="settings.findAllow settings.findBrowser">
           <div class="what">
             <span id="browser-link" data-i18n="settings.browserLink">Browser link</span>
             <p class="muted small" data-i18n="settings.letTheAgentUse">
@@ -483,7 +526,7 @@
             Set up
           </button>
         </div>
-        <div class="row between">
+        <div class="row between" data-setting data-find="settings.findBrowser">
           <div class="what">
             <span data-i18n="settings.pairedBrowsers">Paired browsers</span>
             <p id="browser-state" class="muted small" role="status"></p>
@@ -509,7 +552,13 @@
           </div>
         </div>
         <p id="browser-install-status" class="status" role="status"></p>
-        <h3 data-i18n="settings.appsMcp">Apps (MCP)</h3>
+        <h3
+          data-setting
+          data-find="settings.findAllow settings.findApps"
+          data-i18n="settings.appsMcp"
+        >
+          Apps (MCP)
+        </h3>
         <p class="muted small" data-i18n="settings.letTheAgentUse2">
           Each tool call shows its name and all of its arguments, and runs only after you say yes.
           Add only apps that you trust.
@@ -521,7 +570,10 @@
           data-i18n-aria-label="settings.connectedApps"
         ></ul>
         <p id="apps-empty" class="muted small" data-i18n="settings.noAppsYet">No apps yet.</p>
-        <details>
+        <details
+          data-setting
+          data-find="settings.findApps settings.signInAddressOnly settings.token settings.oauthBrowser"
+        >
           <summary data-i18n="settings.addAnApp">Add an app</summary>
           <div class="form">
             <label for="app-name" data-i18n="settings.name">Name</label>
@@ -563,7 +615,7 @@
         <p id="app-status" class="status" role="status"></p>
         <div id="cua-option" hidden>
           <h3 data-i18n="settings.desktop">Desktop</h3>
-          <div class="row between">
+          <div class="row between" data-setting data-find="settings.findCua">
             <div class="what">
               <label for="cua-driver" data-i18n="settings.cuaDriver"
                 >Use Cua Driver for desktop jobs</label
@@ -577,7 +629,7 @@
 
       <section id="page-routines" aria-labelledby="h-routines" hidden>
         <h2 id="h-routines" tabindex="-1" data-i18n="settings.routines">Routines</h2>
-        <div class="row between">
+        <div class="row between" data-setting data-find="settings.findMorning">
           <div class="what">
             <label for="morning-on" data-i18n="settings.morningSuggestionsOnceA"
               >Morning suggestions</label
@@ -589,7 +641,11 @@
           </div>
           <input id="morning-on" type="checkbox" role="switch" aria-describedby="morning-help" />
         </div>
-        <div class="row between">
+        <div
+          class="row between"
+          data-setting
+          data-find="settings.morningSuggestionsOnceA settings.showIdeasNow"
+        >
           <div class="what">
             <label for="morning-time" data-i18n="settings.timeOfTheMorning">Time</label>
             <p id="morning-status" class="status" role="status"></p>
@@ -606,7 +662,9 @@
             </button>
           </div>
         </div>
-        <h3 data-i18n="settings.myRoutines">My routines</h3>
+        <h3 data-setting data-find="settings.findRoutine" data-i18n="settings.myRoutines">
+          My routines
+        </h3>
         <ul
           id="routines"
           class="history"
@@ -616,7 +674,7 @@
         <p id="routines-empty" class="muted small" data-i18n="settings.noRoutinesYet">
           No routines yet.
         </p>
-        <details>
+        <details data-setting data-find="settings.findRoutine settings.prompt">
           <summary data-i18n="settings.addARoutine">Add a routine</summary>
           <div class="form">
             <label for="routine-name" data-i18n="settings.name">Name</label>
@@ -663,7 +721,7 @@
 
       <section id="page-general" aria-labelledby="h-general" hidden>
         <h2 id="h-general" tabindex="-1" data-i18n="settings.general">General</h2>
-        <div class="row between">
+        <div class="row between" data-setting data-find="settings.findLanguage">
           <div class="what">
             <label id="h-language" for="language" data-i18n="settings.language">Language</label>
             <p class="muted small" data-i18n="settings.languageHelp">
@@ -681,7 +739,7 @@
           The default voice model has no voice for this language. It reads the text with an English
           accent. The text answer stays in this language.
         </p>
-        <div class="row between">
+        <div class="row between" data-setting data-find="settings.findUpdate">
           <div class="what">
             <label for="update-on" data-i18n="settings.checkForANew">Check for a new version</label>
             <p id="update-help" class="muted small" data-i18n="settings.checkHelp">
@@ -690,7 +748,7 @@
           </div>
           <input id="update-on" type="checkbox" role="switch" aria-describedby="update-help" />
         </div>
-        <div class="row between">
+        <div class="row between" data-setting data-find="settings.findUpdate">
           <div class="what">
             <span data-i18n="settings.updates">Updates</span>
             <p id="update-status" class="status" role="status"></p>
@@ -716,7 +774,7 @@
             </button>
           </div>
         </div>
-        <div class="row between">
+        <div class="row between" data-setting data-find="settings.findTour">
           <div class="what">
             <span data-i18n="settings.welcomeTour">Welcome tour</span>
             <p class="muted small" data-i18n="settings.setUpTheKey">
@@ -726,6 +784,17 @@
           <button id="tour" type="button" class="secondary" data-i18n="settings.openTheWelcomeTour">
             Open the tour
           </button>
+        </div>
+      </section>
+
+      <section id="page-results" aria-labelledby="h-results" hidden>
+        <h2 id="h-results" data-i18n="settings.searchResults">Search results</h2>
+        <ul id="results"></ul>
+        <div id="no-match" hidden>
+          <p id="no-match-text"></p>
+          <p class="muted small" data-i18n="settings.noSettingMatchesHelp">
+            Try a shorter word, or open a page from the menu.
+          </p>
         </div>
       </section>
     </main>

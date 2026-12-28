@@ -591,7 +591,39 @@ export const en = {
   'settings.pairedBrowsers': 'Paired browsers',
   'settings.addAnApp': 'Add an app',
   'settings.addARoutine': 'Add a routine',
-  'settings.robinNote': 'I need the key first. The rest has good defaults.'
+  'settings.robinNote': 'I need the key first. The rest has good defaults.',
+  // Search in the settings window
+  'settings.find': 'Find a setting',
+  'settings.searchResults': 'Search results',
+  'settings.found.one': '{n} setting found',
+  'settings.found.other': '{n} settings found',
+  'settings.noSettingMatches': 'No setting matches “{query}”.',
+  'settings.noSettingMatchesHelp': 'Try a shorter word, or open a page from the menu.',
+  // Search only: the words that a person types for a setting. No window shows them.
+  'settings.findKey': 'api token password',
+  'settings.findChat': 'chat ai vision',
+  'settings.findSpeech': 'speech transcribe listen ai',
+  'settings.findShortcut': 'keyboard shortcut hotkey',
+  'settings.findWake': 'wake word hands-free hands free microphone',
+  'settings.findVoice': 'sound speak speech',
+  'settings.findCursor': 'mouse pointer',
+  'settings.findCaptions': 'subtitles text',
+  'settings.findSuggestions': 'suggestions bubbles',
+  'settings.findPin': 'pin marker highlight',
+  'settings.findHint': 'hint hotkey',
+  'settings.findMemory': 'history notes privacy delete',
+  'settings.findAllow': 'permission allow access',
+  'settings.findMicrophone': 'mic audio privacy mac',
+  'settings.findScreen': 'screenshot capture privacy mac',
+  'settings.findAccessibility': 'keyboard shortcut privacy mac',
+  'settings.findBrowser': 'extension chrome firefox edge brave',
+  'settings.findApps': 'mcp tools connect trust',
+  'settings.findCua': 'control computer',
+  'settings.findMorning': 'ideas daily',
+  'settings.findRoutine': 'schedule automatic daily',
+  'settings.findLanguage': 'filipino english tagalog',
+  'settings.findUpdate': 'update upgrade version',
+  'settings.findTour': 'setup onboarding guide'
 } as const
 
 export type MessageKey = keyof typeof en

@@ -4,8 +4,9 @@ import type { SettingsSnapshot } from '../shared/ipc'
 import type { UpdateState } from '../shared/update'
 import { LOCALES } from '../shared/locales'
 import { pickVoice } from '../shared/voice-language'
+import type { MessageKey } from '../shared/i18n'
 import { applyI18n, onExternalLink, t, tn } from './i18n'
-import { markCurrent, showPage } from './settings-menu'
+import { findSettings, markCurrent, showPage, type SettingRow } from './settings-menu'
 import {
   CHORD_MESSAGES,
   ChordRecorder,
@@ -839,7 +840,11 @@ void loadBrowser()
 const content = document.querySelector('main') as HTMLElement
 const pages = [...content.querySelectorAll<HTMLElement>(':scope > section')]
 const menuLinks = [...document.querySelectorAll<HTMLAnchorElement>('.menu a')]
+const findInput = $<HTMLInputElement>('find')
+/** The page that shows again when the search ends. */
+let lastPage = 'models'
 function openPage(id: string): void {
+  if (id !== 'results') lastPage = id
   // A hidden recorder would still take each key.
   cancelRecording()
   // A refused key blocks Save, and only Voice and keys shows why. The draft keeps the old keys.
@@ -849,7 +854,7 @@ function openPage(id: string): void {
 }
 /** Opens a page from a control. The Tab position goes to the heading, as with a hash jump. */
 function goTo(id: string): void {
-  openPage(id)
+  endSearch(id)
   $(`h-${id}`).focus()
 }
 for (const a of menuLinks) {
@@ -858,3 +863,86 @@ for (const a of menuLinks) {
     goTo(a.hash.slice('#h-'.length))
   })
 }
+
+// The search. The rows come from the page at each search, so the language and the hidden rows are current.
+interface PageRow extends SettingRow {
+  id: string
+  el: HTMLElement
+}
+function settingRows(): PageRow[] {
+  return pages.flatMap((section) =>
+    [...section.querySelectorAll<HTMLElement>('[data-setting]')]
+      // A page that does not show is hidden too, but its rows count.
+      .filter((el) => [null, section].includes(el.closest<HTMLElement>('[hidden]')))
+      .map((el) => ({
+        el,
+        id: section.id.slice('page-'.length),
+        label: (
+          el.querySelector('legend, summary, h3, .what > :first-child') ?? el
+        ).textContent.trim(),
+        page: section.querySelector('h2')!.textContent,
+        words: (el.dataset['find'] ?? '')
+          .split(' ')
+          .map((k) => t(k as MessageKey))
+          .join(' ')
+      }))
+  )
+}
+
+function endSearch(id: string): void {
+  findInput.value = ''
+  $('find-status').textContent = ''
+  openPage(id)
+}
+
+function openSetting({ id, el }: PageRow): void {
+  endSearch(id)
+  const form = el.closest('details')
+  if (form) form.open = true
+  // Of a radio group, the chosen button takes the focus, as with Tab.
+  const control = [
+    ...el.querySelectorAll<HTMLElement>(
+      'input:enabled:not([type=radio]:not(:checked)), select:enabled, textarea:enabled, button:enabled'
+    )
+  ].find((c) => c.checkVisibility())
+  ;(control ?? $(`h-${id}`)).focus({ preventScroll: true })
+  el.scrollIntoView({ block: 'center' })
+}
+
+function resultItem(row: PageRow): HTMLElement {
+  const name = document.createElement('span')
+  name.textContent = row.label
+  const where = document.createElement('span')
+  where.className = 'muted small'
+  where.textContent = row.page
+  const b = document.createElement('button')
+  b.type = 'button'
+  b.append(name, where)
+  b.addEventListener('click', () => openSetting(row))
+  const li = document.createElement('li')
+  li.append(b)
+  return li
+}
+
+function search(): void {
+  const query = findInput.value.trim()
+  if (!query) {
+    $('find-status').textContent = ''
+    if (!$('page-results').hidden) openPage(lastPage)
+    return
+  }
+  const found = findSettings(settingRows(), query)
+  $('results').replaceChildren(...found.map(resultItem))
+  $('no-match').hidden = found.length > 0
+  $('no-match-text').textContent = t('settings.noSettingMatches', { query })
+  $('find-status').textContent = tn('settings.found', found.length)
+  openPage('results')
+}
+// Chromium clears a search field on Escape and sends `input`.
+findInput.addEventListener('input', search)
+findInput.addEventListener('keydown', (e) => {
+  // Escape in a composition belongs to the input method.
+  if (e.key === 'Escape' && e.isComposing) e.preventDefault()
+})
+// A key recorder that waits would take each typed letter.
+findInput.addEventListener('focus', cancelRecording)

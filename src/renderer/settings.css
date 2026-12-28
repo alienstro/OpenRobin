@@ -37,6 +37,21 @@ body.settings {
   font-size: var(--text-lead);
   font-weight: 700;
 }
+.find {
+  position: relative;
+}
+.settings .menu .find input {
+  padding: 0 8px 0 32px;
+}
+/* A screen reader reads the number of matches. */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 .group {
   margin: 12px 0 2px;
   padding: 0 8px;
@@ -269,6 +284,41 @@ p kbd {
   font-size: var(--text-heading);
 }
 
+/* ---- Search results ---- */
+#results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#results li {
+  border-top: 1px solid var(--rule);
+}
+#results button {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 42px;
+  padding: 6px 0;
+  border: 0;
+  font-size: var(--text-control);
+  font-weight: 400;
+  text-align: left;
+}
+#results button:hover {
+  text-decoration: underline;
+}
+#results .small {
+  flex: none;
+  margin: 0;
+}
+#no-match-text {
+  margin: 8px 0 0;
+  font-size: var(--text-control);
+  overflow-wrap: anywhere;
+}
+
 /* ---- Permissions ---- */
 fieldset {
   min-width: 0;
@@ -479,7 +529,7 @@ main:where(.tour) {
 .combo .field {
   position: relative;
 }
-.combo svg.search {
+svg.search {
   position: absolute;
   left: 10px;
   top: 9px;

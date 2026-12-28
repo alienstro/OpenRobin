@@ -30,7 +30,11 @@ describe('settings side menu', () => {
   })
 
   it('each link names the one heading of its page', () => {
-    expect([...html.matchAll(/<section id="page-([a-z]+)"/g)].map((m) => m[1])).toEqual(PAGES)
+    // The search results are the last page. They have no menu link, so no link has the mark.
+    expect([...html.matchAll(/<section id="page-([a-z]+)"/g)].map((m) => m[1])).toEqual([
+      ...PAGES,
+      'results'
+    ])
     for (const id of PAGES) {
       expect(page(id), id).toMatch(
         new RegExp(`^<section id="page-${id}" aria-labelledby="h-${id}"[^>]*>\\s*<h2 id="h-${id}"`)
@@ -305,7 +309,7 @@ describe('pages of the compact window', () => {
   })
 
   it('hides a row that has the hidden attribute, such as the ask-box keys', () => {
-    expect(html).toMatch(/<div id="ask-row" class="row between" hidden>/)
+    expect(html).toMatch(/<div id="ask-row" class="row between"[^>]* hidden>/)
     expect(rule('.settings .row[hidden]')).toContain('display: none')
   })
 
@@ -324,7 +328,7 @@ describe('pages of the compact window', () => {
       ['apps', 'app-name', 'app-status'],
       ['routines', 'routine-name', 'routine-status']
     ] as const) {
-      const form = /<details>[\s\S]*?<\/details>/.exec(page(id))?.[0] ?? ''
+      const form = /<details\b[^>]*>[\s\S]*?<\/details>/.exec(page(id))?.[0] ?? ''
       expect(form).toContain(`id="${field}"`)
       expect(form).not.toContain(`id="${status}"`)
     }
@@ -356,9 +360,10 @@ describe('the Permissions page', () => {
   const radios = [...permissions.matchAll(/<input[^>]*type="radio"[^>]*>/g)].map((m) => m[0])
 
   it('has Ask, Smart and Always allow as radio buttons', () => {
-    const group = /<fieldset id="permission-mode">[\s\S]*?<\/fieldset>/.exec(permissions)?.[0] ?? ''
+    const group =
+      /<fieldset\s+id="permission-mode"[^>]*>[\s\S]*?<\/fieldset>/.exec(permissions)?.[0] ?? ''
     expect(group).toMatch(
-      /^<fieldset id="permission-mode">\s*<legend data-i18n="settings\.modeLegend"/
+      /^<fieldset\s+id="permission-mode"[^>]*>\s*<legend data-i18n="settings\.modeLegend"/
     )
     expect(radios.map((r) => /value="(\w+)"/.exec(r)?.[1])).toEqual([...PERMISSION_MODES])
     for (const r of radios) {
@@ -449,5 +454,95 @@ describe('search of the settings', () => {
 
   it('finds nothing for spaces only', () => {
     expect(labels('   ')).toEqual([])
+  })
+
+  /** The rows as settings.ts reads them: the first text of the row, its page and its words. */
+  const pageRows = (catalog: Record<string, string>): (typeof rows)[number][] =>
+    PAGES.flatMap((id) => {
+      const source = page(id)
+      const text = (at: string): string => catalog[/data-i18n="([^"]+)"/.exec(at)?.[1] ?? ''] ?? ''
+      return [...source.matchAll(/<\w+[^>]*\sdata-setting\b[^>]*>/g)].map((m) => ({
+        label: text(source.slice(m.index)),
+        page: text(source),
+        words: (/data-find="([^"]+)"/.exec(m[0])?.[1] ?? '')
+          .split(' ')
+          .map((k) => catalog[k])
+          .join(' ')
+      }))
+    })
+  const found = (query: string, catalog: Record<string, string> = en): string[] =>
+    findSettings(pageRows(catalog), query).map((r) => r.label)
+
+  it('each page has a searchable setting', () => {
+    for (const id of PAGES) expect(page(id), id).toMatch(/\sdata-setting\b/)
+    for (const catalog of [en, fil]) for (const r of pageRows(catalog)) expect(r.label).toBeTruthy()
+  })
+
+  it('each setting row can be found', () => {
+    const settings = PAGES.map(page).join('')
+    for (const [tag] of settings.matchAll(/<(?:div|fieldset|details)\b[^>]*>/g)) {
+      if (/class="row between"|^<fieldset|^<details/.test(tag)) expect(tag).toMatch(/data-setting/)
+    }
+  })
+
+  it('each data-find key is in the catalog', () => {
+    const keys = [...html.matchAll(/data-find="([^"]+)"/g)].flatMap((m) => m[1]!.split(' '))
+    expect(keys.length).toBeGreaterThan(20)
+    for (const k of keys) {
+      expect(en, k).toHaveProperty([k])
+      expect(fil, k).toHaveProperty([k])
+    }
+  })
+
+  it('"permission" finds the mode, the 3 Mac rows, the browser link and the apps', () => {
+    for (const [query, catalog] of [
+      ['permission', en],
+      ['pahintulot', fil]
+    ] as const) {
+      expect(found(query, catalog)).toEqual(
+        (
+          [
+            'settings.modeLegend',
+            // The Smart commands are on the same page. The window leaves them out when they are hidden.
+            'settings.smartNavigation',
+            'settings.smartMedia',
+            'settings.smartApps',
+            'settings.smartSearch',
+            'settings.macMicrophone',
+            'settings.macScreen',
+            'settings.macAccessibility',
+            'settings.browserAppsRow',
+            'settings.browserLink',
+            'settings.appsMcp'
+          ] as const
+        ).map((k) => catalog[k])
+      )
+    }
+  })
+
+  it('finds a setting by a word that is not in its label', () => {
+    expect(found('api')).toEqual([en['settings.apiKey']])
+    expect(found('subtitles')).toEqual([en['settings.showCaptionsWhileSpeaking']])
+    expect(found('always allow')).toEqual([en['settings.modeLegend']])
+    expect(found('printer')).toEqual([])
+    // OpenRobin does not use the camera.
+    expect(found('camera')).toEqual([])
+  })
+
+  it('has a labelled field and a status that is always in the page', () => {
+    expect(menu).toMatch(
+      /<input\s+id="find"\s+type="search"[^>]*data-i18n-aria-label="settings.find"/
+    )
+    expect(menu).toMatch(/<p id="find-status"[^>]*role="status"[^>]*><\/p>/)
+    expect(en['settings.find']).toBe('Find a setting')
+    expect(en['settings.noSettingMatches']).toBe('No setting matches “{query}”.')
+  })
+
+  it('leaves out a hidden row, and never reads the query as HTML', () => {
+    const code = /function settingRows\([\s\S]*?\n}[\s\S]*?function search\([\s\S]*?\n}/.exec(
+      ts
+    )?.[0]
+    expect(code).toContain("('[hidden]')")
+    expect(code).not.toContain('innerHTML')
   })
 })
