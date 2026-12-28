@@ -314,6 +314,8 @@ $('save').addEventListener('click', async () => {
     sttModel: combos.stt.value,
     ttsModel: combos.tts.value,
     ttsVoice: voiceValue(),
+    cuaDriver: $<HTMLInputElement>('cua-driver').checked,
+    wakeWord: $<HTMLInputElement>('wake-word').checked,
     followCursor: $<HTMLInputElement>('follow').checked,
     showCaptions: $<HTMLInputElement>('captions').checked,
     showShortcutHint: $<HTMLInputElement>('shortcut-hint').checked,
@@ -483,6 +485,9 @@ async function init(): Promise<void> {
   const s = snap.settings
   draft.ptt = s.pttKeys
   draft.ask = s.askKeys
+  $('cua-option').hidden = !navigator.userAgent.includes('Macintosh')
+  $<HTMLInputElement>('cua-driver').checked = s.cuaDriver
+  $<HTMLInputElement>('wake-word').checked = s.wakeWord
   $<HTMLInputElement>('follow').checked = s.followCursor
   $<HTMLInputElement>('captions').checked = s.showCaptions
   $<HTMLInputElement>('shortcut-hint').checked = s.showShortcutHint

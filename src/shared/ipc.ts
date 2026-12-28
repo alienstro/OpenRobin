@@ -30,6 +30,7 @@ export const IPC = {
   mic: 'mic:command',
   /** overlay -> main: the finished recording (or an error). */
   micResult: 'mic:result',
+  wakeFrame: 'mic:wake-frame',
   /** main -> overlay: queue this clip after the clips that are already queued. */
   playClip: 'audio:clip',
   /** main -> overlay: stop playback now and drop the queue. */
@@ -187,13 +188,14 @@ export interface ClipEvent {
 }
 
 export interface MicCommand {
-  cmd: 'start' | 'stop' | 'cancel'
+  cmd: 'start' | 'stop' | 'cancel' | 'chime' | 'wake-off'
 }
 
 export type MicResult =
   { ok: true; wav: Uint8Array; durationMs: number; peak: number } | { ok: false; error: string }
 
 export interface OverlayConfig {
+  wakeWord?: boolean
   followCursor: boolean
   showCaptions: boolean
   showShortcutHint: boolean
@@ -215,6 +217,7 @@ export interface OverlayApi {
   onAnnotateMove(cb: (moves: AnnotationMove[]) => void): void
   onAnnotateDrop(cb: (ids: number[]) => void): void
   onMic(cb: (c: MicCommand) => void): void
+  sendWakeFrame(samples: Float32Array | null): void
   sendMicResult(r: MicResult): void
   onClip(cb: (c: ClipMessage) => void): void
   onStopAudio(cb: () => void): void
@@ -226,6 +229,8 @@ export interface OverlayApi {
 
 /** The "OpenRobin is in control" frame of the overlay. */
 export interface ControlState {
+  /** Approved native pointer target in logical pixels relative to the display. */
+  target?: { displayId: number; x: number; y: number }
   on: boolean
   /** How the user takes back control, for example "Press Esc or Stop to stop." */
   hint: string

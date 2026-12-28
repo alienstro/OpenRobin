@@ -1,6 +1,6 @@
 import { writeFile, mkdir } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import { app, screen } from 'electron'
+import { app, screen, BrowserWindow } from 'electron'
 import {
   getOverlay,
   overlayBounds,
@@ -12,16 +12,28 @@ import {
   sendPoint,
   sendStatus
 } from './overlay'
-import { closePanel, getPanelWindow, openAskBox, showPills } from './panel'
+import {
+  closePanel,
+  getPanelWindow,
+  openAskBox,
+  reloadPanelForLanguage,
+  showAgentCard,
+  showPills,
+  showWalkCard
+} from './panel'
 import { openSettings } from './settings-window'
+import { openJobsWindow } from './agent/jobs-window'
+import { openOnboarding } from './onboarding'
 import { log } from './log'
 import { DOODLES } from '../shared/doodles'
+import { setLocale } from '../shared/i18n'
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
 /**
- * Dev tool: `OPENROBIN_SELFSHOT=docs/shots/overlay npm run dev` renders the overlay in each state
- * plus the settings window (via capturePage, so nothing from your real desktop leaks in) and exits.
+ * Dev tool: `OPENROBIN_DATA_DIR=$(mktemp -d) OPENROBIN_SELFSHOT=docs/shots/overlay npm run dev`
+ * renders each screen (via capturePage, so nothing from your real desktop leaks in) and exits.
+ * Use an empty OPENROBIN_DATA_DIR: the real one shows your memory notes and agent jobs.
  */
 export async function runSelfShot(prefix: string): Promise<void> {
   const win = getOverlay()
@@ -245,5 +257,84 @@ export async function runSelfShot(prefix: string): Promise<void> {
     `${prefix}-settings-search.png`,
     (await settings.webContents.capturePage()).toPNG()
   )
+  await js(
+    `(() => { const i = document.getElementById('chat'); i.value = ''; i.dispatchEvent(new Event('input')); i.blur() })()`
+  )
+
+  const winShot = async (w: BrowserWindow, name: string, wait = 600): Promise<void> => {
+    await sleep(wait)
+    await writeFile(`${prefix}-${name}.png`, (await w.webContents.capturePage()).toPNG())
+    log('selfshot', 'wrote', `${prefix}-${name}.png`)
+  }
+  const sections = ['type', 'memory', 'language', 'updates', 'routines', 'browser', 'apps', 'tour']
+  for (const id of sections) {
+    await js(`document.getElementById('h-${id}').scrollIntoView({ block: 'start' })`)
+    await winShot(settings, `settings-${id}`, 400)
+  }
+
+  // The panel cards. Fixed demo text, so no real job shows.
+  showWalkCard({
+    title: 'Change the file type',
+    step: 2,
+    total: 4,
+    caption: 'Click the File menu at the top left.',
+    busy: false
+  })
+  await panelShot('walk-card')
+  const agentCard = (approve?: { action: string; canJob: boolean }): void =>
+    showAgentCard({
+      task: 'Move the old files from Downloads to a folder',
+      step: 3,
+      maxSteps: 25,
+      line: 'Looking at the screen…',
+      hint: 'Press Esc or move the mouse to take back control.',
+      ...(approve ? { approve } : {})
+    })
+  agentCard()
+  await panelShot('agent-card')
+  closePanel()
+  agentCard({ action: 'Click the "Move to folder" button', canJob: true })
+  await panelShot('agent-approve')
+  closePanel()
+  agentCard({ action: 'Use the tool notes.add with {"text": "Buy milk"}', canJob: true })
+  await panelShot('mcp-approve')
+  closePanel()
+
+  // shortcut: shows the jobs saved in this user's data folder; a demo history would need a fake store.
+  openJobsWindow()
+  await sleep(2000)
+  const jobs = BrowserWindow.getAllWindows().find((w) =>
+    w.webContents.getURL().includes('jobs.html')
+  )
+  if (jobs) await winShot(jobs, 'jobs')
+
+  // The welcome tour. Next only moves between steps; the last step is never finished here.
+  const tour = openOnboarding()
+  await sleep(2500)
+  const steps = ['key', 'mic', 'screen', 'keys', 'morning', 'demo']
+  for (const [i, id] of steps.entries()) {
+    if (i > 0) await tour.webContents.executeJavaScript(`document.getElementById('next').click()`)
+    await winShot(tour, `tour-${id}`, 800)
+  }
+
+  // Filipino: only this process changes its locale. The saved language setting stays the same.
+  setLocale('fil')
+  reloadPanelForLanguage()
+  // macOS does not draw a covered window, so capturePage fails: bring each one to the front.
+  const front = async (w: BrowserWindow): Promise<void> => {
+    const loaded = new Promise<void>((r) => w.webContents.once('did-finish-load', () => r()))
+    w.webContents.reload()
+    await loaded
+    w.show()
+    w.focus()
+  }
+  await front(settings)
+  await winShot(settings, 'settings-fil', 1500)
+  await js(`document.getElementById('h-language').scrollIntoView({ block: 'start' })`)
+  await winShot(settings, 'settings-language-fil', 400)
+  await front(tour)
+  await winShot(tour, 'tour-key-fil', 1500)
+  agentCard({ action: 'Click the "Move to folder" button', canJob: true })
+  await panelShot('agent-approve-fil')
   app.quit()
 }

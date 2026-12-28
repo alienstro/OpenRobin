@@ -41,6 +41,16 @@ Download the [latest release](https://github.com/alienstro/OpenRobin/releases/la
 
 Paste your key into the welcome tour. Select **Test key** and follow the prompts. Open a GitHub repository and ask, “Where do I report a bug?”
 
+**Say “Robin, open Google for me.”** You can also say “Robin,” wait for the chime, and ask a question.
+Pause for about two seconds to finish. Robin uses your agent permissions for commands.
+
+The microphone listens for “Robin” on your device by default after setup.
+After the chime, OpenRobin sends the spoken request to OpenRouter for transcription.
+The clip includes up to 1.28 seconds before the chime. A false detection can include nearby speech.
+If you stay silent after the name, Robin cancels after six seconds.
+To use only the shortcut, clear **Listen for “Robin”** in Settings and select **Save**.
+Close Settings to resume hands-free use.
+
 | Action                    | macOS                         | Linux                         |
 | ------------------------- | ----------------------------- | ----------------------------- |
 | Talk                      | Hold **Ctrl+Option**          | Hold **Ctrl+Alt+Space**       |

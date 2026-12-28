@@ -100,9 +100,19 @@ export const getHotkeyToggle = (): boolean => hotkeyInfo.toggle
 
 export const getHotkeyStatus = (): string => hotkeyInfo.status?.() || t('hotkey.starting')
 
+export const wakeEnabled = (): boolean =>
+  !win &&
+  !extraTrusted() &&
+  getSettings().onboardingDone &&
+  getSettings().wakeWord &&
+  !!getApiKey() &&
+  !process.env['OPENROBIN_SELFSHOT'] &&
+  !process.env['OPENROBIN_FAKE_MIC']
+
 export function pushOverlayConfig(): void {
   const s = getSettings()
   sendConfig({
+    wakeWord: wakeEnabled(),
     followCursor: s.followCursor,
     showCaptions: s.showCaptions,
     showShortcutHint: s.showShortcutHint,
@@ -274,8 +284,10 @@ export function openSettings(): BrowserWindow {
   })
   win.removeMenu()
   win.once('ready-to-show', () => win?.show())
+  pushOverlayConfig()
   win.on('closed', () => {
     win = null
+    pushOverlayConfig()
     // A window closed with the recorder open must not leave the keys unbound.
     void pauseKeys(false)
   })

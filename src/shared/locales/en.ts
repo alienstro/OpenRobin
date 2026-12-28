@@ -160,6 +160,12 @@ export const en = {
   'activity.listening': 'Listening…',
   'activity.thinking': 'Thinking…',
   'activity.speaking': 'Speaking…',
+  'loop.wakeQuiet':
+    'I heard “Robin” but missed the rest. Say “Robin” again, then ask after the chime.',
+  'loop.wakeReview':
+    'I heard “{request}”. Say “Robin, confirm” or “Robin, cancel” within 20 seconds.',
+  'loop.wakeRetry':
+    'I could not confirm the full request. Say “Robin,” wait for the chime, then ask again.',
   'loop.noSpeech': "I didn't catch that. Use the shortcut and try again.",
   'walk.stopped': 'Okay, I stopped the walkthrough.',
   'walk.done': 'All steps done.',
@@ -260,7 +266,13 @@ export const en = {
   'onboarding.testKey': 'Test key',
   'onboarding.2Microphone': '2. Microphone',
   'onboarding.openrobinListensOnlyWhile':
-    'OpenRobin listens only when you use the shortcut. Check that it can hear you: press the button and say a few words.',
+    'After setup, OpenRobin listens locally for “Robin” by default. You can turn this off in Settings.',
+  'settings.cuaDriver': 'Use Cua Driver for desktop jobs',
+  'settings.cuaHelp':
+    'Robin uses native controls by default. Cua Driver needs one display and Accessibility permission. If Cua cannot start, Robin uses native controls.',
+  'settings.wakeWord': 'Listen for “Robin”',
+  'settings.wakeHint':
+    'Say “Robin, open Google for me.” The microphone stays on while Robin waits. Detection runs locally. OpenRobin sends your request for transcription after the chime. Close Settings to try it.',
   'onboarding.checkMicrophone': 'Check microphone',
   'onboarding.openMicrophoneSettings': 'Open Microphone settings',
   'onboarding.3ScreenCapture': '3. Screen capture',
@@ -298,6 +310,7 @@ export const en = {
   'onboarding.askADemoQuestion': 'Ask a demo question',
   'onboarding.back': 'Back',
   'onboarding.next': 'Next',
+  'overlay.wake': 'Say “Robin” or use <kbd>{hotkey}</kbd>',
   'overlay.hold': 'Hold <kbd>{hotkey}</kbd> to ask OpenRobin',
   'overlay.toggle': 'Press <kbd>{hotkey}</kbd> to ask OpenRobin, and press it again to send',
   'onboarding.laterToggle':
@@ -468,7 +481,7 @@ export const en = {
   'onboarding.progress.demo': '6. Try it',
   'onboarding.stepOf': 'Step {n} of {total}',
   'onboarding.note.key': 'paste it once. I keep it encrypted on this computer.',
-  'onboarding.note.mic': 'say hi! I only listen when you use the key.',
+  'onboarding.note.mic': 'Say a few words to test the microphone.',
   'onboarding.note.screen': 'one picture per question, then I throw it away.',
   'onboarding.note.keys': 'Alt is a good pick: you rarely press it alone.',
   'onboarding.note.morning': 'up to 3 ideas, once a day. Skip it if you like.',

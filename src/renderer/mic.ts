@@ -13,6 +13,7 @@ export class Recorder {
   private chunks: Float32Array[] = []
   private samples = 0
   private startedAt = 0
+  private generation = 0
   private ready: Promise<void> | null = null
 
   constructor(private readonly onLevel: (rms: number) => void) {}
@@ -26,18 +27,51 @@ export class Recorder {
     this.ready.catch(() => undefined)
   }
 
-  private async open(): Promise<void> {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true }
-    })
-    const ctx = new AudioContext({ sampleRate: SAMPLE_RATE })
+  async monitor(send: (frame: Float32Array) => void): Promise<void> {
+    this.cleanup()
+    await this.open(send)
+  }
+
+  chime(): void {
+    const ctx = this.ctx
+    if (!ctx) return
+    const tone = ctx.createOscillator()
+    const gain = ctx.createGain()
+    const now = ctx.currentTime
+    tone.frequency.value = 880
+    gain.gain.setValueAtTime(0, now)
+    gain.gain.linearRampToValueAtTime(0.07, now + 0.008)
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09)
+    tone.connect(gain).connect(ctx.destination)
+    tone.start()
+    tone.stop(now + 0.1)
+  }
+
+  private async open(send?: (frame: Float32Array) => void): Promise<void> {
+    const generation = this.generation
+    const stream = await navigator.mediaDevices
+      .getUserMedia({
+        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true }
+      })
+      .catch((error: unknown) => {
+        if (generation === this.generation) throw error
+        return null
+      })
+    if (!stream) return
+    if (generation !== this.generation) {
+      stream.getTracks().forEach((track) => track.stop())
+      return
+    }
     this.stream = stream
+    const ctx = new AudioContext({ sampleRate: SAMPLE_RATE })
     this.ctx = ctx
     const source = ctx.createMediaStreamSource(stream)
     // ScriptProcessor is deprecated but dependency-free and fine for a 1024-frame tap.
     const proc = ctx.createScriptProcessor(1024, 1, 1)
     proc.onaudioprocess = (e): void => {
       const data = new Float32Array(e.inputBuffer.getChannelData(0))
+      if (generation !== this.generation) return
+      if (send) return send(data)
       if (this.samples < MAX_SECONDS * SAMPLE_RATE) {
         this.chunks.push(data)
         this.samples += data.length
@@ -73,6 +107,7 @@ export class Recorder {
   }
 
   private cleanup(): void {
+    this.generation++
     this.stream?.getTracks().forEach((t) => t.stop())
     void this.ctx?.close().catch(() => undefined)
     this.stream = null
@@ -81,7 +116,7 @@ export class Recorder {
   }
 }
 
-function micErrorMessage(e: unknown): string {
+export function micErrorMessage(e: unknown): string {
   const name = (e as { name?: string })?.name
   if (name === 'NotAllowedError' || name === 'SecurityError') {
     return t('mic.denied')

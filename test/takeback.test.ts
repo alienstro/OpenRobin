@@ -24,9 +24,12 @@ vi.mock('../src/main/cursor', () => ({
   getLastPointer: () => null,
   getPointerSource: () => 'kwin'
 }))
-vi.mock('../src/main/key-hook', () => ({ subscribeKeys: async () => () => undefined }))
+vi.mock('../src/main/key-hook', () => ({ subscribeKeys: vi.fn(async () => () => undefined) }))
+vi.mock('../src/main/mac-permissions', () => ({ hasAccessibility: vi.fn() }))
 vi.mock('../src/main/log', () => ({ log: () => undefined }))
 
+import { hasAccessibility } from '../src/main/mac-permissions'
+import { subscribeKeys } from '../src/main/key-hook'
 import { startTakeBack } from '../src/main/agent/takeback'
 
 describe('take back on Wayland', () => {
@@ -64,3 +67,19 @@ describe('take back on Wayland', () => {
     await tb.end()
   })
 })
+
+it.each([false, true])(
+  'checks existing Mac access before the Esc listener (%s)',
+  async (access) => {
+    vi.mocked(hasAccessibility).mockReturnValue(access)
+    vi.mocked(subscribeKeys).mockClear()
+    const tb = await startTakeBack(false, () => undefined)
+    try {
+      expect(hasAccessibility).toHaveBeenCalledWith(false)
+      expect(subscribeKeys).toHaveBeenCalledTimes(access ? 1 : 0)
+      expect(tb.channels).toEqual(access ? ['mouse', 'Esc'] : ['mouse'])
+    } finally {
+      await tb.end()
+    }
+  }
+)

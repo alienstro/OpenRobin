@@ -398,3 +398,63 @@ body.demo .buddy {
   font: 600 13px var(--font-body);
   box-shadow: 0 4px 16px rgb(0 0 0 / 35%);
 }
+
+#agent-pointer {
+  position: absolute;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 28%));
+}
+#agent-pointer svg {
+  position: absolute;
+  right: 0;
+  top: 0;
+  fill: var(--pen);
+  stroke: var(--paper);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+#agent-pointer path + path {
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+#agent-pointer span {
+  position: absolute;
+  right: 23px;
+  top: 29px;
+  padding: 3px 12px;
+  border: 2px solid var(--paper);
+  border-radius: 16px;
+  background: var(--pen);
+  color: var(--paper);
+  font: 700 var(--text-body)/1.2 var(--font-body);
+}
+#agent-pointer i {
+  position: absolute;
+  inset: -18px auto auto -18px;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--pen);
+  border-radius: 50%;
+  opacity: 0;
+}
+#agent-pointer.from-right svg {
+  left: 0;
+  scale: -1 1;
+}
+#agent-pointer.from-right span {
+  left: 23px;
+  right: auto;
+}
+#agent-pointer.from-top svg {
+  bottom: 0;
+  top: auto;
+  scale: 1 -1;
+}
+#agent-pointer.from-top.from-right svg {
+  scale: -1 -1;
+}
+#agent-pointer.from-top span {
+  bottom: 29px;
+  top: auto;
+}

@@ -34,6 +34,7 @@ import { SpeechSession } from './speech'
 import { MemoryStore } from './memory-store'
 import { track, trackedIds, untrack } from './tracker'
 import { t, type MessageKey } from '../shared/i18n'
+import { createDetector, speechDetector, WakeCapture, resolveWake, type PendingWake } from './wake'
 import { voice } from './voice'
 import {
   advance,
@@ -192,7 +193,7 @@ export function newConversation(): void {
 }
 
 /** True while an answer runs or the microphone records. A routine waits for it. */
-export const answerActive = (): boolean => run !== null || recording
+export const answerActive = (): boolean => run !== null || recording || wakeCapture.active
 
 /** Stop whatever the buddy is doing right now (tray "Stop"). */
 export function stopAll(): void {
@@ -206,6 +207,8 @@ export function stopAll(): void {
  * (`resumeWalk` shows its card again) unless `endsWalk` is true.
  */
 function cancelCurrent(endsWalk = false): void {
+  clearReview()
+  resetWake()
   run?.abort()
   run = null
   speech = null
@@ -256,6 +259,129 @@ const capture = (pointer = getLastPointer()): Promise<ModelShots> =>
   captureForModel(join(app.getPath('userData'), 'captures'), pointer).catch((e) => {
     throw new AppError('capture', (e as Error).message, 'capture')
   })
+
+const wakeFolder = () =>
+  join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'wake-model')
+let voiceActivity: ReturnType<typeof speechDetector> | undefined
+const wakeCapture = new WakeCapture((frame) => {
+  if (!frame && !voiceActivity) return false
+  voiceActivity ??= speechDetector(wakeFolder())
+  return voiceActivity(frame)
+})
+let detect: ReturnType<typeof createDetector> | undefined
+let wakeTimeout: NodeJS.Timeout | undefined
+let detectStop: ReturnType<typeof createDetector> | undefined
+let streaming: 'wake' | 'stop' | undefined
+let pendingWake: PendingWake | undefined
+let reviewTimer: NodeJS.Timeout | undefined
+
+function clearReview(): void {
+  clearTimeout(reviewTimer)
+  pendingWake = undefined
+}
+
+export function resetWake(): void {
+  clearTimeout(wakeTimeout)
+  if (streaming || !getSettings().wakeWord) clearReview()
+  if (streaming === 'wake') detect?.(null)
+  if (streaming === 'stop') detectStop?.(null)
+  streaming = undefined
+  if (wakeCapture.active) state('idle')
+  wakeCapture.reset()
+}
+
+export function wakeFrame(frame: Float32Array, jobRunning: boolean): void {
+  if (recording) {
+    if (streaming) resetWake()
+    return
+  }
+  try {
+    // ADR 0027. During a job or an answer, only the local stop detector receives audio.
+    const mode = run || jobRunning ? 'stop' : 'wake'
+    if (streaming && streaming !== mode) resetWake()
+    streaming = mode
+    if (mode === 'stop') {
+      detectStop ??= createDetector(wakeFolder(), 'stop')
+      if (detectStop(frame)) stopAll()
+      return
+    }
+    detect ??= createDetector(wakeFolder())
+    const detected = !wakeCapture.active && detect(frame)
+    const result = wakeCapture.feed(frame, detected)
+    if (detected) {
+      state('listening')
+      sendMic({ cmd: 'chime' })
+      wakeTimeout = setTimeout(resetWake, 61000)
+    }
+    if (!result) return
+    const pending = pendingWake
+    resetWake()
+    if (result !== 'cancel' && result.ok) void processWake(result.wav, pending)
+  } catch (e) {
+    detect = detectStop = undefined
+    resetWake()
+    sendMic({ cmd: 'wake-off' })
+    showError(e)
+  }
+}
+
+async function processWake(wav: Uint8Array, pending?: PendingWake): Promise<void> {
+  const ctl = new AbortController()
+  run = ctl
+  state('thinking')
+  try {
+    const transcript = await client.transcribe(
+      getSettings().sttModel,
+      wav,
+      ctl.signal,
+      voice().sttLanguage
+    )
+    if (ctl.signal.aborted) return
+    const settings = getSettings()
+    if (!settings.wakeWord) {
+      state('idle')
+      return
+    }
+    const command = resolveWake(transcript, settings.showCaptions ? pending : undefined)
+    if (!command || !('text' in command)) {
+      state('idle')
+      if (command && 'cancelled' in command) {
+        sendBubble(null)
+        return
+      }
+      if (command && settings.showCaptions) {
+        const ttlMs = 20000
+        pendingWake = { text: command.review, expires: Date.now() + ttlMs }
+        reviewTimer = setTimeout(clearReview, ttlMs)
+        sendBubble({ text: t('loop.wakeReview', { request: command.review }), kind: 'info', ttlMs })
+        return
+      }
+      sendBubble({
+        text: t(transcript.trim() ? 'loop.wakeRetry' : 'loop.wakeQuiet'),
+        kind: 'info',
+        ttlMs: 5500
+      })
+      return
+    }
+    if ((await handleWalkIntent(command.text)) || ctl.signal.aborted) return
+    const direct = isWalking() ? undefined : directCommand(command.text)
+    if (direct) {
+      await startDirect(command.text, direct)
+    } else if (command.task) {
+      state('idle')
+      const error = await jobs.start(command.text)
+      if (error) sendBubble({ text: error, kind: 'error', ttlMs: 9000 })
+    } else {
+      const t0 = Date.now()
+      const shots = await capture()
+      if (!ctl.signal.aborted) await answer(command.text, shots, ctl, t0)
+    }
+  } catch (e) {
+    if (!ctl.signal.aborted) showError(e)
+  } finally {
+    finishRun(ctl)
+  }
+}
 
 /** Hotkey pressed: start listening (and cancel whatever the buddy was still doing). */
 export function pttDown(): void {

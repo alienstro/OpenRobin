@@ -26,7 +26,13 @@ import { log } from './log'
 import { t, tn } from '../shared/i18n'
 import { allowMicFor } from './overlay'
 import { getSettings, saveSettings } from './settings-store'
-import { getHotkeyLabel, getHotkeyStatus, getHotkeyToggle, trustWindow } from './settings-window'
+import {
+  getHotkeyLabel,
+  getHotkeyStatus,
+  getHotkeyToggle,
+  pushOverlayConfig,
+  trustWindow
+} from './settings-window'
 
 /** The question of the demo: a short answer, about 10 seconds of speech, and a marker. */
 export const demoQuestion = (): string => t('onboarding.demoQuestion')
@@ -208,13 +214,16 @@ export function openOnboarding(): BrowserWindow {
   })
   const w = win
   w.removeMenu()
+  pushOverlayConfig()
   w.once('ready-to-show', () => w.show())
   // Closing the window is a skip: the tour must not come back at each start.
   w.on('close', () => {
-    if (!getSettings().onboardingDone) void saveSettings({ ...getSettings(), onboardingDone: true })
+    if (!getSettings().onboardingDone)
+      void saveSettings({ ...getSettings(), onboardingDone: true }).then(pushOverlayConfig)
   })
   w.on('closed', () => {
     if (win === w) win = null
+    pushOverlayConfig()
     onShortcutStep = false
   })
   w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))

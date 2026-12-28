@@ -15,6 +15,7 @@ import {
   type AgentAction,
   type ResolvedAction
 } from '../../shared/agent-action'
+import { directSite } from '../../shared/agent-command'
 import type { ApprovalGate } from '../../shared/agent-gate'
 import type { AppId, DirectCommand } from '../../shared/agent-direct'
 import type { ScreenInfo, ScreenShot } from '../../shared/annotations'
@@ -113,6 +114,7 @@ export interface BrowserBackend {
 
 /** Fixed system commands of direct commands (ADR 0021). They take no shell input. */
 export interface DesktopBackend {
+  openSite?(url: string): Promise<void>
   /** Start a known app. Rejects with a message for the user when the app is not there. */
   openApp(app: AppId): Promise<void>
   /** Open the search page of the query in the default browser. */
@@ -338,6 +340,13 @@ export class JobRunner {
     }
 
     if (isPage(resolved)) {
+      if (
+        direct &&
+        resolved.kind === 'page_go' &&
+        resolved.url === directSite(this.rec.task) &&
+        this.deps.desktop.openSite
+      )
+        return this.askAndRun(resolved, signal, true)
       const page = this.checkPage(resolved)
       if ('outcome' in page) return page
       if (page.kind === 'page_read') return this.runPage(page, signal)
@@ -365,6 +374,14 @@ export class JobRunner {
     if (!allowed) return { outcome: 'denied', detail: t('job.userDenied') }
 
     if (resolved.kind === 'tool') return this.callTool(resolved, signal)
+    if (direct && resolved.kind === 'page_go' && this.deps.desktop.openSite) {
+      try {
+        await this.deps.desktop.openSite(resolved.url)
+        return { outcome: 'ok' }
+      } catch {
+        return { outcome: 'error', detail: t('job.browserFailed') }
+      }
+    }
     if (isPage(resolved)) return this.runPage(resolved, signal)
     this.deps.acting(true)
     try {

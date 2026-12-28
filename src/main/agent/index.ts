@@ -4,6 +4,7 @@
  * Design and limits: docs/agent.md.
  */
 import { app, screen } from 'electron'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { AppError } from '../../shared/errors'
 import { describeAction, type ResolvedAction } from '../../shared/agent-action'
@@ -31,6 +32,7 @@ import { getSettings } from '../settings-store'
 import { client } from '../loop'
 import { JobHistory } from './history'
 import type { InputBackend } from './input'
+import { CuaDriver, CuaInput, CUA_PATH } from './input-cua'
 import { NutInput } from './input-nut'
 import { PortalInput } from './input-portal'
 import { hideJobsWindow, openJobsWindow, pushJobs, registerJobsIpc } from './jobs-window'
@@ -123,6 +125,7 @@ export function onAgentCard(action: AgentCardAction): void {
 
 export function stopJob(reason: StopReason): void {
   runner?.stop(reason)
+  if (activeInput instanceof CuaInput) activeInput.cancel()
 }
 
 /** Quit path: stop the job and close the MCP servers. A slow server gets 2 seconds. */
@@ -144,9 +147,20 @@ export async function shutdownAgent(): Promise<void> {
 
 export { openJobsWindow }
 
+let activeInput: InputBackend | null = null
+
+function preferCua(): boolean {
+  return (
+    process.platform === 'darwin' &&
+    getSettings().cuaDriver &&
+    screen.getAllDisplays().length === 1 &&
+    existsSync(CUA_PATH)
+  )
+}
+
 function makeInput(): InputBackend {
   if (isWayland) return new PortalInput(join(app.getPath('userData'), 'agent-portal.json'))
-  return new NutInput({
+  const native = new NutInput({
     ensurePermission: async () => {
       if (process.platform === 'darwin' && !hasAccessibility(true)) {
         throw new Error(
@@ -158,6 +172,9 @@ function makeInput(): InputBackend {
     toNative: (p) => (process.platform === 'linux' ? screen.dipToScreenPoint(p) : p),
     meta: process.platform === 'darwin' ? 'command' : 'super'
   })
+  return preferCua()
+    ? new CuaInput(native, new CuaDriver(), screen.getPrimaryDisplay().scaleFactor)
+    : native
 }
 
 /** The reason why a job cannot start now, or ''. */
@@ -178,7 +195,9 @@ function snapshot(): JobsSnapshot {
     history: history.list().filter((j) => j.id !== current?.id),
     ready: blocked === '',
     blocked: runner ? '' : blocked,
-    backend: isWayland ? 'xdg-desktop-portal RemoteDesktop' : 'libnut',
+    backend:
+      activeInput?.name ??
+      (isWayland ? 'xdg-desktop-portal RemoteDesktop' : preferCua() ? 'Cua Driver' : 'libnut'),
     hint: runner ? hint : '',
     approve: runner ? asking : null
   }
@@ -312,13 +331,23 @@ export async function startJob(
         pendingDecision = null
         card(allowed ? t('agent.working') : t('agent.waitingNext'))
       },
-      expectPointer: (p) => watchRef?.watch.expect(p, Date.now()),
+      expectPointer: (p) => {
+        watchRef?.watch.expect(p, Date.now())
+        if (input.name === 'Cua Driver') return
+        const { id, bounds } = screen.getDisplayNearestPoint(p)
+        sendControl({
+          on: true,
+          hint,
+          target: { displayId: id, x: p.x - bounds.x, y: p.y - bounds.y }
+        })
+      },
       onChange: (rec) => {
         current = rec
         if (rec.endedAt === undefined) pushState()
       }
     }
   )
+  activeInput = input
   runner = job
   mcp = session
   current = job.record
@@ -344,6 +373,7 @@ export async function startJob(
 }
 
 function finishEarly(message: string): string {
+  activeInput = null
   void mcp?.close()
   mcp = null
   // The start record must not stay as "starting" in the history.
@@ -384,6 +414,7 @@ function askUser(a: ResolvedAction, signal: AbortSignal): Promise<Decision> {
 }
 
 function finish(rec: JobRecord): void {
+  activeInput = null
   void mcp?.close()
   mcp = null
   current = null
