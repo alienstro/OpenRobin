@@ -183,6 +183,9 @@ export class JobRunner {
     }
   }
 
+  /** What the user may ask next, from the last step. For the result card only: it is not saved. */
+  suggestions: string[] = []
+
   get record(): JobRecord {
     return { ...this.rec, steps: [...this.rec.steps] }
   }
@@ -298,6 +301,7 @@ export class JobRunner {
       if (isEnd(reply.step)) {
         const done = reply.step.kind === 'done'
         const text = reply.step.kind === 'done' ? reply.step.summary : reply.step.reason
+        if (reply.step.kind === 'done') this.suggestions = reply.step.suggest ?? []
         this.addStep(n, reply.thought, t(done ? 'job.stepDone' : 'job.stepGiveUp', { text }), 'ok')
         // The user said no, and the model gave up. That is a choice, not a failure (issue 16).
         if (!done && denied) return this.end('stopped', t('job.denied', { action: denied }))

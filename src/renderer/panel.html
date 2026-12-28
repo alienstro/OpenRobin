@@ -98,7 +98,41 @@
             Allow all for this job
           </button>
           <button id="agent-deny" type="button" data-i18n="panel.deny">Deny</button>
+          <button id="agent-always" type="button" class="link" data-i18n="panel.alwaysAsk">
+            Always allow, for every job…
+          </button>
         </div>
+      </div>
+      <div id="agent-always-confirm" class="approve" hidden>
+        <strong data-i18n="panel.alwaysTitle">Run every job with no question?</strong>
+        <p class="warn" data-i18n="settings.alwaysAllowWarning"></p>
+        <p class="muted" data-i18n="panel.alwaysUndo">Change it in Settings › Permissions.</p>
+        <button id="always-on" type="button" class="primary" data-i18n="panel.alwaysOn">
+          Turn on Always allow
+        </button>
+        <button id="always-back" type="button" data-i18n="panel.back">Back</button>
+      </div>
+    </section>
+    <section id="result" class="card result" aria-live="polite" hidden>
+      <div class="head">
+        <img src="./assets/mascot/robin-speaking.png" alt="" width="44" height="44" />
+        <strong class="control-title head-text" data-i18n="common.done">Done</strong>
+        <button
+          id="result-close"
+          type="button"
+          class="small close"
+          aria-label="Close"
+          data-i18n-aria-label="panel.close"
+        >
+          ×
+        </button>
+      </div>
+      <p id="result-text" class="result-text"></p>
+      <div id="result-pills" class="pill-list"></div>
+      <div class="buttons">
+        <button id="result-ask" type="button" class="primary" data-i18n="panel.followUp">
+          Ask a follow-up
+        </button>
       </div>
     </section>
     <script type="module" src="./panel.ts"></script>

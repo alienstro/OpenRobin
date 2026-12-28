@@ -22,9 +22,7 @@ function showAsk(): void {
   text.focus()
 }
 
-function showPills(list: string[], followUp: boolean): void {
-  pills.hidden = false
-  pillsOff.hidden = !followUp
+function fillPills(into: HTMLElement, list: string[]): void {
   for (const q of list) {
     const b = document.createElement('button')
     b.type = 'button'
@@ -32,8 +30,14 @@ function showPills(list: string[], followUp: boolean): void {
     b.textContent = q
     b.title = q
     b.addEventListener('click', () => window.openrobinPanel.ask(q))
-    pillList.append(b)
+    into.append(b)
   }
+}
+
+function showPills(list: string[], followUp: boolean): void {
+  pills.hidden = false
+  pillsOff.hidden = !followUp
+  fillPills(pillList, list)
 }
 // The pills never get the keyboard focus, so Escape cannot close them: these buttons do (issue 51).
 ;(document.getElementById('pills-close') as HTMLButtonElement).addEventListener('click', () =>
@@ -71,6 +75,7 @@ function showAgent(c: NonNullable<PanelInit['agent']>): void {
   byId('agent-task').textContent = c.task
   byId('agent-line').textContent = c.line
   byId('agent-hint').textContent = c.hint
+  confirmAlways(false)
   byId('agent-approve').hidden = !c.approve
   if (c.approve) fillQuestion(byId('agent-action'), c.approve.action)
 }
@@ -83,10 +88,28 @@ for (const [id, action] of [
   byId(id).addEventListener('click', () => window.openrobinPanel.agent(action))
 }
 
+/** The warning takes the place of the question, so one click cannot turn it on (ADR 0030). */
+function confirmAlways(on: boolean): void {
+  byId('agent-approve').hidden = on
+  byId('agent-always-confirm').hidden = !on
+}
+byId('agent-always').addEventListener('click', () => confirmAlways(true))
+byId('always-back').addEventListener('click', () => confirmAlways(false))
+byId('always-on').addEventListener('click', () => window.openrobinPanel.agent('always'))
+
+function showResult(text: string, next: string[]): void {
+  byId('result').hidden = false
+  byId('result-text').textContent = text
+  fillPills(byId('result-pills'), next)
+}
+byId('result-close').addEventListener('click', () => window.openrobinPanel.close())
+byId('result-ask').addEventListener('click', () => window.openrobinPanel.followUp())
+
 window.openrobinPanel.onInit((i: PanelInit) => {
   if (i.mode === 'ask') showAsk()
   else if (i.mode === 'agent' && i.agent) showAgent(i.agent)
   else if (i.mode === 'walk' && i.walk) showWalk(i.walk)
+  else if (i.mode === 'result' && i.result) showResult(i.result, i.suggestions)
   else showPills(i.suggestions, !!i.followUp)
 })
 

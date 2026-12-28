@@ -79,7 +79,9 @@ export type AgentAction =
 export type ActionKind = AgentAction['kind']
 
 /** The model ends the job with one of these. They do nothing on the screen. */
-export type AgentEnd = { kind: 'done'; summary: string } | { kind: 'fail'; reason: string }
+/** `suggest`: what the user may ask Robin to do next (ADR 0029). */
+export type AgentEnd =
+  { kind: 'done'; summary: string; suggest?: string[] } | { kind: 'fail'; reason: string }
 
 export interface AgentReply {
   thought: string
@@ -91,6 +93,8 @@ export class ReplyError extends Error {}
 export const MAX_TYPE_CHARS = 400
 export const MAX_SCROLL = 15
 const MAX_LABEL = 80
+const MAX_ANSWER = 500
+const MAX_SUGGEST = 3
 const MAX_THOUGHT = 240
 
 const clip = (s: unknown, n: number): string =>
@@ -173,8 +177,15 @@ export function parseAgentReply(text: string): AgentReply {
   const act = a as Record<string, unknown>
   const target = clip(act['target'], MAX_LABEL)
   switch (act['type']) {
-    case 'done':
-      return { thought, step: { kind: 'done', summary: clip(act['summary'], 300) || 'Done.' } }
+    case 'done': {
+      const list = Array.isArray(act['suggest']) ? act['suggest'] : []
+      const suggest = list
+        .map((v) => clip(v, MAX_LABEL))
+        .filter(Boolean)
+        .slice(0, MAX_SUGGEST)
+      const summary = clip(act['summary'], MAX_ANSWER) || 'Done.'
+      return { thought, step: { kind: 'done', summary, ...(suggest.length ? { suggest } : {}) } }
+    }
     case 'fail':
       return { thought, step: { kind: 'fail', reason: clip(act['reason'], 300) || 'Stopped.' } }
     case 'move':

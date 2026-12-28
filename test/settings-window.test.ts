@@ -401,6 +401,12 @@ describe('the Permissions page', () => {
     expect(ts).toContain("$('smart-box').hidden = modeValue() !== 'smart'")
   })
 
+  it('says that a new mode is not saved yet, and shows a mode that the prompt saved', () => {
+    expect(ts).toContain("$('page-permissions').addEventListener('change', showUnsaved)")
+    expect(ts).toMatch(/function showUnsaved[\s\S]*?settings\.modeNotSaved/)
+    expect(ts).toMatch(/api\.onChanged\([\s\S]*?setMode\(s\.agentPermissionMode\)/)
+  })
+
   it('hides the Mac section off macOS', () => {
     expect(permissions).toContain('<div id="mac-section" hidden>')
     expect(ts).toMatch(/\$\('mac-section'\)\.hidden = [^\n]*!navigator\.userAgent\.includes\('Mac/)

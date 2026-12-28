@@ -173,12 +173,13 @@ describe('panel', () => {
     expect(read('tokens.css')).toMatch(/--shadow:\s*0 12px 30px rgb\(23 32 43 \/ 18%\)/)
   })
 
-  it('stacks the three approval buttons at full width, Allow once first', () => {
+  it('stacks the three answers at full width, Allow once first, and Always allow last (ADR 0030)', () => {
     const block = /<div id="agent-approve"[\s\S]*?<\/div>\s*<\/div>/.exec(html)?.[0] ?? ''
     expect([...block.matchAll(/<button id="([\w-]+)"/g)].map((m) => m[1])).toEqual([
       'agent-once',
       'agent-job',
-      'agent-deny'
+      'agent-deny',
+      'agent-always'
     ])
     expect(rule(css, '.stack')).toMatch(/flex-direction:\s*column/)
   })

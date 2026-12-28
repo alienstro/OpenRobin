@@ -1,7 +1,7 @@
 import { BrowserWindow, app, ipcMain, shell } from 'electron'
 import { join } from 'node:path'
 import { AppError, toAppError, userMessage } from '../shared/errors'
-import { DEFAULT_SETTINGS, normalizeSettings } from '../shared/settings'
+import { DEFAULT_SETTINGS, normalizeSettings, type Settings } from '../shared/settings'
 import { CHORD_MESSAGES, chordLabel, resolvePtt } from '../shared/chord'
 import {
   IPC,
@@ -307,13 +307,21 @@ export function openSettings(): BrowserWindow {
 
 export const getSettingsWindow = (): BrowserWindow | null => win
 
-/** "Don't show these" on the follow-up pills (issue 51). An open Settings window shows it. */
-export async function hideSuggestions(): Promise<void> {
+/** Save a choice from a card. An open Settings window shows it. Resolves to false on an error. */
+async function saveFromCard(change: Partial<Settings>): Promise<boolean> {
   try {
-    const saved = await saveSettings({ ...getSettings(), showSuggestions: false })
+    const saved = await saveSettings({ ...getSettings(), ...change })
     if (win && !win.isDestroyed()) win.webContents.send(IPC.settingsChanged, saved)
+    return true
   } catch (e) {
-    log('settings', 'hide suggestions failed', (e as Error).message)
+    log('settings', 'save from a card failed', (e as Error).message)
+    return false
   }
 }
+
+/** "Don't show these" on the follow-up pills (issue 51). */
+export const hideSuggestions = (): Promise<boolean> => saveFromCard({ showSuggestions: false })
+
+/** Always allow on the approval prompt (ADR 0030). */
+export const allowAlways = (): Promise<boolean> => saveFromCard({ agentPermissionMode: 'always' })
 export const appName = (): string => app.getName()

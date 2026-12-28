@@ -27,7 +27,9 @@ const PILLS_BAR = 40
 const WALK_HEIGHT = 264
 const AGENT_HEIGHT = 216
 // The approval prompt without its question: the question lines come on top.
-const APPROVE_HEIGHT = 386
+const APPROVE_HEIGHT = 438
+// The result card without its text and its next requests.
+const RESULT_HEIGHT = 186
 /** The step card sits in the bottom-right corner, above a task bar. */
 const WALK_MARGIN = { right: 24, bottom: 88 }
 /** A panel that nobody uses goes away after this time. */
@@ -40,6 +42,8 @@ let onWalk: (action: WalkAction) => void = () => undefined
 let onDismiss: () => void = () => undefined
 let onAgent: (action: AgentCardAction) => void = () => undefined
 let onHideSuggestions: () => void = () => undefined
+let onAlwaysAllow: () => void = () => undefined
+let onFollowUp: () => void = () => undefined
 let mode: PanelInit['mode'] | null = null
 /** The agent card in the window is the approval prompt (next to the pointer). */
 let agentApprove = false
@@ -56,9 +60,15 @@ export function initPanel(deps: {
   onAgent: (action: AgentCardAction) => void
   /** "Don't show these" on the follow-up pills: save showSuggestions: false. */
   onHideSuggestions: () => void
+  /** The user read the warning on the approval prompt and turned on Always allow (ADR 0030). */
+  onAlwaysAllow: () => void
+  /** "Ask a follow-up" on the result card. */
+  onFollowUp: () => void
 }): void {
   onAgent = deps.onAgent
   onHideSuggestions = deps.onHideSuggestions
+  onAlwaysAllow = deps.onAlwaysAllow
+  onFollowUp = deps.onFollowUp
   onAsk = deps.onAsk
   onWalk = deps.onWalk
   onDismiss = deps.onDismiss
@@ -71,7 +81,7 @@ export function initPanel(deps: {
     if (!trusted(e) || mode !== 'agent') return
     if (action === 'stop' || action === 'once' || action === 'job' || action === 'deny') {
       onAgent(action)
-    }
+    } else if (action === 'always' && agentApprove) onAlwaysAllow()
   })
   ipcMain.on(IPC.panelAsk, (e, text: unknown) => {
     if (!trusted(e) || typeof text !== 'string' || !text.trim()) return
@@ -88,6 +98,11 @@ export function initPanel(deps: {
     if (!trusted(e) || mode !== 'pills' || !lastInit?.followUp) return
     closePanel()
     onHideSuggestions()
+  })
+  ipcMain.on(IPC.panelFollowUp, (e) => {
+    if (!trusted(e) || mode !== 'result') return
+    closePanel()
+    onFollowUp()
   })
 }
 
@@ -126,7 +141,10 @@ function open(init: PanelInit, height: number): void {
   // A long question must not push the buttons off a short screen: the question scrolls (issue 31).
   height = Math.min(height, bounds.height - 16)
   // The approval prompt sits next to the pointer. The other cards sit in the corner.
-  const corner = init.mode === 'walk' || (init.mode === 'agent' && !init.agent?.approve)
+  const corner =
+    init.mode === 'walk' ||
+    init.mode === 'result' ||
+    (init.mode === 'agent' && !init.agent?.approve)
   const at = corner
     ? {
         x: bounds.x + bounds.width - WIDTH - WALK_MARGIN.right,
@@ -188,8 +206,8 @@ function open(init: PanelInit, height: number): void {
     height,
     activate: ask
   })
-  // The walkthrough card stays until the walkthrough ends.
-  if (init.mode !== 'walk' && init.mode !== 'agent') timer = setTimeout(closePanel, LIFETIME_MS)
+  // The walkthrough card stays until the walkthrough ends, and a result until the user closes it.
+  if (init.mode === 'ask' || init.mode === 'pills') timer = setTimeout(closePanel, LIFETIME_MS)
   log('panel', 'open', init.mode, at)
 }
 
@@ -211,6 +229,21 @@ export function showPills(suggestions: string[], followUp = true): void {
 /** Show or update the card of a walkthrough (bottom-right corner, never takes the focus). */
 export function showWalkCard(walk: WalkCard): void {
   open({ mode: 'walk', suggestions: [], walk }, WALK_HEIGHT)
+}
+
+/** Show the answer of a finished job. It stays until × or the next question (ADR 0029). */
+export function showResultCard(result: string, suggestions: string[]): void {
+  // About 38 characters fit on a line of the 17px text.
+  const lines = Math.min(12, Math.ceil(result.length / 38) + 1)
+  open(
+    { mode: 'result', suggestions, result },
+    RESULT_HEIGHT + lines * 24 + suggestions.length * PILL_HEIGHT
+  )
+}
+
+/** A new spoken request starts: the old answer goes. The other cards stay. */
+export function closeResultCard(): void {
+  if (mode === 'result') closePanel()
 }
 
 /** True while the walkthrough card is on the screen. */

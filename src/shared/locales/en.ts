@@ -217,6 +217,12 @@ export const en = {
   'panel.step': 'Step {step} of {total}',
   'panel.close': 'Close',
   'panel.hidePills': "Don't show these",
+  'panel.followUp': 'Ask a follow-up',
+  'panel.alwaysAsk': 'Always allow, for every job…',
+  'panel.alwaysTitle': 'Run every job with no question?',
+  'panel.alwaysUndo': 'You can change it in Settings › Permissions.',
+  'panel.alwaysOn': 'Turn on Always allow',
+  'panel.back': 'Back',
   'jobs.openrobinJobs': 'OpenRobin jobs',
   'jobs.agentJobs': 'Agent jobs',
   'jobs.askOpenrobinToDo':
@@ -516,6 +522,7 @@ export const en = {
   'settings.saving': 'Saving…',
   'settings.keyNotSaved': 'Key not saved.',
   'settings.saved': 'Saved.',
+  'settings.modeNotSaved': 'Not on yet. Click Save.',
   'settings.update.none':
     'This copy gets no updates from the app. A dev run or your package manager (for example the AUR) owns it.',
   'settings.update.notify':
@@ -617,6 +624,7 @@ export const en = {
   'settings.findHint': 'hint hotkey',
   'settings.findMemory': 'history notes privacy delete',
   'settings.findAllow': 'permission allow access',
+  'settings.findAsk': 'skip approve stop asking confirm question dangerous',
   'settings.findMicrophone': 'mic audio privacy mac',
   'settings.findScreen': 'screenshot capture privacy mac',
   'settings.findAccessibility': 'keyboard shortcut privacy mac',

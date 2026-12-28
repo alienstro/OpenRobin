@@ -22,6 +22,10 @@ for your answer, the jobs window also shows the permission card under that step 
 answer there hides the jobs window again, for the same reason. The history holds text
 only (the task, the steps, the result, the tokens). OpenRobin never keeps a screenshot.
 
+When the job is done, Robin speaks the answer, and a card in the corner shows it until you close it
+(ADR 0029). The card can offer next requests, and **Ask a follow-up** opens the question box. A direct
+command, a routine and a job that did not finish show a short bubble only.
+
 ## The step loop
 
 ```
@@ -50,6 +54,9 @@ only next to the pointer or by voice, because a click in the jobs window takes t
 | **Allow once**             | Runs this action. The next action asks again.                                                                                |
 | **Allow all for this job** | Runs this action and every later action of this job with no prompt: clicks, keys, typing, tools and page actions (ADR 0017). |
 | **Deny**                   | The action does not run. The model hears that you said no.                                                                   |
+
+Under the buttons, **Always allow, for every job…** opens a warning. **Turn on Always allow** then saves the mode
+of the same name and runs the action (ADR 0030). The jobs window and the voice do not have this choice.
 
 The default is to ask for the first action. One **Allow all for this job** answers the whole job, so a job asks at most
 once. The grant ends with the job, and the next job asks again. After the grant you do not see the later actions before

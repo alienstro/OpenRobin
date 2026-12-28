@@ -22,7 +22,7 @@ for a task, or only before risky steps.
 - Settings › Permissions › **Always allow** (off by default) runs each action of each job with no
   prompt. The gate reads the setting at each action, so a change applies to a running job at once.
   ADR 0021 makes it one mode of `agentPermissionMode`. A stored `agentAlwaysAllow: true` becomes
-  that mode.
+  that mode. ADR 0030 also puts it on the approval prompt, after a warning.
 - These guards stay on in all cases: no typing into a password field, the caps for steps, tokens
   and cost, and Esc or **Stop** to stop.
 - `ApprovalGate` keeps one flag for the job, in place of a set of granted kinds. The card no longer

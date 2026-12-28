@@ -49,6 +49,7 @@ if (page.endsWith('panel.html')) {
     ask: (text) => ipcRenderer.send(IPC.panelAsk, text),
     close: () => ipcRenderer.send(IPC.panelClose),
     hideSuggestions: () => ipcRenderer.send(IPC.panelHideSuggestions),
+    followUp: () => ipcRenderer.send(IPC.panelFollowUp),
     walk: (action) => ipcRenderer.send(IPC.panelWalk, action),
     agent: (action) => ipcRenderer.send(IPC.panelAgent, action)
   }

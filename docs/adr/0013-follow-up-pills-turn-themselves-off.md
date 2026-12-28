@@ -27,7 +27,8 @@ press the buttons of the walkthrough and agent cards.
 
 ## Consequences
 
-- The panel cannot write any other setting. A new setting from the panel needs its own channel.
+- The panel can write one other setting: ADR 0030 lets the approval prompt turn on Always allow. Each
+  new setting from the panel needs its own check in the main process.
 - An open Settings window shows the new value, so its Save does not turn the pills on again.
 - A failed save only goes to the log. The pills are closed, and they show again after the next
   answer.

@@ -280,7 +280,7 @@ kbd {
 }
 .question {
   /* The window gets APPROVE_HEIGHT plus the question lines, and a short screen cuts it (issue 31). */
-  max-height: max(52px, calc(100vh - 386px));
+  max-height: max(52px, calc(100vh - 438px));
   overflow-y: auto;
   font-size: 18px;
   line-height: 1.45;
@@ -299,6 +299,40 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+/* Always allow is the rare choice: a text button under the three answers (ADR 0030). */
+button.link {
+  border-color: transparent;
+  background: none;
+  color: var(--pen);
+  text-decoration: underline;
+}
+.warn {
+  color: var(--warn);
+}
+
+/* The answer of a finished job (ADR 0029). A short screen scrolls the text, not the buttons. */
+.result {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 36px);
+}
+.result .close {
+  width: 32px;
+  padding: 0;
+  font-size: 18px;
+}
+.result-text {
+  min-height: 48px;
+  margin: 12px 0;
+  overflow-y: auto;
+  font-size: 17px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.result .pill {
+  flex-shrink: 0;
 }
 
 /* Last, so that it wins over each display rule above. */

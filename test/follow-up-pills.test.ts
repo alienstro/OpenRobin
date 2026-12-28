@@ -55,7 +55,9 @@ const deps = {
   onWalk: vi.fn(),
   onDismiss: vi.fn(),
   onAgent: vi.fn(),
-  onHideSuggestions: vi.fn()
+  onHideSuggestions: vi.fn(),
+  onAlwaysAllow: vi.fn(),
+  onFollowUp: vi.fn()
 }
 panel.initPanel(deps)
 
@@ -181,5 +183,82 @@ describe('settings window', () => {
     expect(ts).toMatch(
       /onChanged\(\(s\)[\s\S]{0,120}\$<HTMLInputElement>\('suggestions'\)\.checked = s\.showSuggestions/
     )
+  })
+})
+
+describe('result card (ADR 0029)', () => {
+  const show = (): void => panel.showResultCard('The cheapest one costs 100.', ['Open it'])
+
+  it('stays open until the user closes it, and takes no focus', () => {
+    vi.useFakeTimers()
+    show()
+    expect(last().opts.focusable).toBe(false)
+    vi.advanceTimersByTime(10 * 60_000)
+    expect(last().destroyed).toBe(false)
+    fromPanel(IPC.panelClose)
+    expect(last().destroyed).toBe(true)
+  })
+
+  it('sends the answer and the next requests to the page', () => {
+    show()
+    expect(last().sent[0]).toMatchObject({
+      mode: 'result',
+      result: 'The cheapest one costs 100.',
+      suggestions: ['Open it']
+    })
+  })
+
+  it('a next request is text of the model, never a direct command (ADR 0021)', () => {
+    show()
+    fromPanel(IPC.panelAsk, 'Open it')
+    expect(deps.onAsk).toHaveBeenCalledWith('Open it', false)
+  })
+
+  it('opens the question box only from this card', () => {
+    panel.showPills(['a'])
+    fromPanel(IPC.panelFollowUp)
+    expect(deps.onFollowUp).not.toHaveBeenCalled()
+    show()
+    handlers.get(IPC.panelFollowUp)!({ sender: {} })
+    expect(deps.onFollowUp).not.toHaveBeenCalled()
+    fromPanel(IPC.panelFollowUp)
+    expect(deps.onFollowUp).toHaveBeenCalledOnce()
+  })
+
+  it('a new question closes it, and no other card', () => {
+    show()
+    panel.closeResultCard()
+    expect(last().destroyed).toBe(true)
+    panel.showPills(['a'])
+    panel.closeResultCard()
+    expect(last().destroyed).toBe(false)
+  })
+})
+
+describe('Always allow on the approval prompt (ADR 0030)', () => {
+  const card = { task: 'x', step: 1, maxSteps: 9, line: '', hint: '' }
+
+  it('only the prompt itself can turn it on', () => {
+    panel.showAgentCard(card)
+    fromPanel(IPC.panelAgent, 'always')
+    panel.closePanel()
+    panel.showAgentCard({ ...card, approve: { action: 'Click "Save"' } })
+    handlers.get(IPC.panelAgent)!({ sender: {} }, 'always')
+    expect(deps.onAlwaysAllow).not.toHaveBeenCalled()
+    fromPanel(IPC.panelAgent, 'always')
+    expect(deps.onAlwaysAllow).toHaveBeenCalledOnce()
+    expect(deps.onAgent).not.toHaveBeenCalled()
+  })
+
+  it('shows the warning first: one click does not turn it on', () => {
+    const ts = readFileSync('src/renderer/panel.ts', 'utf8')
+    const html = readFileSync('src/renderer/panel.html', 'utf8')
+    expect(ts).toMatch(
+      /'agent-always'\)\.addEventListener\('click', \(\) => confirmAlways\(true\)\)/
+    )
+    expect(ts.match(/agent\('always'\)/g)).toHaveLength(1)
+    expect(ts).toMatch(/'always-on'[\s\S]{0,80}agent\('always'\)/)
+    const box = /<div id="agent-always-confirm"[\s\S]*?<\/div>/.exec(html)![0]
+    expect(box).toContain('settings.alwaysAllowWarning')
   })
 })

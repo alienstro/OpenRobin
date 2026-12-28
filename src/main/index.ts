@@ -50,6 +50,7 @@ import { startScheduler } from './routines/scheduler'
 import { isOnboardingOpen, notifyPtt, openOnboarding, registerOnboardingIpc } from './onboarding'
 import {
   getSettingsWindow,
+  allowAlways,
   hideSuggestions,
   openSettings,
   pushOverlayConfig,
@@ -293,7 +294,10 @@ app.whenReady().then(async () => {
     onWalk: onWalkAction,
     onDismiss: panelDismissed,
     onAgent: onAgentCard,
-    onHideSuggestions: () => void hideSuggestions()
+    onHideSuggestions: () => void hideSuggestions(),
+    // A failed save leaves the prompt open: the user must not think that the mode is on.
+    onAlwaysAllow: () => void allowAlways().then((saved) => saved && onAgentCard('job')),
+    onFollowUp: openTyped
   })
   createTray()
   log('app', 'ready', {

@@ -64,6 +64,16 @@ describe('parseAgentReply', () => {
     )
     expect(r.step).toEqual({ kind: 'done', summary: 'All set' })
   })
+  it('reads at most three next requests of a finished task, and drops what is not text', () => {
+    const r = parseAgentReply(
+      reply({ type: 'done', summary: 'It costs 100.', suggest: ['Open it', 7, ' ', 'a', 'b', 'c'] })
+    )
+    expect(r.step).toEqual({
+      kind: 'done',
+      summary: 'It costs 100.',
+      suggest: ['Open it', 'a', 'b']
+    })
+  })
   it('keeps braces that sit inside a string', () => {
     const r = parseAgentReply(
       reply({ type: 'type', text: 'a } b {', field: 'text', target: 'Box' })
@@ -810,6 +820,12 @@ describe('job loop', () => {
     expect(i('after true')).toBeLessThan(i('move 20,40'))
     expect(r.calls).toContain('click left 1')
     expect(r.calls.at(-1)).toBe('close')
+  })
+  it('ADR 0029: keeps the next requests of the model for the result card', async () => {
+    const r = rig([reply({ type: 'done', summary: 'It costs 100.', suggest: ['Open it'] })])
+    const job = run(r)
+    expect((await job.run()).reason).toBe('It costs 100.')
+    expect(job.suggestions).toEqual(['Open it'])
   })
   it('ADR 0018: watches the mouse only while the input of an action runs', async () => {
     const r = rig([click, done])
