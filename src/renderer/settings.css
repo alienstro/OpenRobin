@@ -114,7 +114,7 @@ label {
 .settings h3 label {
   font-size: inherit;
 }
-.settings input:not([type='checkbox']),
+.settings input:not([type='checkbox'], [type='radio']),
 .settings select {
   width: 100%;
   min-height: 34px;
@@ -249,7 +249,7 @@ button:disabled {
 a {
   color: var(--pen);
 }
-.status.ok {
+.ok {
   color: var(--ok);
 }
 .status.bad {
@@ -268,16 +268,93 @@ p kbd {
 #browser-code {
   font-size: var(--text-heading);
 }
-.settings label.check {
+
+/* ---- Permissions ---- */
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+legend {
+  padding: 0;
+  font-size: var(--text-control);
+}
+.segments {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 6px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius);
+}
+.segments label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 34px;
+  border-radius: var(--radius);
+  font-size: var(--text-body);
+  font-weight: 700;
+}
+.segments label + label {
+  border-left: 1px solid var(--field-border);
+  border-radius: 0;
+}
+/* The radio button covers its label, so the label draws the focus ring. */
+.segments input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.segments label:has(:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.segments :checked + span {
+  background: var(--highlighter-mark);
+}
+.cells {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 6px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+.cells label {
   display: flex;
   gap: 10px;
-  align-items: center;
-  min-height: 34px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  cursor: pointer;
 }
-label.check input {
-  flex: none;
-  width: 18px;
-  height: 18px;
+.cells label:nth-child(even) {
+  border-left: 1px solid var(--rule);
+}
+.cells label:nth-child(n + 3) {
+  border-top: 1px solid var(--rule);
+}
+.settings .cells .small {
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: 1.35;
+}
+#mac-section + .row.between {
+  border-top: 1px solid var(--rule);
+}
+#mac-section[hidden] + .row.between {
+  margin-top: 10px;
+}
+/* The Smart commands need the space, so the rows below them show only their names. */
+#smart-box:not([hidden]) ~ * .what .small {
+  display: none;
+}
+#always-warning,
+.warn {
+  color: var(--warn);
 }
 input[type='checkbox'],
 input[type='radio'] {

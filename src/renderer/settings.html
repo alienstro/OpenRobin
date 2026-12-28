@@ -288,59 +288,178 @@
 
       <section id="page-permissions" aria-labelledby="h-permissions" hidden>
         <h2 id="h-permissions" tabindex="-1" data-i18n="settings.permissionMode">Permissions</h2>
-        <div class="row between">
-          <div class="what">
-            <label for="permission-mode" data-i18n="settings.permissionMode">Permissions</label>
+        <fieldset id="permission-mode">
+          <legend data-i18n="settings.modeLegend">Before Robin acts on your computer</legend>
+          <div class="segments">
+            <label
+              ><input
+                type="radio"
+                name="permission-mode"
+                value="ask"
+                checked
+                aria-describedby="ask-note"
+              /><span data-i18n="settings.modeAsk">Ask me</span></label
+            >
+            <label
+              ><input
+                type="radio"
+                name="permission-mode"
+                value="smart"
+                aria-describedby="smart-note"
+              /><span data-i18n="settings.modeSmart">Smart</span></label
+            >
+            <label
+              ><input
+                type="radio"
+                name="permission-mode"
+                value="always"
+                aria-describedby="always-warning"
+              /><span data-i18n="settings.alwaysAllow">Always allow</span></label
+            >
           </div>
-          <select id="permission-mode">
-            <option value="ask" data-i18n="settings.modeAsk">
-              Ask: ask before the first action of each job
-            </option>
-            <option value="smart" data-i18n="settings.modeSmart">
-              Smart permissions: run the commands below with no prompt
-            </option>
-            <option value="always" data-i18n="settings.alwaysAllow">
-              Always allow: run each action of a job with no prompt
-            </option>
-          </select>
-        </div>
+        </fieldset>
+        <p id="ask-note" class="muted small" data-i18n="settings.askNote">
+          Robin asks before the first action of each job.
+        </p>
         <div id="smart-box" hidden>
-          <p class="muted small" data-i18n="settings.smartNote">
-            Smart permissions runs only these exact commands when you say or type them. Other
-            actions ask first. A job asks again before it sends a message, deletes data or buys
-            something.
+          <p id="smart-note" class="muted small" data-i18n="settings.smartNote">
+            Only these exact commands from you run with no prompt. All other actions ask first. A
+            job asks again before it sends a message, deletes data or buys something.
           </p>
-          <label class="check"
-            ><input id="smart-navigation" type="checkbox" />
-            <span data-i18n="settings.smartNavigation"
-              >Navigation: "next tab", "previous tab", "scroll down", "page up"</span
-            ></label
-          >
-          <label class="check"
-            ><input id="smart-apps" type="checkbox" />
-            <span data-i18n="settings.smartApps"
-              >App launches: "open calculator", "open terminal", "open files", "open text editor",
-              "open system settings"</span
-            ></label
-          >
-          <label class="check"
-            ><input id="smart-media" type="checkbox" />
-            <span data-i18n="settings.smartMedia"
-              >Media controls: "pause", "next track", "volume up", "mute"</span
-            ></label
-          >
-          <label class="check"
-            ><input id="smart-search" type="checkbox" />
-            <span data-i18n="settings.smartSearch"
-              >Web searches: "search for …" opens DuckDuckGo in your browser</span
-            ></label
-          >
+          <div class="cells">
+            <label
+              ><span class="what"
+                ><span data-i18n="settings.smartNavigation">Navigation</span
+                ><small class="muted small" data-i18n="settings.smartNavigationHelp"
+                  >“next tab”, “previous tab”, “scroll down”, “page up”</small
+                ></span
+              ><input id="smart-navigation" type="checkbox" role="switch"
+            /></label>
+            <label
+              ><span class="what"
+                ><span data-i18n="settings.smartMedia">Media controls</span
+                ><small class="muted small" data-i18n="settings.smartMediaHelp"
+                  >“pause”, “next track”, “volume up”, “mute”</small
+                ></span
+              ><input id="smart-media" type="checkbox" role="switch"
+            /></label>
+            <label
+              ><span class="what"
+                ><span data-i18n="settings.smartApps">App launches</span
+                ><small class="muted small" data-i18n="settings.smartAppsHelp"
+                  >“open calculator”, “open terminal”, “open files”, “open text editor”, “open
+                  system settings”</small
+                ></span
+              ><input id="smart-apps" type="checkbox" role="switch"
+            /></label>
+            <label
+              ><span class="what"
+                ><span data-i18n="settings.smartSearch">Web searches</span
+                ><small class="muted small" data-i18n="settings.smartSearchHelp"
+                  >“search for …” opens DuckDuckGo in your browser</small
+                ></span
+              ><input id="smart-search" type="checkbox" role="switch"
+            /></label>
+          </div>
         </div>
-        <p id="always-warning" class="muted small" data-i18n="settings.alwaysAllowWarning" hidden>
+        <p id="always-warning" class="small" data-i18n="settings.alwaysAllowWarning" hidden>
           Text on a web page or in an email can trick the model. With this on, nothing checks an
           action before it runs. OpenRobin still never types into a password field, and Esc or Stop
           still stops the job.
         </p>
+        <div id="mac-section" hidden>
+          <h3 data-i18n="settings.macLets">What your Mac lets Robin use</h3>
+          <div class="row between">
+            <div class="what">
+              <span id="mac-microphone-name" data-i18n="settings.macMicrophone">Microphone</span>
+              <p
+                id="mac-microphone-help"
+                class="muted small"
+                data-i18n="settings.macMicrophoneHelp"
+              >
+                Robin hears your question.
+              </p>
+            </div>
+            <div class="row">
+              <b id="mac-microphone-state"></b>
+              <button
+                id="mac-microphone-open"
+                type="button"
+                class="secondary"
+                aria-labelledby="mac-microphone-open mac-microphone-name"
+                aria-describedby="mac-microphone-state mac-microphone-help"
+                data-i18n="settings.macOpen"
+              >
+                Open
+              </button>
+            </div>
+          </div>
+          <div class="row between">
+            <div class="what">
+              <span id="mac-screen-name" data-i18n="settings.macScreen">Screen Recording</span>
+              <p id="mac-screen-help" class="muted small" data-i18n="settings.macScreenHelp">
+                Robin takes one screenshot when you ask, then deletes it.
+              </p>
+            </div>
+            <div class="row">
+              <b id="mac-screen-state"></b>
+              <button
+                id="mac-screen-open"
+                type="button"
+                class="secondary"
+                aria-labelledby="mac-screen-open mac-screen-name"
+                aria-describedby="mac-screen-state mac-screen-help"
+                data-i18n="settings.macOpen"
+              >
+                Open
+              </button>
+            </div>
+          </div>
+          <div class="row between">
+            <div class="what">
+              <span id="mac-accessibility-name" data-i18n="settings.macAccessibility"
+                >Accessibility</span
+              >
+              <p
+                id="mac-accessibility-help"
+                class="muted small"
+                data-i18n="settings.macAccessibilityHelp"
+              >
+                Push-to-talk and the double tap need it.
+              </p>
+            </div>
+            <div class="row">
+              <b id="mac-accessibility-state"></b>
+              <button
+                id="mac-accessibility-open"
+                type="button"
+                class="secondary"
+                aria-labelledby="mac-accessibility-open mac-accessibility-name"
+                aria-describedby="mac-accessibility-state mac-accessibility-help"
+                data-i18n="settings.macOpen"
+              >
+                Open
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="row between">
+          <div class="what">
+            <span data-i18n="settings.browserAppsRow">Browser and app permissions</span>
+            <p id="open-apps-help" class="muted small" data-i18n="settings.browserAppsHelp">
+              Set these for each browser and each app.
+            </p>
+          </div>
+          <button
+            id="open-apps"
+            type="button"
+            class="secondary"
+            aria-describedby="open-apps-help"
+            data-i18n="settings.browserAndApps"
+          >
+            Browser and apps
+          </button>
+        </div>
       </section>
 
       <section id="page-apps" aria-labelledby="h-apps" hidden>

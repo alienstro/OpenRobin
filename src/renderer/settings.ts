@@ -311,13 +311,37 @@ const showVoiceNote = (): void => {
   voiceNote.hidden = !LOCALES[languageSelect.value]?.voiceLimited
 }
 languageSelect.addEventListener('change', showVoiceNote)
-// Smart permissions and Always allow show their own notes (ADR 0021).
-const modeSelect = $<HTMLSelectElement>('permission-mode')
+// Each mode shows its own note (ADR 0021).
+const modes = [...$('permission-mode').querySelectorAll('input')]
+const modeValue = (): string => modes.find((m) => m.checked)?.value ?? 'ask'
 function showMode(): void {
-  $('smart-box').hidden = modeSelect.value !== 'smart'
-  $('always-warning').hidden = modeSelect.value !== 'always'
+  $('ask-note').hidden = modeValue() !== 'ask'
+  $('smart-box').hidden = modeValue() !== 'smart'
+  $('always-warning').hidden = modeValue() !== 'always'
 }
-modeSelect.addEventListener('change', showMode)
+$('permission-mode').addEventListener('change', showMode)
+
+const MAC_PANES = ['microphone', 'screen', 'accessibility'] as const
+async function loadMac(): Promise<void> {
+  if ($('mac-section').hidden) return
+  const now = await api.macPermissions()
+  for (const pane of MAC_PANES) {
+    const allowed = now[pane] === true || now[pane] === 'granted'
+    const state = $(`mac-${pane}-state`)
+    state.textContent = t(allowed ? 'settings.macAllowed' : 'settings.off')
+    state.className = allowed ? 'ok' : 'warn'
+    $(`mac-${pane}-open`).textContent = t(allowed ? 'settings.macOpen' : 'settings.macAllow')
+  }
+}
+for (const pane of MAC_PANES) {
+  $(`mac-${pane}-open`).addEventListener('click', async () => {
+    await api.requestMacPermission(pane)
+    void loadMac()
+  })
+}
+// The user changes these states in System Settings, so read them again on the way back.
+window.addEventListener('focus', () => void loadMac())
+$('open-apps').addEventListener('click', () => goTo('apps'))
 $('cancel').addEventListener('click', () => api.close())
 
 $('save').addEventListener('click', async () => {
@@ -338,7 +362,7 @@ $('save').addEventListener('click', async () => {
     pinAnnotations: $<HTMLInputElement>('pin').checked,
     memoryEnabled: $<HTMLInputElement>('memory-on').checked,
     morningEnabled: $<HTMLInputElement>('morning-on').checked,
-    agentPermissionMode: modeSelect.value as Settings['agentPermissionMode'],
+    agentPermissionMode: modeValue() as Settings['agentPermissionMode'],
     agentSmart: {
       navigation: $<HTMLInputElement>('smart-navigation').checked,
       apps: $<HTMLInputElement>('smart-apps').checked,
@@ -511,6 +535,8 @@ async function init(): Promise<void> {
   draft.ptt = s.pttKeys
   draft.ask = s.askKeys
   $('cua-option').hidden = !navigator.userAgent.includes('Macintosh')
+  $('mac-section').hidden = !navigator.userAgent.includes('Macintosh')
+  void loadMac()
   $<HTMLInputElement>('cua-driver').checked = s.cuaDriver
   $<HTMLInputElement>('wake-word').checked = s.wakeWord
   $<HTMLInputElement>('follow').checked = s.followCursor
@@ -520,7 +546,8 @@ async function init(): Promise<void> {
   $<HTMLInputElement>('pin').checked = s.pinAnnotations
   $<HTMLInputElement>('memory-on').checked = s.memoryEnabled
   $<HTMLInputElement>('morning-on').checked = s.morningEnabled
-  modeSelect.value = s.agentPermissionMode
+  // An unknown value leaves Ask, the first choice of the page (ADR 0021).
+  for (const m of modes) if (m.value === s.agentPermissionMode) m.checked = true
   for (const c of SMART_CATEGORIES) $<HTMLInputElement>(`smart-${c}`).checked = s.agentSmart[c]
   showMode()
   $<HTMLInputElement>('update-on').checked = s.updateChecks
@@ -820,11 +847,14 @@ function openPage(id: string): void {
   markCurrent(menuLinks, showPage(pages, `page-${id}`))
   content.scrollTop = 0
 }
+/** Opens a page from a control. The Tab position goes to the heading, as with a hash jump. */
+function goTo(id: string): void {
+  openPage(id)
+  $(`h-${id}`).focus()
+}
 for (const a of menuLinks) {
   a.addEventListener('click', (e) => {
     e.preventDefault()
-    openPage(a.hash.slice('#h-'.length))
-    // The hash jump moved the Tab position to the heading, so keep that.
-    $(a.hash.slice(1)).focus()
+    goTo(a.hash.slice('#h-'.length))
   })
 }

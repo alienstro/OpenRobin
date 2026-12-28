@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { findSettings, markCurrent, showPage } from '../src/renderer/settings-menu'
 import { en } from '../src/shared/locales/en'
 import { fil } from '../src/shared/locales/fil'
+import { PERMISSION_MODES } from '../src/shared/agent-gate'
 import { FALLBACK_MODELS, filterModels, suggestions } from '../src/shared/models'
 
 // The Marker settings window: a side menu in three groups (issue 29, part of 27).
@@ -126,9 +127,8 @@ describe('settings window look', () => {
   it('draws each check box as a switch, with a focus ring', () => {
     const boxes = [...html.matchAll(/<input[^>]*type="checkbox"[^>]*>/g)].map((m) => m[0])
     expect(boxes.length).toBeGreaterThan(10)
-    // The Smart commands are a set of choices, so they stay check boxes, in pen blue.
     expect(css).toMatch(/\ninput\[type='checkbox'\],[^{]*{\s*accent-color: var\(--pen\)/)
-    for (const b of boxes) expect(b.includes('role="switch"'), b).toBe(!b.includes('id="smart-'))
+    for (const b of boxes) expect(b, b).toContain('role="switch"')
     expect(/function trustToggle\([\s\S]*?\n}/.exec(ts)?.[0]).toContain("'role', 'switch'")
     const box = ".settings input[role='switch']"
     expect(rule(box)).toContain('appearance: none')
@@ -348,6 +348,78 @@ describe('pages of the compact window', () => {
     const all = pages()
     expect(showPage(all, 'nope')).toBe(0)
     expect(all.map((p) => p.hidden)).toEqual([false, true, true])
+  })
+})
+
+describe('the Permissions page', () => {
+  const permissions = page('permissions')
+  const radios = [...permissions.matchAll(/<input[^>]*type="radio"[^>]*>/g)].map((m) => m[0])
+
+  it('has Ask, Smart and Always allow as radio buttons', () => {
+    const group = /<fieldset id="permission-mode">[\s\S]*?<\/fieldset>/.exec(permissions)?.[0] ?? ''
+    expect(group).toMatch(
+      /^<fieldset id="permission-mode">\s*<legend data-i18n="settings\.modeLegend"/
+    )
+    expect(radios.map((r) => /value="(\w+)"/.exec(r)?.[1])).toEqual([...PERMISSION_MODES])
+    for (const r of radios) {
+      expect(group).toContain(r)
+      expect(r).toContain('name="permission-mode"')
+    }
+    // An unknown stored value leaves the first choice of the page: Ask (ADR 0021).
+    expect(radios.map((r) => / checked\b/.test(r))).toEqual([true, false, false])
+    expect(ts).toContain("modes.find((m) => m.checked)?.value ?? 'ask'")
+    expect(css).toMatch(/\.segments label:has\(:focus-visible\)\s*{\s*outline: var\(--focus-ring\)/)
+  })
+
+  it('stores the mode only on Save', () => {
+    const show = /function showMode\(\)[\s\S]*?\n}/.exec(ts)?.[0] ?? ''
+    expect(show).not.toContain('api.')
+    expect(ts.match(/api\.save\(/g)).toHaveLength(1)
+    expect(ts).toMatch(/\n {4}agentPermissionMode: modeValue\(\)/)
+  })
+
+  it('keeps the Always allow warning', () => {
+    expect(en['settings.alwaysAllowWarning']).toBe(
+      'Text on a web page or in an email can trick the model. With this on, nothing checks an action before it runs. OpenRobin still never types into a password field, and Esc or Stop still stops the job.'
+    )
+    expect(permissions).toMatch(
+      /<p\s+id="always-warning"[^>]*data-i18n="settings\.alwaysAllowWarning"\s+hidden/
+    )
+    expect(radios[2]).toContain('aria-describedby="always-warning"')
+    expect(ts).toContain("$('always-warning').hidden = modeValue() !== 'always'")
+    expect(ts).toContain("$('smart-box').hidden = modeValue() !== 'smart'")
+  })
+
+  it('hides the Mac section off macOS', () => {
+    expect(permissions).toContain('<div id="mac-section" hidden>')
+    expect(ts).toMatch(/\$\('mac-section'\)\.hidden = [^\n]*!navigator\.userAgent\.includes\('Mac/)
+    expect(/function loadMac\(\)[\s\S]*?\n}/.exec(ts)?.[0]).toContain(
+      "if ($('mac-section').hidden) return"
+    )
+  })
+
+  it('names the permission in each Mac button and shows its state as text', () => {
+    for (const pane of ['microphone', 'screen', 'accessibility']) {
+      const id = `mac-${pane}`
+      expect(permissions).toContain(`id="${id}-name"`)
+      expect(permissions).toContain(`id="${id}-state"`)
+      const button = new RegExp(`<button\\s+id="${id}-open"[^>]*>`).exec(permissions)?.[0]
+      expect(button, id).toContain(`aria-labelledby="${id}-open ${id}-name"`)
+      expect(button, id).toContain(`aria-describedby="${id}-state ${id}-help"`)
+    }
+    expect([en['settings.macAllowed'], en['settings.off']]).toEqual(['Allowed', 'Off'])
+    expect([en['settings.macOpen'], en['settings.macAllow']]).toEqual(['Open', 'Allow…'])
+  })
+
+  it('reads the Mac states at the start, on focus and after a request', () => {
+    expect(/async function init\(\)[\s\S]*?\n}/.exec(ts)?.[0]).toContain('void loadMac()')
+    expect(ts).toContain("window.addEventListener('focus', () => void loadMac())")
+    expect(ts).toMatch(/await api\.requestMacPermission\(pane\)\n\s*void loadMac\(\)/)
+  })
+
+  it('opens Browser and apps as a menu click does', () => {
+    expect(permissions).toMatch(/<button\s+id="open-apps"/)
+    expect(ts).toContain("$('open-apps').addEventListener('click', () => goTo('apps'))")
   })
 })
 
