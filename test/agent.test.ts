@@ -89,6 +89,15 @@ describe('parseAgentReply', () => {
     })
     expect(done('[REMEMBER:shop: X]')).toEqual({ kind: 'done', summary: 'Done.' })
   })
+  it.each(['[D*O:x]', '[[DO:x]DO:y]', '[SUG#GEST:x]', '[D\u200bO:x]', 'It costs\u202e 100.'])(
+    'leaves no tag and no hidden character in the answer: %j',
+    (summary) => {
+      const { step } = parseAgentReply(reply({ type: 'done', summary }))
+      const text = step.kind === 'done' ? step.summary : ''
+      expect(text).not.toMatch(/\[(DO|SUGGEST):|[\p{Cc}\p{Cf}]/u)
+      expect(text).not.toBe('')
+    }
+  )
   it('keeps braces that sit inside a string', () => {
     const r = parseAgentReply(
       reply({ type: 'type', text: 'a } b {', field: 'text', target: 'Box' })

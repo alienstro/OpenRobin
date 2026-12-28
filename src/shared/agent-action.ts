@@ -167,12 +167,15 @@ export function parseCombo(raw: string): KeyCombo | null {
   return null
 }
 
-/** The answer goes into the conversation: a tag from a web page must not get there (ADR 0029). */
+/**
+ * The answer goes into the conversation: a tag from a web page must not get there (ADR 0029).
+ * A removed part can leave a new tag, so this repeats until the text stays the same.
+ */
 function withoutTags(text: string): string {
   const parser = new ReplyParser()
-  parser.push(text)
+  parser.push(text.replace(new RegExp(HIDDEN_CHARS, 'gu'), ''))
   parser.end()
-  return parser.spoken
+  return parser.spoken === text ? text : withoutTags(parser.spoken)
 }
 
 /** Read the reply of the model for one step. Throws ReplyError when it has no valid step. */
