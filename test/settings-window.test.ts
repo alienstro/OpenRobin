@@ -1,6 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { currentSection, markCurrent, SPY_LINE } from '../src/renderer/settings-menu'
+import {
+  currentSection,
+  findSettings,
+  markCurrent,
+  showPage,
+  SPY_LINE
+} from '../src/renderer/settings-menu'
 import { en } from '../src/shared/locales/en'
 import { fil } from '../src/shared/locales/fil'
 import { FALLBACK_MODELS, filterModels, suggestions } from '../src/shared/models'
@@ -184,5 +190,45 @@ describe('the key recorder controls', () => {
   it('keeps the double-tap triggers next to "Custom keys"', () => {
     const values = [...html.matchAll(/<option value="(double-\w+|custom|off)"/g)].map((m) => m[1])
     expect(values).toEqual(['double-ctrl', 'double-alt', 'double-shift', 'custom', 'off'])
+  })
+})
+
+describe('pages of the compact window', () => {
+  const pages = (): { id: string; hidden: boolean }[] =>
+    ['models', 'voice', 'screen'].map((id) => ({ id, hidden: false }))
+
+  it('shows one page and hides the others', () => {
+    const all = pages()
+    expect(showPage(all, 'voice')).toBe(1)
+    expect(all.map((p) => p.hidden)).toEqual([true, false, true])
+  })
+
+  it('shows the first page for an unknown id', () => {
+    const all = pages()
+    expect(showPage(all, 'nope')).toBe(0)
+    expect(all.map((p) => p.hidden)).toEqual([false, true, true])
+  })
+})
+
+describe('search of the settings', () => {
+  const rows = [
+    { label: 'Microphone', page: 'Permissions', words: 'audio record' },
+    { label: 'Talk key', page: 'Voice', words: 'shortcut hotkey' },
+    { label: 'Screen capture', page: 'Permissions', words: 'screenshot' }
+  ]
+  const labels = (query: string): string[] => findSettings(rows, query).map((r) => r.label)
+
+  it('finds a setting by label, page name and related word', () => {
+    expect(labels('talk')).toEqual(['Talk key'])
+    expect(labels('permissions')).toEqual(['Microphone', 'Screen capture'])
+    expect(labels('hotkey')).toEqual(['Talk key'])
+  })
+
+  it('ignores case and outer spaces', () => {
+    expect(labels('  MICRO  ')).toEqual(['Microphone'])
+  })
+
+  it('finds nothing for spaces only', () => {
+    expect(labels('   ')).toEqual([])
   })
 })
