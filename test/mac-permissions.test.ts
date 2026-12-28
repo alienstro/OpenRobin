@@ -79,10 +79,10 @@ describe('requestMacPermission', () => {
     }
   })
 
-  it('shows the Accessibility prompt when it is off', async () => {
+  it('shows the Accessibility prompt and opens the pane when it is off', async () => {
     mac.trusted = false
     await requestMacPermission('accessibility')
-    expect(seen()).toEqual(['ask accessibility'])
+    expect(seen()).toEqual(['ask accessibility', page('Accessibility')])
   })
 
   it('opens the pane for a permission that is on', async () => {

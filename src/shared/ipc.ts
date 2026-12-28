@@ -453,7 +453,7 @@ export interface SettingsApi {
   onChanged(cb: (s: Settings) => void): void
   /** macOS: the state of the privacy permissions. It never shows a prompt. */
   macPermissions(): Promise<MacPermissions>
-  /** macOS: show the system prompt if there is one, or else open the page of System Settings. */
+  /** macOS: ask for the microphone the first time. Each other case opens System Settings. */
   requestMacPermission(pane: MacPane): Promise<void>
   /** Stores the key (main process only keeps it). Resolves to an error message or null. */
   saveKey(key: string): Promise<string | null>

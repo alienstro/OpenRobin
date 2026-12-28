@@ -371,6 +371,12 @@ describe('the Permissions page', () => {
     expect(css).toMatch(/\.segments label:has\(:focus-visible\)\s*{\s*outline: var\(--focus-ring\)/)
   })
 
+  it('marks the chosen mode with a bold label and the highlighter, as the menu does', () => {
+    expect(rule('.segments label')).not.toContain('font-weight')
+    expect(rule('.segments :checked + span')).toContain('font-weight: 700')
+    expect(rule('.segments :checked + span')).toContain(HIGHLIGHTER)
+  })
+
   it('stores the mode only on Save', () => {
     const show = /function showMode\(\)[\s\S]*?\n}/.exec(ts)?.[0] ?? ''
     expect(show).not.toContain('api.')

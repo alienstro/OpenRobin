@@ -294,7 +294,6 @@ legend {
   min-height: 34px;
   border-radius: var(--radius);
   font-size: var(--text-body);
-  font-weight: 700;
 }
 .segments label + label {
   border-left: 1px solid var(--field-border);
@@ -315,6 +314,7 @@ legend {
   outline-offset: var(--focus-offset);
 }
 .segments :checked + span {
+  font-weight: 700;
   background: var(--highlighter-mark);
 }
 .cells {

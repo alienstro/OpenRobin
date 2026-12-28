@@ -50,13 +50,14 @@ export async function ensureMicAccess(): Promise<void> {
   await systemPreferences.askForMediaAccess('microphone')
 }
 
-/** macOS shows no second prompt after a "no", so each other case opens System Settings. */
+/** macOS asks for the microphone only once, and does not tell if it showed the Accessibility prompt.
+ * So each case but a first microphone request also opens System Settings. */
 export async function requestMacPermission(pane: MacPane): Promise<void> {
   if (!isMac) return
   const now = permissions()
-  if (pane === 'microphone' && now.microphone === 'not-determined') await ensureMicAccess()
-  else if (pane === 'accessibility' && !now.accessibility) hasAccessibility(true)
-  else await openPane(pane)
+  if (pane === 'microphone' && now.microphone === 'not-determined') return ensureMicAccess()
+  if (pane === 'accessibility' && !now.accessibility) hasAccessibility(true)
+  await openPane(pane)
 }
 
 let lastPromptAt = 0
