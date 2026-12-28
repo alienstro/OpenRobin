@@ -15,6 +15,7 @@ import {
 import { browserStatus, installBrowserHost, startPairing, unpairAll } from './browser'
 import { listRoutines, morningNow, removeRoutine, runNow, saveRoutine } from './routines/ipc'
 import { listServers, removeServer, saveServer, setTrust, signIn, testServer } from './mcp/ipc'
+import { knownPane, permissions, requestMacPermission } from './mac-permissions'
 import { clearApiKey, getApiKey, keyStatus, saveApiKey } from './keystore'
 import { applyTypedTrigger, stopTypedTrigger, typedStatus } from './key-trigger'
 import { keysProblem, rebindKeys } from './rebind'
@@ -183,6 +184,8 @@ export function registerSettingsIpc(): void {
     return { settings: saved, error }
   })
   handle(IPC.keysPause, (paused: unknown) => pauseKeys(paused === true))
+  handle(IPC.macPermissions, () => permissions())
+  handle(IPC.macRequest, (pane: unknown) => requestMacPermission(knownPane(pane)))
   handle(IPC.keySave, async (key: unknown): Promise<string | null> => {
     try {
       await saveApiKey(String(key))

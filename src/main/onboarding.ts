@@ -7,7 +7,6 @@ import { join } from 'node:path'
 import {
   IPC,
   type KeyTestResult,
-  type MacPane,
   type MacPermissions,
   type MicAccess,
   type OnboardingSnapshot,
@@ -19,7 +18,7 @@ import { captureForModel } from './capture'
 import { getLastPointer } from './cursor'
 import { configurePortalShortcuts, listPortalShortcuts } from './hotkey'
 import { keyStatus } from './keystore'
-import { hasAccessibility, openPane, permissions } from './mac-permissions'
+import { hasAccessibility, knownPane, openPane, permissions } from './mac-permissions'
 import { applyTypedTrigger, typedStatus } from './key-trigger'
 import { askText } from './loop'
 import { log } from './log'
@@ -41,8 +40,6 @@ let win: BrowserWindow | null = null
 let demoRunning = false
 /** The tour shows the shortcut step. Only then the push-to-talk key is for the tour. */
 let onShortcutStep = false
-
-const PANES: MacPane[] = ['screen', 'accessibility', 'microphone', 'inputMonitoring']
 
 /** Index of the shortcut step in the page (see onboarding.ts of the renderer). */
 const SHORTCUT_STEP = 3
@@ -131,11 +128,7 @@ export function registerOnboardingIpc(): void {
     }
   })
   handle(IPC.onboardPerms, (): MacPermissions => permissions())
-  handle(IPC.onboardPane, (pane: unknown): Promise<void> => {
-    const known = PANES.find((p) => p === pane)
-    if (!known) throw new Error('bad pane')
-    return openPane(known)
-  })
+  handle(IPC.onboardPane, (pane: unknown): Promise<void> => openPane(knownPane(pane)))
   // The page sends no path: the main process drags only its own app file.
   handle(IPC.onboardDragApp, (): boolean => {
     const w = alive()

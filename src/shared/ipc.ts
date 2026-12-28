@@ -73,6 +73,8 @@ export const IPC = {
   settingsChanged: 'settings:changed',
   /** settings window -> main: let the shortcut keys go while the key recorder is open. */
   keysPause: 'keys:pause',
+  macPermissions: 'mac:permissions',
+  macRequest: 'mac:request',
   keySave: 'key:save',
   keyClear: 'key:clear',
   keyTest: 'key:test',
@@ -449,6 +451,10 @@ export interface SettingsApi {
   pauseKeys(paused: boolean): Promise<void>
   /** The app saved the settings without this window. */
   onChanged(cb: (s: Settings) => void): void
+  /** macOS: the state of the privacy permissions. It never shows a prompt. */
+  macPermissions(): Promise<MacPermissions>
+  /** macOS: show the system prompt if there is one, or else open the page of System Settings. */
+  requestMacPermission(pane: MacPane): Promise<void>
   /** Stores the key (main process only keeps it). Resolves to an error message or null. */
   saveKey(key: string): Promise<string | null>
   clearKey(): Promise<void>
