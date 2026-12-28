@@ -53,14 +53,17 @@ export function createDetector(folder: string, mode: 'wake' | 'stop' = 'wake') {
   }
 }
 
+// ADR 0025. A transcript can label a tone or the chime, such as "[calm]" or "[beep]".
+const dropLabels = (text: string) => text.trim().replace(/^(?:\[[^\]\r\n]{1,80}\]\s*)+/u, '')
+
 export function wakeCommand(transcript: string) {
   // ADR 0022. A transcript can wrap the whole utterance in quotes or a stage direction.
-  const spoken = transcript.trim().replace(/^(?:\[[^\]\r\n]{1,80}\]\s*)+/u, '')
+  const spoken = dropLabels(transcript)
   const unquoted = spoken.replace(/^["“]([\s\S]+)["”]$/u, '$1')
   const match = /^(?:hey[\s,.!]+)?(?:robin|robyn|robbin)[\s,.:!?…—-]+([\s\S]+)$/i.exec(
     unquoted.trim()
   )
-  const request = match?.[1]?.trim()
+  const request = match && dropLabels(match[1])
   if (!request || !/[\p{L}\p{N}]/u.test(request)) return null
   return classifyRequest(request)
 }
@@ -88,10 +91,10 @@ export function resolveWake(transcript: string, pending?: PendingWake, now = Dat
     if (!/^confirm[.!?]*$/i.test(command.text)) return command
     return pending && now < pending.expires ? classifyRequest(pending.text) : null
   }
-  const text = transcript.trim()
+  const text = dropLabels(transcript)
   if (
     text.length > 160 ||
-    /\b(?:robin(?:son)?|robyn|robbin)\b/i.test(text) ||
+    /\b(?:robin(?:son)?|robyn|robbin)\b/i.test(transcript) ||
     !/[\p{L}\p{N}]/u.test(text) ||
     /[\p{Cc}\p{Cf}[\]]/u.test(text) ||
     /^[\p{P}\s]*(?:confirm|cancel|stop)[\p{P}\s]*$/iu.test(text)

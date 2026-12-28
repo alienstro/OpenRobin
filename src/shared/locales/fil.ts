@@ -171,11 +171,11 @@ export const fil: Record<MessageKey, string> = {
   'activity.thinking': 'Nag-iisip…',
   'activity.speaking': 'Nagsasalita…',
   'loop.wakeQuiet':
-    'Narinig ko ang “Robin” pero hindi ang tanong. Sabihin ulit ang “Robin” at magtanong pagkatapos ng tunog.',
+    'Narinig ko ang “Robin” pero hindi ang kasunod. Sabihin nang tuloy-tuloy, gaya ng “Robin, open Google.”',
   'loop.wakeReview':
     'Narinig ko ang “{request}”. Sabihin ang “Robin, confirm” o “Robin, cancel” sa loob ng 20 segundo.',
   'loop.wakeRetry':
-    'Hindi ko matiyak ang buong hiling. Sabihin ang “Robin,” hintayin ang tunog, at magtanong ulit.',
+    'Hindi ko matiyak ang buong hiling. Sabihin nang tuloy-tuloy, gaya ng “Robin, open Google.”',
   'loop.noSpeech': 'Hindi ko narinig. Gamitin ang shortcut at subukan ulit.',
   'walk.stopped': 'Sige, inihinto ko ang walkthrough.',
   'walk.done': 'Tapos na ang lahat ng hakbang.',

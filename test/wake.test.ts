@@ -191,3 +191,28 @@ test('a stop request cannot become a new question', () => {
   expect(resolveWake('Robin, stop.')).toEqual({ cancelled: true })
   expect(resolveWake('stop')).toBeNull()
 })
+
+test('the chime cannot change a command into a question', () => {
+  expect(resolveWake('Robin. [beep] Open my Facebook.')).toEqual({
+    text: 'Open my Facebook.',
+    task: true
+  })
+  expect(resolveWake('Robin. [beep sound] What is 2 plus 2?')).toEqual({
+    text: 'What is 2 plus 2?',
+    task: false
+  })
+  expect(resolveWake('Robin. [beep] Open my Facebook and find me a cheapest iPhone 16e.')).toEqual({
+    text: 'Open my Facebook and find me a cheapest iPhone 16e.',
+    task: true
+  })
+  expect(resolveWake('Robin [chime]')).toBeNull()
+  expect(resolveWake('Robin, type [beep] here.')).toEqual({ text: 'type [beep] here.', task: true })
+})
+
+test('a chime without the name allows review only', () => {
+  expect(resolveWake('[beep] Open my Facebook.')).toEqual({ review: 'Open my Facebook.' })
+  expect(resolveWake('[chime] Confirm.')).toBeNull()
+  expect(resolveWake('[beep sound]')).toBeNull()
+  expect(resolveWake('[Robin] open Facebook')).toBeNull()
+  expect(resolveWake('She said Robin [beep] open Google')).toBeNull()
+})
