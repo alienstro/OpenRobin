@@ -8,7 +8,7 @@ import { directCategory, type SmartCategories } from './agent-direct'
 
 export type Decision = 'once' | 'job' | 'deny'
 
-/** Settings › Agent jobs (ADR 0017, ADR 0021). Ask is the default. */
+/** Settings › Permissions (ADR 0017, ADR 0021). Ask is the default. */
 export const PERMISSION_MODES = ['ask', 'smart', 'always'] as const
 export type PermissionMode = (typeof PERMISSION_MODES)[number]
 export interface Permissions {

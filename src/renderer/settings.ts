@@ -5,7 +5,7 @@ import type { UpdateState } from '../shared/update'
 import { LOCALES } from '../shared/locales'
 import { pickVoice } from '../shared/voice-language'
 import { applyI18n, onExternalLink, t, tn } from './i18n'
-import { currentSection, markCurrent, SPY_LINE } from './settings-menu'
+import { markCurrent, showPage } from './settings-menu'
 import {
   CHORD_MESSAGES,
   ChordRecorder,
@@ -380,7 +380,7 @@ function showHotkey(): void {
     'data-i18n',
     snap.hotkey.toggle ? 'settings.pressItToStart' : 'settings.holdItWhileYou'
   )
-  applyI18n($('h-talk').parentElement as ParentNode)
+  applyI18n($('page-voice'))
   showKeys()
 }
 
@@ -405,6 +405,11 @@ function setKeyError(which: Which, text: string): void {
   keyErrors[which] = !!text
   say(keyStatusOf(which), text, text ? 'bad' : '')
   showKeys()
+}
+
+function cancelRecording(): void {
+  if (recording) setKeyError(recording.which, '')
+  stopRecording()
 }
 
 function onRecordKey(type: 'down' | 'up', e: KeyboardEvent): void {
@@ -432,10 +437,7 @@ function onRecordKey(type: 'down' | 'up', e: KeyboardEvent): void {
 
 window.addEventListener('keydown', (e) => onRecordKey('down', e), true)
 window.addEventListener('keyup', (e) => onRecordKey('up', e), true)
-window.addEventListener('blur', () => {
-  if (recording) setKeyError(recording.which, '')
-  stopRecording()
-})
+window.addEventListener('blur', cancelRecording)
 for (const w of ['ptt', 'ask'] as const) {
   $(`${w}-change`).addEventListener('click', () => startRecording(w))
   $(`${w}-reset`).addEventListener('click', () => {
@@ -784,15 +786,21 @@ void loadApps()
 void loadRoutines()
 void loadBrowser()
 
-// The side menu: a link scrolls to its section, and the section in view has the highlighter (issue 29).
+// The side menu: a link opens its page, and the open page has the highlighter (issue 29).
 const content = document.querySelector('main') as HTMLElement
+const pages = [...content.querySelectorAll<HTMLElement>(':scope > section')]
 const menuLinks = [...document.querySelectorAll<HTMLAnchorElement>('.menu a')]
-const sections = menuLinks.map((a) => $(a.hash.slice(1)).closest('section') as HTMLElement)
-function spy(): void {
-  const top = content.getBoundingClientRect().top
-  const tops = sections.map((sec) => sec.getBoundingClientRect().top - top)
-  markCurrent(menuLinks, currentSection(tops, SPY_LINE))
+function openPage(id: string): void {
+  // A hidden recorder would still take each key.
+  cancelRecording()
+  markCurrent(menuLinks, showPage(pages, `page-${id}`))
+  content.scrollTop = 0
 }
-content.addEventListener('scroll', spy, { passive: true })
-menuLinks.forEach((a, n) => a.addEventListener('click', () => markCurrent(menuLinks, n)))
-spy()
+for (const a of menuLinks) {
+  a.addEventListener('click', (e) => {
+    e.preventDefault()
+    openPage(a.hash.slice('#h-'.length))
+    // The hash jump moved the Tab position to the heading, so keep that.
+    $(a.hash.slice(1)).focus()
+  })
+}

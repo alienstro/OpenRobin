@@ -11,7 +11,7 @@ const css = read('src/renderer/overlay.css')
 const html = read('src/renderer/settings.html')
 const page = read('src/renderer/settings.ts')
 const main = read('src/main/settings-window.ts')
-const talking = /<section aria-labelledby="h-talk">[\s\S]*?<\/section>/.exec(html)?.[0] ?? ''
+const onScreen = /<section id="page-screen"[\s\S]*?<\/section>/.exec(html)?.[0] ?? ''
 
 describe('shortcut reminder setting', () => {
   it('is on by default', () => {
@@ -63,11 +63,9 @@ describe('overlay reminder', () => {
 })
 
 describe('settings window', () => {
-  it('has the checkbox in an Appearance group of the Talking section', () => {
-    expect(talking).toMatch(/<h3[^>]*data-i18n="settings\.appearance"/)
-    expect(talking).toMatch(/<input id="shortcut-hint" type="checkbox" \/>/)
-    expect(talking).toContain('data-i18n="settings.showShortcutHint"')
-    expect(talking.indexOf('settings.appearance')).toBeLessThan(talking.indexOf('shortcut-hint'))
+  it('has the checkbox on the On screen page', () => {
+    expect(onScreen).toMatch(/<input id="shortcut-hint" type="checkbox" \/>/)
+    expect(onScreen).toContain('data-i18n="settings.showShortcutHint"')
   })
 
   it('shows the stored choice and saves the new one', () => {
@@ -76,9 +74,7 @@ describe('settings window', () => {
   })
 
   it('has the texts in both languages', () => {
-    expect(en['settings.appearance']).toBe('Appearance')
     expect(en['settings.showShortcutHint']).toBe('Show keyboard shortcut reminder')
-    expect(fil['settings.appearance']).toBeTruthy()
     expect(fil['settings.showShortcutHint']).toBeTruthy()
     expect(fil['settings.showShortcutHint']).not.toBe(en['settings.showShortcutHint'])
   })

@@ -21,49 +21,39 @@
         <img src="./assets/mascot/robin-idle.png" alt="" width="40" height="40" />
         OpenRobin
       </h1>
-      <p class="group" id="g-basics" data-i18n="settings.groupBasics">Basics</p>
-      <ul aria-labelledby="g-basics">
+      <p class="group" id="g-robin" data-i18n="settings.groupRobin">Robin</p>
+      <ul aria-labelledby="g-robin">
         <li>
-          <a href="#h-key"><span>OpenRouter</span></a>
+          <a href="#h-models" aria-current="true"
+            ><span data-i18n="settings.keyAndModels">Key and models</span></a
+          >
         </li>
         <li>
-          <a href="#h-models"><span data-i18n="settings.models">Models</span></a>
+          <a href="#h-voice"><span data-i18n="settings.voiceAndKeys">Voice and keys</span></a>
         </li>
         <li>
-          <a href="#h-talk"><span data-i18n="settings.talking">Talking</span></a>
-        </li>
-      </ul>
-      <p class="group" id="g-you" data-i18n="settings.groupYouAndApp">You and the app</p>
-      <ul aria-labelledby="g-you">
-        <li>
-          <a href="#h-type"><span data-i18n="settings.typing">Typing</span></a>
+          <a href="#h-screen"><span data-i18n="settings.onScreen">On screen</span></a>
         </li>
         <li>
           <a href="#h-memory"><span data-i18n="settings.memory">Memory</span></a>
         </li>
-        <li>
-          <a href="#h-language"><span data-i18n="settings.language">Language</span></a>
-        </li>
-        <li>
-          <a href="#h-updates"><span data-i18n="settings.updates">Updates</span></a>
-        </li>
       </ul>
-      <p class="group" id="g-agent" data-i18n="settings.groupAgent">Agent</p>
-      <ul aria-labelledby="g-agent">
+      <p class="group" id="g-allowed" data-i18n="settings.groupAllowed">What Robin may do</p>
+      <ul aria-labelledby="g-allowed">
         <li>
-          <a href="#h-jobs"><span data-i18n="settings.agentJobs">Agent jobs</span></a>
+          <a href="#h-permissions"><span data-i18n="settings.permissionMode">Permissions</span></a>
+        </li>
+        <li>
+          <a href="#h-apps"><span data-i18n="settings.browserAndApps">Browser and apps</span></a>
         </li>
         <li>
           <a href="#h-routines"><span data-i18n="settings.routines">Routines</span></a>
         </li>
+      </ul>
+      <p class="group" id="g-app" data-i18n="settings.groupApp">App</p>
+      <ul aria-labelledby="g-app">
         <li>
-          <a href="#h-browser"><span data-i18n="settings.browser">Browser</span></a>
-        </li>
-        <li>
-          <a href="#h-apps"><span data-i18n="settings.appsMcp">Apps (MCP)</span></a>
-        </li>
-        <li>
-          <a href="#h-tour"><span data-i18n="settings.welcomeTour">Welcome tour</span></a>
+          <a href="#h-general"><span data-i18n="settings.general">General</span></a>
         </li>
       </ul>
       <p class="note" data-i18n="settings.robinNote">
@@ -71,8 +61,9 @@
       </p>
     </nav>
     <main>
-      <section aria-labelledby="h-key">
-        <h2 id="h-key">OpenRouter</h2>
+      <section id="page-models" aria-labelledby="h-models">
+        <h2 id="h-models" tabindex="-1" data-i18n="settings.keyAndModels">Key and models</h2>
+        <h3>OpenRouter</h3>
         <label for="key" data-i18n="settings.apiKey">API key</label>
         <div class="row">
           <input
@@ -92,10 +83,7 @@
           data-i18n="settings.getKeyHelp"
           data-link="https://openrouter.ai/keys"
         ></p>
-      </section>
-
-      <section aria-labelledby="h-models">
-        <h2 id="h-models" data-i18n="settings.models">Models</h2>
+        <h3 data-i18n="settings.models">Models</h3>
         <div class="model-row">
           <label for="chat" data-i18n="settings.seesAndAnswers">Sees and answers</label>
           <div class="combo" id="combo-chat"></div>
@@ -104,29 +92,12 @@
           <label for="stt" data-i18n="settings.hearsYou">Hears you</label>
           <div class="combo" id="combo-stt"></div>
         </div>
-        <div class="model-row">
-          <label for="tts" data-i18n="settings.voice">Voice</label>
-          <div class="combo" id="combo-tts"></div>
-        </div>
-        <div class="model-row">
-          <label for="voice" data-i18n="settings.voiceStyle">Voice style</label>
-          <select id="voice" hidden></select>
-          <input
-            id="voice-id"
-            type="text"
-            autocomplete="off"
-            spellcheck="false"
-            data-i18n-aria-label="settings.voiceStyle"
-            aria-label="Voice style"
-            data-i18n-placeholder="settings.voiceDefault"
-            placeholder="Model default"
-          />
-        </div>
         <p id="models-note" class="muted small"></p>
       </section>
 
-      <section aria-labelledby="h-talk">
-        <h2 id="h-talk" data-i18n="settings.talking">Talking</h2>
+      <section id="page-voice" aria-labelledby="h-voice" hidden>
+        <h2 id="h-voice" tabindex="-1" data-i18n="settings.voiceAndKeys">Voice and keys</h2>
+        <h3 data-i18n="settings.talking">Talk to Robin</h3>
         <div class="row between">
           <span data-i18n="settings.pushToTalk">Push-to-talk</span>
           <span class="row">
@@ -150,37 +121,7 @@
           <span data-i18n="settings.wakeWord">Listen for “Robin”</span>
         </label>
         <p class="muted small" data-i18n="settings.wakeHint"></p>
-        <label class="check"
-          ><input id="follow" type="checkbox" />
-          <span data-i18n="settings.followMyCursor">Follow my cursor</span></label
-        >
-        <label class="check"
-          ><input id="captions" type="checkbox" />
-          <span data-i18n="settings.showCaptionsWhileSpeaking"
-            >Show captions while speaking</span
-          ></label
-        >
-        <label class="check"
-          ><input id="suggestions" type="checkbox" />
-          <span data-i18n="settings.showFollowUpQuestions"
-            >Show follow-up question bubbles after an answer</span
-          ></label
-        >
-        <label class="check"
-          ><input id="pin" type="checkbox" />
-          <span data-i18n="settings.keepRingsAndArrows"
-            >Keep rings and arrows on their target when I scroll</span
-          ></label
-        >
-        <h3 id="h-appearance" data-i18n="settings.appearance">Appearance</h3>
-        <label class="check"
-          ><input id="shortcut-hint" type="checkbox" />
-          <span data-i18n="settings.showShortcutHint">Show keyboard shortcut reminder</span></label
-        >
-      </section>
-
-      <section aria-labelledby="h-type">
-        <h2 id="h-type" data-i18n="settings.typing">Typing</h2>
+        <h3 data-i18n="settings.typing">Type to Robin</h3>
         <label for="typed" data-i18n="settings.tapTwiceToType">Tap twice to type a question</label>
         <select id="typed">
           <option value="double-ctrl" data-i18n="settings.ctrlTwice">Ctrl, twice</option>
@@ -207,10 +148,59 @@
           On Wayland the system gives apps no global key events. There, use the shortcut
           <kbd>Ctrl+Alt+A</kbd> (change it in System Settings › Shortcuts), or the tray menu.
         </p>
+        <h3 data-i18n="settings.howRobinSounds">How Robin sounds</h3>
+        <div class="model-row">
+          <label for="tts" data-i18n="settings.voice">Voice</label>
+          <div class="combo" id="combo-tts"></div>
+        </div>
+        <div class="model-row">
+          <label for="voice" data-i18n="settings.voiceStyle">Voice style</label>
+          <select id="voice" hidden></select>
+          <input
+            id="voice-id"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            data-i18n-aria-label="settings.voiceStyle"
+            aria-label="Voice style"
+            data-i18n-placeholder="settings.voiceDefault"
+            placeholder="Model default"
+          />
+        </div>
       </section>
 
-      <section aria-labelledby="h-memory">
-        <h2 id="h-memory" data-i18n="settings.memory">Memory</h2>
+      <section id="page-screen" aria-labelledby="h-screen" hidden>
+        <h2 id="h-screen" tabindex="-1" data-i18n="settings.onScreen">On screen</h2>
+        <label class="check"
+          ><input id="follow" type="checkbox" />
+          <span data-i18n="settings.followMyCursor">Follow my cursor</span></label
+        >
+        <label class="check"
+          ><input id="captions" type="checkbox" />
+          <span data-i18n="settings.showCaptionsWhileSpeaking"
+            >Show captions while speaking</span
+          ></label
+        >
+        <label class="check"
+          ><input id="suggestions" type="checkbox" />
+          <span data-i18n="settings.showFollowUpQuestions"
+            >Show follow-up question bubbles after an answer</span
+          ></label
+        >
+        <label class="check"
+          ><input id="pin" type="checkbox" />
+          <span data-i18n="settings.keepRingsAndArrows"
+            >Keep rings and arrows on their target when I scroll</span
+          ></label
+        >
+        <label class="check"
+          ><input id="shortcut-hint" type="checkbox" />
+          <span data-i18n="settings.showShortcutHint">Show keyboard shortcut reminder</span></label
+        >
+      </section>
+
+      <section id="page-memory" aria-labelledby="h-memory" hidden>
+        <h2 id="h-memory" tabindex="-1" data-i18n="settings.memory">Memory</h2>
         <label class="check"
           ><input id="memory-on" type="checkbox" />
           <span data-i18n="settings.rememberMyPreferencesAnd"
@@ -256,57 +246,8 @@
         </div>
       </section>
 
-      <section aria-labelledby="h-language">
-        <h2 id="h-language" data-i18n="settings.language">Language</h2>
-        <label for="language" data-i18n="settings.languageSelect">Language of OpenRobin</label>
-        <select id="language"></select>
-        <p class="muted small" data-i18n="settings.languageHelp">
-          The language of the app and of the voice answer. A change reloads the windows.
-        </p>
-        <p
-          id="language-voice-note"
-          class="muted small"
-          hidden
-          data-i18n="settings.languageVoiceLimit"
-        >
-          The default voice model has no voice for this language. It reads the text with an English
-          accent. The text answer stays in this language.
-        </p>
-      </section>
-
-      <section aria-labelledby="h-updates">
-        <h2 id="h-updates" data-i18n="settings.updates">Updates</h2>
-        <label class="check"
-          ><input id="update-on" type="checkbox" />
-          <span data-i18n="settings.checkForANew"
-            >Check for a new version at start and once a day</span
-          ></label
-        >
-        <p class="muted small" id="update-note" data-i18n="settings.openrobinNeverInstallsAn">
-          OpenRobin never installs an update without your yes.
-        </p>
-        <div class="row">
-          <button id="update-now" type="button" class="secondary" data-i18n="settings.checkNow">
-            Check now
-          </button>
-          <button id="update-restart" type="button" hidden data-i18n="settings.restartToUpdate">
-            Restart to update
-          </button>
-          <button
-            id="update-open"
-            type="button"
-            class="secondary"
-            hidden
-            data-i18n="settings.openReleasePage"
-          >
-            Open release page
-          </button>
-          <span id="update-status" class="status" role="status"></span>
-        </div>
-      </section>
-
-      <section aria-labelledby="h-jobs">
-        <h2 id="h-jobs" data-i18n="settings.agentJobs">Agent jobs</h2>
+      <section id="page-permissions" aria-labelledby="h-permissions" hidden>
+        <h2 id="h-permissions" tabindex="-1" data-i18n="settings.permissionMode">Permissions</h2>
         <label for="permission-mode" data-i18n="settings.permissionMode">Permissions</label>
         <select id="permission-mode">
           <option value="ask" data-i18n="settings.modeAsk">
@@ -358,8 +299,108 @@
         </p>
       </section>
 
-      <section aria-labelledby="h-routines">
-        <h2 id="h-routines" data-i18n="settings.routines">Routines</h2>
+      <section id="page-apps" aria-labelledby="h-apps" hidden>
+        <h2 id="h-apps" tabindex="-1" data-i18n="settings.browserAndApps">Browser and apps</h2>
+        <h3 data-i18n="settings.browser">Browser</h3>
+        <p class="muted small" data-i18n="settings.letTheAgentUse">
+          Let the agent use your browser through the OpenRobin extension (Chrome, Brave, Edge and
+          Firefox). It reads the page with no question. A click, a typed text or a new address needs
+          your yes in the app, and it never reads or fills a password field. The link is a private
+          file on this computer, not a network port. See docs/browser-extension.md.
+        </p>
+        <div class="row">
+          <button
+            id="browser-install"
+            type="button"
+            class="secondary"
+            data-i18n="settings.setUpTheBrowser"
+          >
+            Set up the browser link
+          </button>
+          <span id="browser-install-status" class="status" role="status"></span>
+        </div>
+        <p id="browser-state" class="muted small" role="status"></p>
+        <div class="row">
+          <button
+            id="browser-pair"
+            type="button"
+            class="secondary"
+            data-i18n="settings.pairABrowser"
+          >
+            Pair a browser
+          </button>
+          <b id="browser-code" aria-live="polite"></b>
+          <button
+            id="browser-unpair"
+            type="button"
+            class="secondary danger"
+            data-i18n="settings.unpairAll"
+          >
+            Unpair all
+          </button>
+        </div>
+        <h3 data-i18n="settings.appsMcp">Apps (MCP)</h3>
+        <p class="muted small" data-i18n="settings.letTheAgentUse2">
+          Let the agent use the tools of an app. Each tool call shows its name and all of its
+          arguments, and runs only after you say yes. You can trust the read-only marks of one app.
+          Then its read-only tools run with no question. Add only apps that you trust.
+        </p>
+        <ul
+          id="apps"
+          class="history"
+          aria-label="Connected apps"
+          data-i18n-aria-label="settings.connectedApps"
+        ></ul>
+        <p id="apps-empty" class="muted small" data-i18n="settings.noAppsYet">No apps yet.</p>
+        <label for="app-name" data-i18n="settings.name">Name</label>
+        <input
+          id="app-name"
+          type="text"
+          maxlength="40"
+          placeholder="Notes"
+          data-i18n-placeholder="settings.notes"
+        />
+        <label for="app-target" data-i18n="settings.commandOrHttpsAddress"
+          >Command, or https:// address</label
+        >
+        <input
+          id="app-target"
+          type="text"
+          spellcheck="false"
+          placeholder="npx -y @example/notes-mcp   or   https://example.com/mcp"
+        />
+        <label for="app-auth" data-i18n="settings.signInAddressOnly">Sign-in (address only)</label>
+        <select id="app-auth">
+          <option value="none" data-i18n="settings.none">None</option>
+          <option value="token" data-i18n="settings.token">Token</option>
+          <option value="oauth" data-i18n="settings.oauthBrowser">OAuth (browser)</option>
+        </select>
+        <input
+          id="app-token"
+          type="password"
+          autocomplete="off"
+          placeholder="Token"
+          hidden
+          data-i18n-placeholder="settings.token"
+        />
+        <div class="row">
+          <button id="app-add" type="button" class="secondary" data-i18n="settings.addApp">
+            Add app
+          </button>
+          <span id="app-status" class="status" role="status"></span>
+        </div>
+        <div id="cua-option" hidden>
+          <h3 data-i18n="settings.desktop">Desktop</h3>
+          <label class="check">
+            <input id="cua-driver" type="checkbox" aria-describedby="cua-help" />
+            <span data-i18n="settings.cuaDriver">Use Cua Driver for desktop jobs</span>
+          </label>
+          <p class="muted small" id="cua-help" data-i18n="settings.cuaHelp"></p>
+        </div>
+      </section>
+
+      <section id="page-routines" aria-labelledby="h-routines" hidden>
+        <h2 id="h-routines" tabindex="-1" data-i18n="settings.routines">Routines</h2>
         <label class="check"
           ><input id="morning-on" type="checkbox" />
           <span data-i18n="settings.morningSuggestionsOnceA"
@@ -431,109 +472,52 @@
         </div>
       </section>
 
-      <section aria-labelledby="h-browser">
-        <h2 id="h-browser" data-i18n="settings.browser">Browser</h2>
-        <p class="muted small" data-i18n="settings.letTheAgentUse">
-          Let the agent use your browser through the OpenRobin extension (Chrome, Brave, Edge and
-          Firefox). It reads the page with no question. A click, a typed text or a new address needs
-          your yes in the app, and it never reads or fills a password field. The link is a private
-          file on this computer, not a network port. See docs/browser-extension.md.
+      <section id="page-general" aria-labelledby="h-general" hidden>
+        <h2 id="h-general" tabindex="-1" data-i18n="settings.general">General</h2>
+        <h3 id="h-language" data-i18n="settings.language">Language</h3>
+        <label for="language" data-i18n="settings.languageSelect">Language of OpenRobin</label>
+        <select id="language"></select>
+        <p class="muted small" data-i18n="settings.languageHelp">
+          The language of the app and of the voice answer. A change reloads the windows.
         </p>
-        <div class="row">
-          <button
-            id="browser-install"
-            type="button"
-            class="secondary"
-            data-i18n="settings.setUpTheBrowser"
-          >
-            Set up the browser link
-          </button>
-          <span id="browser-install-status" class="status" role="status"></span>
-        </div>
-        <p id="browser-state" class="muted small" role="status"></p>
-        <div class="row">
-          <button
-            id="browser-pair"
-            type="button"
-            class="secondary"
-            data-i18n="settings.pairABrowser"
-          >
-            Pair a browser
-          </button>
-          <b id="browser-code" aria-live="polite"></b>
-          <button
-            id="browser-unpair"
-            type="button"
-            class="secondary danger"
-            data-i18n="settings.unpairAll"
-          >
-            Unpair all
-          </button>
-        </div>
-      </section>
-
-      <section aria-labelledby="h-apps">
-        <h2 id="h-apps" data-i18n="settings.appsMcp">Apps (MCP)</h2>
-        <div id="cua-option" hidden>
-          <label class="check">
-            <input id="cua-driver" type="checkbox" aria-describedby="cua-help" />
-            <span data-i18n="settings.cuaDriver">Use Cua Driver for desktop jobs</span>
-          </label>
-          <p class="muted small" id="cua-help" data-i18n="settings.cuaHelp"></p>
-        </div>
-        <p class="muted small" data-i18n="settings.letTheAgentUse2">
-          Let the agent use the tools of an app. Each tool call shows its name and all of its
-          arguments, and runs only after you say yes. You can trust the read-only marks of one app.
-          Then its read-only tools run with no question. Add only apps that you trust.
-        </p>
-        <ul
-          id="apps"
-          class="history"
-          aria-label="Connected apps"
-          data-i18n-aria-label="settings.connectedApps"
-        ></ul>
-        <p id="apps-empty" class="muted small" data-i18n="settings.noAppsYet">No apps yet.</p>
-        <label for="app-name" data-i18n="settings.name">Name</label>
-        <input
-          id="app-name"
-          type="text"
-          maxlength="40"
-          placeholder="Notes"
-          data-i18n-placeholder="settings.notes"
-        />
-        <label for="app-target" data-i18n="settings.commandOrHttpsAddress"
-          >Command, or https:// address</label
-        >
-        <input
-          id="app-target"
-          type="text"
-          spellcheck="false"
-          placeholder="npx -y @example/notes-mcp   or   https://example.com/mcp"
-        />
-        <label for="app-auth" data-i18n="settings.signInAddressOnly">Sign-in (address only)</label>
-        <select id="app-auth">
-          <option value="none" data-i18n="settings.none">None</option>
-          <option value="token" data-i18n="settings.token">Token</option>
-          <option value="oauth" data-i18n="settings.oauthBrowser">OAuth (browser)</option>
-        </select>
-        <input
-          id="app-token"
-          type="password"
-          autocomplete="off"
-          placeholder="Token"
+        <p
+          id="language-voice-note"
+          class="muted small"
           hidden
-          data-i18n-placeholder="settings.token"
-        />
+          data-i18n="settings.languageVoiceLimit"
+        >
+          The default voice model has no voice for this language. It reads the text with an English
+          accent. The text answer stays in this language.
+        </p>
+        <h3 data-i18n="settings.updates">Updates</h3>
+        <label class="check"
+          ><input id="update-on" type="checkbox" />
+          <span data-i18n="settings.checkForANew"
+            >Check for a new version at start and once a day</span
+          ></label
+        >
+        <p class="muted small" id="update-note" data-i18n="settings.openrobinNeverInstallsAn">
+          OpenRobin never installs an update without your yes.
+        </p>
         <div class="row">
-          <button id="app-add" type="button" class="secondary" data-i18n="settings.addApp">
-            Add app
+          <button id="update-now" type="button" class="secondary" data-i18n="settings.checkNow">
+            Check now
           </button>
-          <span id="app-status" class="status" role="status"></span>
+          <button id="update-restart" type="button" hidden data-i18n="settings.restartToUpdate">
+            Restart to update
+          </button>
+          <button
+            id="update-open"
+            type="button"
+            class="secondary"
+            hidden
+            data-i18n="settings.openReleasePage"
+          >
+            Open release page
+          </button>
+          <span id="update-status" class="status" role="status"></span>
         </div>
-      </section>
-
-      <section aria-labelledby="h-tour">
-        <h2 id="h-tour" data-i18n="settings.welcomeTour">Welcome tour</h2>
+        <h3 data-i18n="settings.welcomeTour">Welcome tour</h3>
         <p class="muted small" data-i18n="settings.setUpTheKey">
           Set up the key, the microphone and the shortcuts again.
         </p>

@@ -1,4 +1,4 @@
-/* The Marker settings window: a side menu and one scroll area of sections (issue 29).
+/* The Marker settings window: a side menu and one page at a time (issue 29).
    The tour (onboarding.html) also loads this file, so the layout of each window has its own scope. */
 * {
   box-sizing: border-box;
@@ -88,9 +88,6 @@ body.settings {
   max-width: 640px;
   padding: 26px 0;
 }
-.settings section + section {
-  border-top: 1px solid var(--rule);
-}
 .settings section > button {
   margin-top: 12px;
 }
@@ -102,8 +99,6 @@ h2 {
 .settings h2 {
   margin-bottom: 14px;
   font-size: var(--text-heading);
-  /* A menu link scrolls the h2 into view, with the rule line of its section (issue 29). */
-  scroll-margin-top: 26px;
 }
 h3 {
   margin: 20px 0 8px;
@@ -173,6 +168,10 @@ a:focus-visible {
 }
 .settings .row {
   margin-top: 12px;
+}
+/* The display of .row beats the hidden attribute, and showKeys hides the ask-box row (ADR 0019). */
+.settings .row[hidden] {
+  display: none;
 }
 .row > input {
   flex: 1 1 200px;

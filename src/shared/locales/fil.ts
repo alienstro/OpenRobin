@@ -345,7 +345,7 @@ export const fil: Record<MessageKey, string> = {
   'settings.voice': 'Boses',
   'settings.voiceStyle': 'Istilo ng boses',
   'settings.voiceDefault': 'Default ng model',
-  'settings.talking': 'Pagsasalita',
+  'settings.talking': 'Kausapin si Robin',
   'settings.pushToTalk': 'Push-to-talk',
   'settings.holdItWhileYou':
     'Pindutin ito nang matagal habang nagsasalita, bitawan para ipadala. Sa KDE, palitan ito sa System Settings › Shortcuts.',
@@ -357,9 +357,8 @@ export const fil: Record<MessageKey, string> = {
     'Ipakita ang mga bubble ng follow-up na tanong pagkatapos ng sagot',
   'settings.keepRingsAndArrows':
     'Panatilihin ang mga bilog at arrow sa target nila kapag nag-scroll ako',
-  'settings.appearance': 'Itsura',
   'settings.showShortcutHint': 'Ipakita ang paalala ng keyboard shortcut',
-  'settings.typing': 'Pag-type',
+  'settings.typing': 'Mag-type kay Robin',
   'settings.tapTwiceToType': 'Pindutin nang dalawang beses para mag-type ng tanong',
   'settings.ctrlTwice': 'Ctrl, dalawang beses',
   'settings.altTwice': 'Alt, dalawang beses',
@@ -384,7 +383,6 @@ export const fil: Record<MessageKey, string> = {
   'settings.checkNow': 'Tingnan ngayon',
   'settings.restartToUpdate': 'I-restart para mag-update',
   'settings.openReleasePage': 'Buksan ang release page',
-  'settings.agentJobs': 'Mga agent job',
   'settings.alwaysAllow': 'Laging payagan: gawin ang bawat hakbang ng job nang hindi nagtatanong',
   'settings.alwaysAllowWarning':
     'Puwedeng linlangin ng text sa isang web page o email ang model. Kapag naka-on ito, walang sumusuri sa isang hakbang bago ito gawin. Hindi pa rin magta-type ang OpenRobin sa password field, at napapahinto pa rin ng Esc o ng Stop ang job.',
@@ -591,9 +589,16 @@ export const fil: Record<MessageKey, string> = {
   'browser.noAnswer': 'Hindi sumagot ang browser sa takdang oras.',
   'stream.failed': 'Nabigo ang stream ng model.',
   'tray.agentWorking': 'Agent: gumagana…',
-  // Settings window side menu (issue 29).
-  'settings.groupBasics': 'Mga pangunahin',
-  'settings.groupYouAndApp': 'Ikaw at ang app',
-  'settings.groupAgent': 'Agent',
+  // Settings window: side menu and pages (issue 29).
+  'settings.groupRobin': 'Robin',
+  'settings.groupAllowed': 'Ang puwedeng gawin ni Robin',
+  'settings.groupApp': 'App',
+  'settings.keyAndModels': 'Key at mga model',
+  'settings.voiceAndKeys': 'Boses at mga key',
+  'settings.onScreen': 'Sa screen',
+  'settings.browserAndApps': 'Browser at mga app',
+  'settings.general': 'Pangkalahatan',
+  'settings.howRobinSounds': 'Ang boses ni Robin',
+  'settings.desktop': 'Desktop',
   'settings.robinNote': 'Kailangan ko muna ang key. Maayos na ang default ng iba.'
 }

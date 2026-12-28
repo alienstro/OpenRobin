@@ -330,7 +330,7 @@ export const en = {
   'settings.voice': 'Voice',
   'settings.voiceStyle': 'Voice style',
   'settings.voiceDefault': 'Model default',
-  'settings.talking': 'Talking',
+  'settings.talking': 'Talk to Robin',
   'settings.pushToTalk': 'Push-to-talk',
   'settings.holdItWhileYou':
     'Hold it while you speak, release to send. On KDE, change it in System Settings › Shortcuts.',
@@ -340,9 +340,8 @@ export const en = {
   'settings.showCaptionsWhileSpeaking': 'Show captions while speaking',
   'settings.showFollowUpQuestions': 'Show follow-up question bubbles after an answer',
   'settings.keepRingsAndArrows': 'Keep rings and arrows on their target when I scroll',
-  'settings.appearance': 'Appearance',
   'settings.showShortcutHint': 'Show keyboard shortcut reminder',
-  'settings.typing': 'Typing',
+  'settings.typing': 'Type to Robin',
   'settings.tapTwiceToType': 'Tap twice to type a question',
   'settings.ctrlTwice': 'Ctrl, twice',
   'settings.altTwice': 'Alt, twice',
@@ -365,7 +364,6 @@ export const en = {
   'settings.checkNow': 'Check now',
   'settings.restartToUpdate': 'Restart to update',
   'settings.openReleasePage': 'Open release page',
-  'settings.agentJobs': 'Agent jobs',
   'settings.alwaysAllow': 'Always allow: run each action of a job with no prompt',
   'settings.alwaysAllowWarning':
     'Text on a web page or in an email can trick the model. With this on, nothing checks an action before it runs. OpenRobin still never types into a password field, and Esc or Stop still stops the job.',
@@ -568,10 +566,17 @@ export const en = {
   'browser.noAnswer': 'The browser did not answer in time.',
   'stream.failed': 'The model stream failed.',
   'tray.agentWorking': 'Agent: working…',
-  // Settings window side menu (issue 29).
-  'settings.groupBasics': 'Basics',
-  'settings.groupYouAndApp': 'You and the app',
-  'settings.groupAgent': 'Agent',
+  // Settings window: side menu and pages (issue 29).
+  'settings.groupRobin': 'Robin',
+  'settings.groupAllowed': 'What Robin may do',
+  'settings.groupApp': 'App',
+  'settings.keyAndModels': 'Key and models',
+  'settings.voiceAndKeys': 'Voice and keys',
+  'settings.onScreen': 'On screen',
+  'settings.browserAndApps': 'Browser and apps',
+  'settings.general': 'General',
+  'settings.howRobinSounds': 'How Robin sounds',
+  'settings.desktop': 'Desktop',
   'settings.robinNote': 'I need the key first. The rest has good defaults.'
 } as const
 

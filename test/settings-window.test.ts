@@ -1,12 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import {
-  currentSection,
-  findSettings,
-  markCurrent,
-  showPage,
-  SPY_LINE
-} from '../src/renderer/settings-menu'
+import { findSettings, markCurrent, showPage } from '../src/renderer/settings-menu'
 import { en } from '../src/shared/locales/en'
 import { fil } from '../src/shared/locales/fil'
 import { FALLBACK_MODELS, filterModels, suggestions } from '../src/shared/models'
@@ -20,41 +14,35 @@ const rule = (selector: string): string =>
   new RegExp(`(^|\\n)${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*{([^}]*)}`).exec(
     css
   )?.[2] ?? ''
+const PAGES = ['models', 'voice', 'screen', 'memory', 'permissions', 'apps', 'routines', 'general']
+const page = (id: string): string =>
+  new RegExp(`<section id="page-${id}"[\\s\\S]*?</section>`).exec(html)?.[0] ?? ''
 const HIGHLIGHTER = 'var(--highlighter-mark)'
 
 describe('settings side menu', () => {
   it('has the three groups with their links in order', () => {
     const groups = [...menu.matchAll(/data-i18n="(settings\.group[A-Za-z]+)"/g)].map((m) => m[1])
-    expect(groups).toEqual([
-      'settings.groupBasics',
-      'settings.groupYouAndApp',
-      'settings.groupAgent'
-    ])
+    expect(groups).toEqual(['settings.groupRobin', 'settings.groupAllowed', 'settings.groupApp'])
     const links = [...menu.matchAll(/<a href="#([a-z-]+)"/g)].map((m) => m[1])
-    expect(links).toEqual([
-      'h-key',
-      'h-models',
-      'h-talk',
-      'h-type',
-      'h-memory',
-      'h-language',
-      'h-updates',
-      'h-jobs',
-      'h-routines',
-      'h-browser',
-      'h-apps',
-      'h-tour'
-    ])
+    expect(links).toEqual(PAGES.map((id) => `h-${id}`))
   })
 
-  it('each link scrolls to the heading of a section of the page', () => {
-    for (const m of menu.matchAll(/<a href="#([a-z-]+)"/g)) {
-      expect(html, m[1]).toMatch(new RegExp(`<section[^>]*>\\s*<h2 id="${m[1]}"`))
+  it('each link names the one heading of its page', () => {
+    expect([...html.matchAll(/<section id="page-([a-z]+)"/g)].map((m) => m[1])).toEqual(PAGES)
+    for (const id of PAGES) {
+      expect(page(id), id).toMatch(
+        new RegExp(`^<section id="page-${id}" aria-labelledby="h-${id}"[^>]*>\\s*<h2 id="h-${id}"`)
+      )
+      expect(page(id).match(/<h2/g), id).toHaveLength(1)
     }
   })
 
-  it('the Memory link scrolls to the Memory section', () => {
-    expect(menu).toMatch(/<a href="#h-memory"[^>]*>\s*<span data-i18n="settings\.memory">/)
+  it('opens on Key and models before the script runs', () => {
+    const shown = PAGES.filter((id) => !/^<section[^>]* hidden>/.test(page(id)))
+    expect(shown).toEqual(['models'])
+    expect(menu.match(/<a [^>]*aria-current="true"/g)).toEqual([
+      '<a href="#h-models" aria-current="true"'
+    ])
   })
 
   it('shows the robin note in Kalam at the bottom of the menu', () => {
@@ -71,16 +59,7 @@ describe('settings side menu', () => {
   })
 })
 
-describe('current section of the menu', () => {
-  it('is the first section before any section reaches the line', () => {
-    expect(currentSection([100, 400, 900], SPY_LINE)).toBe(0)
-  })
-
-  it('moves to the last section whose top passed the line', () => {
-    expect(currentSection([-500, -26, 300], SPY_LINE)).toBe(1)
-    expect(currentSection([-900, -400, 0], SPY_LINE)).toBe(2)
-  })
-
+describe('current link of the menu', () => {
   it('sets aria-current="true" on one link only', () => {
     const links = [0, 1, 2].map(() => {
       const attrs = new Map<string, string>([['aria-current', 'true']])
@@ -153,9 +132,9 @@ describe('settings window look', () => {
 describe('settings messages', () => {
   it('has the group labels and the robin note in English and Filipino', () => {
     for (const k of [
-      'settings.groupBasics',
-      'settings.groupYouAndApp',
-      'settings.groupAgent',
+      'settings.groupRobin',
+      'settings.groupAllowed',
+      'settings.groupApp',
       'settings.robinNote'
     ] as const) {
       expect(en[k], k).toBeTruthy()
@@ -194,6 +173,124 @@ describe('the key recorder controls', () => {
 })
 
 describe('pages of the compact window', () => {
+  // settings.ts loads and saves by id, so a move must not lose or double one.
+  it('each control has the same id as before', () => {
+    const ids = [
+      'key',
+      'test',
+      'key-status',
+      'combo-chat',
+      'combo-stt',
+      'combo-tts',
+      'voice',
+      'voice-id',
+      'models-note',
+      'hotkey',
+      'ptt-change',
+      'ptt-reset',
+      'ptt-keys-status',
+      'hotkey-how',
+      'hotkey-status',
+      'wake-word',
+      'follow',
+      'captions',
+      'suggestions',
+      'pin',
+      'shortcut-hint',
+      'typed',
+      'ask-row',
+      'ask-keys',
+      'ask-change',
+      'ask-reset',
+      'ask-keys-status',
+      'typed-status',
+      'memory-on',
+      'memory-note',
+      'profile',
+      'profile-save',
+      'profile-status',
+      'history',
+      'history-empty',
+      'memory-clear',
+      'memory-status',
+      'language',
+      'language-voice-note',
+      'update-on',
+      'update-note',
+      'update-now',
+      'update-restart',
+      'update-open',
+      'update-status',
+      'permission-mode',
+      'smart-box',
+      'smart-navigation',
+      'smart-apps',
+      'smart-media',
+      'smart-search',
+      'always-warning',
+      'morning-on',
+      'morning-time',
+      'morning-now',
+      'morning-status',
+      'routines',
+      'routines-empty',
+      'routine-name',
+      'routine-prompt',
+      'routine-kind',
+      'routine-time',
+      'routine-add',
+      'routine-status',
+      'browser-install',
+      'browser-install-status',
+      'browser-state',
+      'browser-pair',
+      'browser-code',
+      'browser-unpair',
+      'cua-option',
+      'cua-driver',
+      'cua-help',
+      'apps',
+      'apps-empty',
+      'app-name',
+      'app-target',
+      'app-auth',
+      'app-token',
+      'app-add',
+      'app-status',
+      'tour',
+      'save-status',
+      'cancel',
+      'save'
+    ]
+    const now = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1])
+    for (const id of ids)
+      expect(
+        now.filter((n) => n === id),
+        id
+      ).toHaveLength(1)
+  })
+
+  it('puts each setting on its page', () => {
+    for (const [id, control] of [
+      ['permissions', 'permission-mode'],
+      ['voice', 'combo-tts'],
+      ['apps', 'cua-driver'],
+      ['screen', 'shortcut-hint']
+    ] as const) {
+      expect(page(id), control).toContain(`id="${control}"`)
+    }
+  })
+
+  it('hides a row that has the hidden attribute, such as the ask-box keys', () => {
+    expect(html).toMatch(/<div id="ask-row" class="row between" hidden>/)
+    expect(rule('.settings .row[hidden]')).toContain('display: none')
+  })
+
+  it('stops the key recorder when another page opens', () => {
+    const ts = readFileSync('src/renderer/settings.ts', 'utf8')
+    expect(/function openPage\([\s\S]*?\n}/.exec(ts)?.[0]).toContain('cancelRecording()')
+  })
+
   const pages = (): { id: string; hidden: boolean }[] =>
     ['models', 'voice', 'screen'].map((id) => ({ id, hidden: false }))
 
