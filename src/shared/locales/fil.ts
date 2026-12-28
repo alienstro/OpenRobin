@@ -283,7 +283,7 @@ export const fil: Record<MessageKey, string> = {
   'settings.cuaHelp': 'Kailangan nito ng isang display at pahintulot sa Accessibility.',
   'settings.wakeWord': 'Pakinggan ang “Robin”',
   'settings.wakeHint':
-    'Laging bukas ang mikropono. Sa computer na ito ginagawa ang pagtukoy. Pagkatapos ng tunog, ipinapadala ng OpenRobin ang hiling mo para sa transkripsiyon.',
+    'Bukas ang mikropono habang naghihintay si Robin. Sa computer na ito ginagawa ang pagtukoy. Pagkatapos ng tunog, ipinapadala ng OpenRobin ang hiling mo para sa transkripsiyon. Isara ang Mga Setting para subukan ito.',
   'onboarding.checkMicrophone': 'Suriin ang mikropono',
   'onboarding.openMicrophoneSettings': 'Buksan ang Microphone settings',
   'onboarding.3ScreenCapture': '3. Screen capture',
@@ -365,7 +365,8 @@ export const fil: Record<MessageKey, string> = {
   'settings.onWaylandTheSystem':
     'Sa Wayland, walang global key event na ibinibigay ang system sa mga app. Doon, gamitin ang shortcut na <kbd>Ctrl+Alt+A</kbd> o ang tray menu. Sa KDE, palitan ang dalawang shortcut sa System Settings › Shortcuts.',
   'settings.memory': 'Memory',
-  'settings.rememberMyPreferencesAnd': 'Tandaan ang mga preference ko at ang mga nakaraang usapan',
+  'settings.rememberMyPreferencesAnd':
+    'Tandaan ang mga preference ko at ang maiikling tala ng mga nakaraang usapan',
   'settings.preferencesProfileMd': 'Mga preference (PROFILE.md)',
   'settings.savePreferences': 'I-save ang mga preference',
   'settings.pastChats': 'Mga nakaraang usapan',
@@ -399,12 +400,14 @@ export const fil: Record<MessageKey, string> = {
     'Puwedeng linlangin ng text sa isang web page o email ang model. Kapag naka-on ito, walang sumusuri sa isang hakbang bago ito gawin. Hindi pa rin magta-type ang OpenRobin sa password field, at napapahinto pa rin ng Esc o ng Stop ang job.',
   'settings.macLets': 'Ang pinapayagan ng Mac mo kay Robin',
   'settings.macMicrophone': 'Mikropono',
-  'settings.macMicrophoneHelp': 'Naririnig ni Robin ang tanong mo.',
+  'settings.macMicrophoneHelp':
+    'Naririnig ni Robin ang mga hiling mo. Kapag naka-on ang Pakinggan ang “Robin”, bukas ang mikropono habang naghihintay si Robin.',
   'settings.macScreen': 'Screen Recording',
   'settings.macScreenHelp':
-    'Kumukuha si Robin ng isang screenshot kapag nagtanong ka, tapos binubura ito.',
+    'Nagpapadala si Robin ng mga screenshot sa model mo para sa mga tanong, job, routine at suhestiyon sa umaga. Hindi niya iniingatan ang mga ito.',
   'settings.macAccessibility': 'Accessibility',
-  'settings.macAccessibilityHelp': 'Kailangan ito ng push-to-talk at ng double tap.',
+  'settings.macAccessibilityHelp':
+    'Kailangan ito ng push-to-talk, ng double tap at ng mga agent job.',
   'settings.macAllowed': 'Pinapayagan',
   'settings.macOpen': 'Buksan',
   'settings.macAllow': 'Payagan…',
@@ -452,7 +455,7 @@ export const fil: Record<MessageKey, string> = {
   'settings.cancel': 'Kanselahin',
   'settings.save': 'I-save',
   'settings.memoryNote':
-    'Text lang, sa computer na ito. Hindi nag-iingat ng screenshot ang OpenRobin.',
+    'Text lang. Hindi nag-iingat ng screenshot ang OpenRobin. Nasa computer na ito ang mga tala: {dir}',
   'mic.denied': 'Tinanggihan ang access sa mikropono. Payagan ito sa system settings mo.',
   'mic.notFound': 'Walang nakitang mikropono. Magsaksak ng isa at subukan ulit.',
   'mic.openFailed': 'Hindi mabuksan ang mikropono: {detail}',
@@ -568,7 +571,7 @@ export const fil: Record<MessageKey, string> = {
   'settings.noIdeas': 'Walang suhestiyon ngayon.',
   'settings.trustAria': 'Pagkatiwalaan ang mga read-only na marka ng {name}',
   'settings.trustWarning':
-    'Pagkatapos, tatakbo nang walang tanong ang mga read-only na tool nito. May panganib ang maling marka.',
+    'Ang server ang nagtatakda ng mga markang ito. Ang maling marka ay magpapatakbo ng tool nang walang tanong.',
   'settings.test': 'I-test',
   'settings.testAria': 'I-test ang {name}',
   'settings.connecting': 'Kumokonekta…',

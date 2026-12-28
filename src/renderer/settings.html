@@ -208,6 +208,7 @@
             placeholder="Model default"
           />
         </div>
+        <p id="voice-models-note" class="muted small"></p>
       </section>
 
       <section id="page-screen" aria-labelledby="h-screen" hidden>
@@ -260,11 +261,9 @@
         <div class="row between" data-setting data-find="settings.findMemory">
           <div class="what">
             <label for="memory-on" data-i18n="settings.rememberMyPreferencesAnd"
-              >Remember my preferences and past chats</label
+              >Remember my preferences and short notes of past chats</label
             >
-            <p id="memory-note" class="muted small" data-i18n="settings.memoryNote">
-              Text only, on this computer. OpenRobin never keeps a screenshot.
-            </p>
+            <p id="memory-note" class="muted small"></p>
           </div>
           <input id="memory-on" type="checkbox" role="switch" aria-describedby="memory-note" />
         </div>
@@ -416,7 +415,8 @@
                 class="muted small"
                 data-i18n="settings.macMicrophoneHelp"
               >
-                Robin hears your question.
+                Robin hears your requests. With Listen for “Robin” on, the microphone stays on while
+                Robin waits.
               </p>
             </div>
             <div class="row">
@@ -437,7 +437,8 @@
             <div class="what">
               <span id="mac-screen-name" data-i18n="settings.macScreen">Screen Recording</span>
               <p id="mac-screen-help" class="muted small" data-i18n="settings.macScreenHelp">
-                Robin takes one screenshot when you ask, then deletes it.
+                Robin sends screenshots to your model for questions, jobs, routines and morning
+                suggestions. It never keeps them.
               </p>
             </div>
             <div class="row">
@@ -468,7 +469,7 @@
                 class="muted small"
                 data-i18n="settings.macAccessibilityHelp"
               >
-                Push-to-talk and the double tap need it.
+                Push-to-talk, the double tap and agent jobs need it.
               </p>
             </div>
             <div class="row">

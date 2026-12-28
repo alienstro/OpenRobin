@@ -546,3 +546,57 @@ describe('search of the settings', () => {
     expect(code).not.toContain('innerHTML')
   })
 })
+
+describe('facts that the user needs to stay safe', () => {
+  it('says when the microphone is on, and how to try the name', () => {
+    expect(en['settings.wakeHint']).toContain('The microphone stays on while Robin waits.')
+    expect(en['settings.wakeHint']).toMatch(/Close Settings to try it\.$/)
+    expect(fil['settings.wakeHint']).toContain('Bukas ang mikropono habang naghihintay si Robin.')
+    expect(fil['settings.wakeHint']).toMatch(/Isara ang Mga Setting para subukan ito\.$/)
+    expect(en['settings.macMicrophoneHelp']).toContain('while Robin waits')
+    expect(fil['settings.macMicrophoneHelp']).toContain('habang naghihintay si Robin')
+  })
+
+  it('names each use of the screen and of Accessibility', () => {
+    expect(en['settings.macScreenHelp']).toMatch(
+      /to your model for questions, jobs, routines and morning suggestions\. .*never keeps/
+    )
+    expect(fil['settings.macScreenHelp']).toMatch(/model mo .*tanong, job, routine .*umaga\./)
+    expect(en['settings.macAccessibilityHelp']).toContain('agent jobs')
+    expect(fil['settings.macAccessibilityHelp']).toContain('agent job')
+  })
+
+  it('shows the prompt of a routine as text in its row', () => {
+    const load = /async function loadRoutines\([\s\S]*?\n}/.exec(ts)?.[0]
+    expect(load).toMatch(/listRow\(r\.name, `[^`]*\$\{r\.prompt\}`/)
+    // listRow writes its texts with textContent, so a prompt is never HTML.
+    expect(/function listRow\([\s\S]*?\n}/.exec(ts)?.[0]).toContain('sub.textContent = help')
+    expect(ts).not.toMatch(/\.title = /)
+  })
+
+  it('shows the folder of the notes as text', () => {
+    expect(ts).toContain("$('memory-note').textContent = t('settings.memoryNote', { dir: m.dir })")
+    for (const catalog of [en, fil]) expect(catalog['settings.memoryNote']).toContain('{dir}')
+    expect(en['settings.rememberMyPreferencesAnd']).toContain('short notes of past chats')
+    expect(fil['settings.rememberMyPreferencesAnd']).toContain('maiikling tala')
+  })
+
+  it('opens Key and models before it says that the key is not saved', () => {
+    expect(ts).toMatch(
+      /if \(!\(await persistTypedKey\(\)\)\) \{[^}]*goTo\('models'\)\s*return say\(saveStatus/
+    )
+  })
+
+  it('shows the model list error on each page with a model', () => {
+    expect(page('models')).toContain('id="models-note"')
+    expect(page('voice')).toContain('id="voice-models-note"')
+    expect(ts).toContain("for (const id of ['models-note', 'voice-models-note'])")
+  })
+
+  it('says who sets the read-only marks, and what a wrong mark does', () => {
+    expect(en['settings.trustWarning']).toBe(
+      'The server sets these marks. A wrong mark lets a tool run with no question.'
+    )
+    expect(fil['settings.trustWarning']).toMatch(/server ang nagtatakda .*maling marka .*tanong\./)
+  })
+})

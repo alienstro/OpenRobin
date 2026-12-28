@@ -21,7 +21,9 @@ The user could not find Permissions, because it was under "Agent jobs".
 - "Find a setting" builds its list from the page at each search. The list thus follows the current
   language and the rows that the system hides. A row can have related words in the catalogs
   (ADR 0004), so that a person finds it with a word that its label does not have.
-- Save stores the changes of all pages at once, as before. A change of page does not drop an edit.
+- Save stores the settings of all pages at once, as before. A change of page does not drop an edit.
+  These store on their own: a key that passes "Test key", the Preferences text, the deletion of
+  notes, the browser link, the apps with their trust switch, and the routines.
 - For Accessibility, "Allow…" opens System Settings together with the macOS prompt. macOS does not
   tell the app if it showed the prompt, so the prompt alone can leave the button with no effect.
 

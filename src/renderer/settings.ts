@@ -347,7 +347,11 @@ $('cancel').addEventListener('click', () => api.close())
 
 $('save').addEventListener('click', async () => {
   say(saveStatus, t('settings.saving'))
-  if (!(await persistTypedKey())) return say(saveStatus, t('settings.keyNotSaved'), 'bad')
+  if (!(await persistTypedKey())) {
+    // Only Key and models shows the reason.
+    goTo('models')
+    return say(saveStatus, t('settings.keyNotSaved'), 'bad')
+  }
   const next: Settings = {
     ...snap.settings,
     chatModel: combos.chat.value,
@@ -530,6 +534,11 @@ $('update-now').addEventListener('click', async () => showUpdate(await api.updat
 $('update-restart').addEventListener('click', () => api.update.restart())
 $('update-open').addEventListener('click', () => api.update.openRelease())
 
+/** Both pages with a model list show why the list is short. */
+function showModelsNote(text: string): void {
+  for (const id of ['models-note', 'voice-models-note']) $(id).textContent = text
+}
+
 async function init(): Promise<void> {
   snap = await api.get()
   const s = snap.settings
@@ -569,10 +578,9 @@ async function init(): Promise<void> {
     live.stt = m.stt
     live.tts = m.tts
     await loadVoices(s.ttsModel, s.ttsVoice)
-    $('models-note').textContent = ''
+    showModelsNote('')
   } catch {
-    $('models-note').textContent =
-      "Couldn't load the model lists (offline?). Your current choices still work."
+    showModelsNote("Couldn't load the model lists (offline?). Your current choices still work.")
   }
 }
 
@@ -627,7 +635,7 @@ function renderHistory(entries: { id: string; at: string; summary: string }[]): 
 async function loadMemory(): Promise<void> {
   const m = await api.getMemory()
   profileBox.value = m.profile
-  $('memory-note').title = m.dir
+  $('memory-note').textContent = t('settings.memoryNote', { dir: m.dir })
   renderHistory(m.history)
 }
 
@@ -705,7 +713,7 @@ async function loadRoutines(): Promise<void> {
         r.schedule.kind === 'daily'
           ? t('settings.routineDaily', { time: r.schedule.time })
           : t('settings.routineStartup')
-      const row = listRow(r.name, when, [
+      const row = listRow(r.name, `${when} · ${r.prompt}`, [
         appButton(t('settings.runNow'), t('settings.runNowAria', { name: r.name }), async () => {
           const err = await api.routines.run(r.id)
           say($('routine-status'), err ?? t('settings.started'), err ? 'bad' : 'ok')
@@ -715,7 +723,6 @@ async function loadRoutines(): Promise<void> {
           void loadRoutines()
         })
       ])
-      row.title = r.prompt
       return listItem(row)
     })
   )

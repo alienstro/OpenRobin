@@ -271,7 +271,7 @@ export const en = {
   'settings.cuaHelp': 'It needs one display and Accessibility permission.',
   'settings.wakeWord': 'Listen for “Robin”',
   'settings.wakeHint':
-    'The microphone stays on. Detection runs on this computer. After the chime, OpenRobin sends your request for transcription.',
+    'The microphone stays on while Robin waits. Detection runs on this computer. After the chime, OpenRobin sends your request for transcription. Close Settings to try it.',
   'onboarding.checkMicrophone': 'Check microphone',
   'onboarding.openMicrophoneSettings': 'Open Microphone settings',
   'onboarding.3ScreenCapture': '3. Screen capture',
@@ -349,7 +349,7 @@ export const en = {
   'settings.onWaylandTheSystem':
     'On Wayland the system gives apps no global key events. There, use the shortcut <kbd>Ctrl+Alt+A</kbd> or the tray menu. On KDE, change both shortcuts in System Settings › Shortcuts.',
   'settings.memory': 'Memory',
-  'settings.rememberMyPreferencesAnd': 'Remember my preferences and past chats',
+  'settings.rememberMyPreferencesAnd': 'Remember my preferences and short notes of past chats',
   'settings.preferencesProfileMd': 'Preferences (PROFILE.md)',
   'settings.savePreferences': 'Save preferences',
   'settings.pastChats': 'Past chats',
@@ -382,11 +382,13 @@ export const en = {
     'Text on a web page or in an email can trick the model. With this on, nothing checks an action before it runs. OpenRobin still never types into a password field, and Esc or Stop still stops the job.',
   'settings.macLets': 'What your Mac lets Robin use',
   'settings.macMicrophone': 'Microphone',
-  'settings.macMicrophoneHelp': 'Robin hears your question.',
+  'settings.macMicrophoneHelp':
+    'Robin hears your requests. With Listen for “Robin” on, the microphone stays on while Robin waits.',
   'settings.macScreen': 'Screen Recording',
-  'settings.macScreenHelp': 'Robin takes one screenshot when you ask, then deletes it.',
+  'settings.macScreenHelp':
+    'Robin sends screenshots to your model for questions, jobs, routines and morning suggestions. It never keeps them.',
   'settings.macAccessibility': 'Accessibility',
-  'settings.macAccessibilityHelp': 'Push-to-talk and the double tap need it.',
+  'settings.macAccessibilityHelp': 'Push-to-talk, the double tap and agent jobs need it.',
   'settings.macAllowed': 'Allowed',
   'settings.macOpen': 'Open',
   'settings.macAllow': 'Allow…',
@@ -433,7 +435,8 @@ export const en = {
   'settings.openTheWelcomeTour': 'Open the tour',
   'settings.cancel': 'Cancel',
   'settings.save': 'Save',
-  'settings.memoryNote': 'Text only, on this computer. OpenRobin never keeps a screenshot.',
+  'settings.memoryNote':
+    'Text only. OpenRobin never keeps a screenshot. The notes are on this computer: {dir}',
   'mic.denied': 'Microphone access was denied. Allow it in your system settings.',
   'mic.notFound': 'No microphone found. Plug one in and try again.',
   'mic.openFailed': "Couldn't open the microphone: {detail}",
@@ -546,7 +549,8 @@ export const en = {
   'settings.showingIdeas.other': 'Showing {n} suggestions.',
   'settings.noIdeas': 'No suggestions now.',
   'settings.trustAria': 'Trust the read-only marks of {name}',
-  'settings.trustWarning': 'Its read-only tools then run with no question. A wrong mark is a risk.',
+  'settings.trustWarning':
+    'The server sets these marks. A wrong mark lets a tool run with no question.',
   'settings.test': 'Test',
   'settings.testAria': 'Test {name}',
   'settings.connecting': 'Connecting…',
