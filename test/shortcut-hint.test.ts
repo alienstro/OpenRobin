@@ -64,7 +64,7 @@ describe('overlay reminder', () => {
 
 describe('settings window', () => {
   it('has the checkbox on the On screen page', () => {
-    expect(onScreen).toMatch(/<input id="shortcut-hint" type="checkbox" \/>/)
+    expect(onScreen).toMatch(/<input id="shortcut-hint" type="checkbox" role="switch" \/>/)
     expect(onScreen).toContain('data-i18n="settings.showShortcutHint"')
   })
 

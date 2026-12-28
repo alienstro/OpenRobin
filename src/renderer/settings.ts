@@ -174,6 +174,8 @@ class ModelCombo {
     }
     this.list.replaceChildren(...frag)
     this.list.hidden = false
+    // The list of a low field, such as Voice, would end under the Save bar.
+    this.list.scrollIntoView({ block: 'nearest' })
     this.input.setAttribute('aria-expanded', 'true')
     if (this.active >= 0)
       this.input.setAttribute('aria-activedescendant', `${this.input.id}-opt-${this.active}`)
@@ -229,6 +231,12 @@ function say(el: HTMLElement, text: string, kind: 'ok' | 'bad' | '' = ''): void 
   el.className = `status ${kind}`
 }
 
+/** The answer of an Add form. It is under the form, so it can be below the edge of the page. */
+function sayAdded(el: HTMLElement, err: string | null, done: string): void {
+  say(el, err || done, err ? 'bad' : 'ok')
+  el.scrollIntoView({ block: 'nearest' })
+}
+
 async function loadVoices(ttsModel: string, current: string): Promise<void> {
   let voices: string[] | null = null
   try {
@@ -244,11 +252,17 @@ async function loadVoices(ttsModel: string, current: string): Promise<void> {
   voiceSelect.value = voiceInput.value = voice
 }
 
+const robinNote = document.querySelector('.menu .note') as HTMLElement
+function showRobinNote(): void {
+  robinNote.hidden = snap.key.source !== 'none'
+}
+
 function keyHelp(): void {
   const k = snap.key
+  showRobinNote()
   if (k.source === 'stored') say(keyStatus, t('settings.keyInKeychain'), 'ok')
   else if (k.source === 'env') say(keyStatus, t('settings.keyFromEnv'))
-  else say(keyStatus, k.canStore ? t('settings.noKey') : keychainWarning())
+  else say(keyStatus, k.canStore ? t('settings.noKey') : keychainWarning(), 'bad')
   if (!k.canStore && k.source !== 'stored') keyStatus.className = 'status bad'
 }
 
@@ -264,6 +278,7 @@ async function persistTypedKey(): Promise<boolean> {
   }
   keyInput.value = ''
   snap.key.source = 'stored'
+  showRobinNote()
   return true
 }
 
@@ -364,7 +379,10 @@ const pttInUse = (): readonly string[] => resolvePtt(draft.ptt, onHook())
 function showKeys(): void {
   const custom = snap.hotkey.custom && snap.hotkey.path !== 'portal'
   if (custom) $('hotkey').textContent = chordLabel(pttInUse(), snap.hotkey.mac)
-  $('ptt-change').hidden = $('ptt-reset').hidden = !custom
+  $('ptt-change').hidden = !custom
+  // Reset has no use while the default keys are in use, unless it clears an error.
+  $('ptt-reset').hidden = !custom || !(draft.ptt.length || keyErrors.ptt)
+  $('ask-reset').hidden = !(draft.ask.length || keyErrors.ask)
   $('ask-keys').textContent = chordLabel(resolveAsk(draft.ask), snap.hotkey.mac)
   const askHidden = !snap.hotkey.custom || typedSelect.value !== 'custom'
   $('ask-row').hidden = keyStatusOf('ask').hidden = askHidden
@@ -376,6 +394,8 @@ function showHotkey(): void {
   $('hotkey').textContent = snap.hotkey.label
   $('hotkey-status').textContent = snap.hotkey.status
   $('typed-status').textContent = snap.typedStatus
+  // The system owns the keys on Wayland only, and there the user cannot record keys (ADR 0019).
+  $('wayland-note').hidden = snap.hotkey.custom
   $('hotkey-how').setAttribute(
     'data-i18n',
     snap.hotkey.toggle ? 'settings.pressItToStart' : 'settings.holdItWhileYou'
@@ -443,6 +463,8 @@ for (const w of ['ptt', 'ask'] as const) {
   $(`${w}-reset`).addEventListener('click', () => {
     stopRecording()
     draft[w] = []
+    // Reset hides itself, so the focus goes to its neighbour.
+    $(`${w}-change`).focus()
     setKeyError(w, '')
   })
 }
@@ -458,6 +480,7 @@ function showUpdate(u: UpdateState): void {
   const open = $<HTMLButtonElement>('update-open')
   restart.hidden = u.phase !== 'ready'
   open.hidden = u.phase !== 'available'
+  $('update-note').hidden = u.phase === 'current'
   $<HTMLButtonElement>('update-now').disabled = u.kind === 'none' || u.phase === 'checking'
   if (u.kind === 'none') {
     $('update-note').textContent = t('settings.update.none')
@@ -530,29 +553,45 @@ async function init(): Promise<void> {
 const profileBox = $<HTMLTextAreaElement>('profile')
 const historyList = $<HTMLUListElement>('history')
 
+/** One row of a list: a name with its help text on the left, and the controls on the right. */
+function listRow(
+  name: string,
+  help: string,
+  controls: HTMLElement[],
+  tag: 'div' | 'label' = 'div'
+): HTMLElement {
+  const row = document.createElement(tag)
+  row.className = 'row between'
+  const what = document.createElement('span')
+  what.className = 'what'
+  const sub = document.createElement('small')
+  sub.className = 'muted small'
+  sub.textContent = help
+  what.append(name, sub)
+  const group = document.createElement('span')
+  group.className = 'row'
+  group.append(...controls)
+  row.append(what, group)
+  return row
+}
+
+function listItem(...rows: HTMLElement[]): HTMLLIElement {
+  const li = document.createElement('li')
+  li.append(...rows)
+  return li
+}
+
 function renderHistory(entries: { id: string; at: string; summary: string }[]): void {
   $('history-empty').hidden = entries.length > 0
   historyList.replaceChildren(
     ...[...entries].reverse().map((e) => {
-      const li = document.createElement('li')
-      const when = document.createElement('span')
-      when.className = 'when'
-      when.textContent = e.at.slice(0, 10)
-      const what = document.createElement('span')
-      what.className = 'what'
-      what.textContent = e.summary
-      const del = document.createElement('button')
-      del.type = 'button'
-      del.className = 'secondary'
-      del.textContent = t('settings.delete')
-      del.setAttribute('aria-label', t('settings.deleteNote', { date: e.at.slice(0, 10) }))
-      del.addEventListener('click', async () => {
+      const date = e.at.slice(0, 10)
+      const del = appButton(t('settings.delete'), t('settings.deleteNote', { date }), async () => {
         await api.deleteMemoryEntry(e.id)
         void loadMemory()
         void loadApps()
       })
-      li.append(when, what, del)
-      return li
+      return listItem(listRow(e.summary, date, [del]))
     })
   )
 }
@@ -560,7 +599,7 @@ function renderHistory(entries: { id: string; at: string; summary: string }[]): 
 async function loadMemory(): Promise<void> {
   const m = await api.getMemory()
   profileBox.value = m.profile
-  $('memory-note').textContent = t('settings.memoryNote', { dir: ` (${m.dir})` })
+  $('memory-note').title = m.dir
   renderHistory(m.history)
 }
 
@@ -634,16 +673,11 @@ async function loadRoutines(): Promise<void> {
   $('routines-empty').hidden = list.length > 0
   routineList.replaceChildren(
     ...list.map((r) => {
-      const li = document.createElement('li')
-      const what = document.createElement('span')
-      what.className = 'what'
       const when =
         r.schedule.kind === 'daily'
           ? t('settings.routineDaily', { time: r.schedule.time })
           : t('settings.routineStartup')
-      what.textContent = `${r.name} (${when}): ${r.prompt}`
-      li.append(
-        what,
+      const row = listRow(r.name, when, [
         appButton(t('settings.runNow'), t('settings.runNowAria', { name: r.name }), async () => {
           const err = await api.routines.run(r.id)
           say($('routine-status'), err ?? t('settings.started'), err ? 'bad' : 'ok')
@@ -652,8 +686,9 @@ async function loadRoutines(): Promise<void> {
           await api.routines.remove(r.id)
           void loadRoutines()
         })
-      )
-      return li
+      ])
+      row.title = r.prompt
+      return listItem(row)
     })
   )
 }
@@ -667,9 +702,9 @@ $('routine-add').addEventListener('click', async () => {
     kind: routineKind.value as 'daily' | 'startup',
     time: $<HTMLInputElement>('routine-time').value
   })
-  if (err) return say($('routine-status'), err, 'bad')
+  sayAdded($('routine-status'), err, t('settings.saved'))
+  if (err) return
   name.value = prompt.value = ''
-  say($('routine-status'), t('settings.saved'), 'ok')
   void loadRoutines()
 })
 
@@ -700,20 +735,16 @@ function appButton(label: string, aria: string, onClick: () => void): HTMLButton
   return b
 }
 
-/** The "Trust read-only marks" box of one server. It is off until the user turns it on. */
+/** The "Trust the read-only marks" switch of one server. It is off until the user turns it on. */
 function trustToggle(id: string, name: string, on: boolean): HTMLElement {
-  const wrap = document.createElement('label')
-  wrap.className = 'small trust'
+  const label = t('settings.trustAria', { name })
   const box = document.createElement('input')
   box.type = 'checkbox'
+  box.setAttribute('role', 'switch')
   box.checked = on
-  box.setAttribute('aria-label', t('settings.trustAria', { name }))
+  box.setAttribute('aria-label', label)
   box.addEventListener('change', () => void api.mcp.setTrust(id, box.checked))
-  const warn = document.createElement('span')
-  warn.className = 'muted'
-  warn.textContent = t('settings.trustWarning')
-  wrap.append(box, warn)
-  return wrap
+  return listRow(label, t('settings.trustWarning'), [box], 'label')
 }
 
 async function loadApps(): Promise<void> {
@@ -721,15 +752,7 @@ async function loadApps(): Promise<void> {
   $('apps-empty').hidden = list.length > 0
   appsList.replaceChildren(
     ...list.map((s) => {
-      const li = document.createElement('li')
-      const what = document.createElement('span')
-      what.className = 'what'
       const where = s.transport === 'stdio' ? [s.command, ...s.args].join(' ') : s.url
-      what.textContent = t('settings.appLine', {
-        name: s.name,
-        kind: t(s.transport === 'stdio' ? 'settings.appCommand' : 'settings.appAddress'),
-        where
-      })
       const buttons: HTMLButtonElement[] = [
         appButton(t('settings.test'), t('settings.testAria', { name: s.name }), async () => {
           say($('app-status'), t('settings.connecting'), 'ok')
@@ -757,8 +780,7 @@ async function loadApps(): Promise<void> {
           void loadApps()
         })
       )
-      li.append(what, ...buttons, trustToggle(s.id, s.name, s.trustReadOnly))
-      return li
+      return listItem(listRow(s.name, where, buttons), trustToggle(s.id, s.name, s.trustReadOnly))
     })
   )
 }
@@ -772,9 +794,9 @@ $('app-add').addEventListener('click', async () => {
     auth: appAuth.value as 'none' | 'token' | 'oauth',
     token: appToken.value
   })
-  if (err) return say($('app-status'), err, 'bad')
+  sayAdded($('app-status'), err, t('settings.appAdded'))
+  if (err) return
   name.value = target.value = appToken.value = ''
-  say($('app-status'), t('settings.appAdded'), 'ok')
   void loadApps()
 })
 
@@ -793,6 +815,8 @@ const menuLinks = [...document.querySelectorAll<HTMLAnchorElement>('.menu a')]
 function openPage(id: string): void {
   // A hidden recorder would still take each key.
   cancelRecording()
+  // A refused key blocks Save, and only Voice and keys shows why. The draft keeps the old keys.
+  for (const w of ['ptt', 'ask'] as const) if (keyErrors[w]) setKeyError(w, '')
   markCurrent(menuLinks, showPage(pages, `page-${id}`))
   content.scrollTop = 0
 }

@@ -8,6 +8,7 @@ import { FALLBACK_MODELS, filterModels, suggestions } from '../src/shared/models
 // The Marker settings window: a side menu in three groups (issue 29, part of 27).
 const html = readFileSync('src/renderer/settings.html', 'utf8')
 const css = readFileSync('src/renderer/settings.css', 'utf8')
+const ts = readFileSync('src/renderer/settings.ts', 'utf8')
 const tokens = readFileSync('src/renderer/tokens.css', 'utf8')
 const menu = /<nav\s+class="menu"[\s\S]*?<\/nav>/.exec(html)?.[0] ?? ''
 const rule = (selector: string): string =>
@@ -46,11 +47,17 @@ describe('settings side menu', () => {
   })
 
   it('shows the robin note in Kalam at the bottom of the menu', () => {
-    expect(menu).toMatch(/<p class="note" data-i18n="settings\.robinNote">[^<]*<\/p>\s*<\/nav>/)
+    expect(menu).toMatch(
+      /<p class="note" data-i18n="settings\.robinNote" hidden>[^<]*<\/p>\s*<\/nav>/
+    )
     expect(rule('.note')).toContain('var(--font-note)')
     expect(rule('.note')).toContain('rotate(-2deg)')
     // Kalam is only the voice of the robin (ADR 0006).
     expect(css.match(/var\(--font-note\)/g)).toHaveLength(1)
+  })
+
+  it('shows the robin note only when no key exists', () => {
+    expect(ts).toMatch(/robinNote\.hidden = snap\.key\.source !== 'none'/)
   })
 
   it('marks the current link with the highlighter', () => {
@@ -106,9 +113,9 @@ describe('settings window look', () => {
     expect(badge).toContain('background: transparent')
   })
 
-  it('keeps the side-menu layout off the tour, which also loads settings.css', () => {
+  it('keeps the side-menu layout in the scope of the settings window', () => {
     expect(html).toContain('<body class="settings">')
-    expect(rule('body.settings')).toContain('grid-template-columns: 240px')
+    expect(rule('body.settings')).toContain('grid-template-columns: 184px')
     expect(css).not.toMatch(/(^|\n)(main|section \+ section)\s*{/)
     // :where() keeps the old specificity, so a plain rule in onboarding.css still wins (#30).
     expect(rule('main:where(.tour)')).toContain('max-width: 560px')
@@ -116,16 +123,32 @@ describe('settings window look', () => {
     expect(rule(':where(.tour) ~ .foot')).toContain('position: fixed')
   })
 
-  it('draws each checkbox in pen blue, the trust checkbox of an app too', () => {
-    expect(css).toMatch(
-      /\ninput\[type='checkbox'\],\s*input\[type='radio'\]\s*{\s*accent-color: var\(--pen\);/
-    )
-    expect(rule('#apps .trust')).toContain('font-weight: 400')
+  it('draws each check box as a switch, with a focus ring', () => {
+    const boxes = [...html.matchAll(/<input[^>]*type="checkbox"[^>]*>/g)].map((m) => m[0])
+    expect(boxes.length).toBeGreaterThan(10)
+    // The Smart commands are a set of choices, so they stay check boxes, in pen blue.
+    expect(css).toMatch(/\ninput\[type='checkbox'\],[^{]*{\s*accent-color: var\(--pen\)/)
+    for (const b of boxes) expect(b.includes('role="switch"'), b).toBe(!b.includes('id="smart-'))
+    expect(/function trustToggle\([\s\S]*?\n}/.exec(ts)?.[0]).toContain("'role', 'switch'")
+    const box = ".settings input[role='switch']"
+    expect(rule(box)).toContain('appearance: none')
+    // The knob moves, so the state does not depend on colour only.
+    expect(rule(`${box}:checked::after`)).toMatch(/left: \d+px/)
+    expect(css).toMatch(/\ninput:focus-visible,[^{]*{\s*outline: var\(--focus-ring\)/)
+    expect(css).toMatch(/input\[role='switch'\]:disabled\s*{[^}]*opacity: 0\.5/)
   })
 
-  it('opens the settings window wide enough for the side menu', () => {
+  it('opens at 720 × 624, so each page fits', () => {
     const main = readFileSync('src/main/settings-window.ts', 'utf8')
-    expect(Number(/minWidth: (\d+)/.exec(main)?.[1])).toBeGreaterThanOrEqual(760)
+    for (const option of [
+      'width: 720',
+      'height: 624',
+      'minWidth: 720',
+      'minHeight: 480',
+      'useContentSize: true'
+    ]) {
+      expect(main).toMatch(new RegExp(`\\b${option},`))
+    }
   })
 })
 
@@ -287,8 +310,29 @@ describe('pages of the compact window', () => {
   })
 
   it('stops the key recorder when another page opens', () => {
-    const ts = readFileSync('src/renderer/settings.ts', 'utf8')
     expect(/function openPage\([\s\S]*?\n}/.exec(ts)?.[0]).toContain('cancelRecording()')
+  })
+
+  it('clears the refused keys when another page opens, so Save works there', () => {
+    expect(/function openPage\([\s\S]*?\n}/.exec(ts)?.[0]).toMatch(
+      /for \(const w of \['ptt', 'ask'\] as const\) if \(keyErrors\[w\]\) setKeyError\(w, ''\)/
+    )
+  })
+
+  it('keeps each Add form closed, and its status outside, where Test and Run now show it', () => {
+    for (const [id, field, status] of [
+      ['apps', 'app-name', 'app-status'],
+      ['routines', 'routine-name', 'routine-status']
+    ] as const) {
+      const form = /<details>[\s\S]*?<\/details>/.exec(page(id))?.[0] ?? ''
+      expect(form).toContain(`id="${field}"`)
+      expect(form).not.toContain(`id="${status}"`)
+    }
+  })
+
+  it('tells on Key and models where the voice settings are', () => {
+    expect(page('models')).toContain('data-i18n="settings.soundsElsewhere"')
+    expect(en['settings.soundsElsewhere']).toBe('To change how Robin sounds, open Voice and keys.')
   })
 
   const pages = (): { id: string; hidden: boolean }[] =>

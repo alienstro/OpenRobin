@@ -266,11 +266,12 @@ export function openSettings(): BrowserWindow {
     return win
   }
   win = new BrowserWindow({
-    // The side menu takes 240px of the width (issue 29).
-    width: 880,
-    height: 780,
-    minWidth: 760,
-    minHeight: 560,
+    // Each page fits this content size in its default state, in English.
+    width: 720,
+    height: 624,
+    minWidth: 720,
+    minHeight: 480,
+    useContentSize: true,
     title: t('window.settings'),
     backgroundColor: '#ffffff',
     autoHideMenuBar: true,

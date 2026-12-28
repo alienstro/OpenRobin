@@ -38,7 +38,7 @@ model: {"type":"tool","server":"notes","tool":"write_note","args":{...}}
   from the tool list of the server. No mark means "not read-only".
 - A `readOnlyHint` is only a hint from the server, not a promise. Page text or tool text can choose
   the arguments of a read-only tool, so a "read-only" `fetch` can send data to a third party.
-  Therefore the setting **Trust read-only marks from this server** is **off by default** for each
+  Therefore the setting **Trust the read-only marks of** (the app) is **off by default** for each
   server. While it is off, every tool call of that server shows the prompt. When you turn it on,
   the read-only tools of that server run with no prompt. Other tools of that server still ask.
   Settings shows a warning next to the setting.
