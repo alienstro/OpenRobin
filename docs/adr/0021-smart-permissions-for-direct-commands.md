@@ -14,7 +14,7 @@ as one job action with no model request, but each one still asks.
 
 ## Decision
 
-- Settings › Agent jobs › **Permissions** has three modes: **Ask** (default), **Smart permissions**
+- Settings › **Permissions** has three modes: **Ask me** (default), **Smart**
   and **Always allow**. The setting is `agentPermissionMode`.
 - Smart permissions has one switch for each category (`agentSmart`): navigation, app launches,
   media controls and web searches. All four are on by default. The mode itself is off by default.

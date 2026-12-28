@@ -77,7 +77,7 @@ extension. The steps are in [browser-extension.md](browser-extension.md).
 ## Updates
 
 - **Linux AppImage:** the app checks for a new version at start and once a day, and loads it in the
-  background. It asks before it restarts. You can turn the checks off in Settings › Updates, and
+  background. It asks before it restarts. You can turn the checks off in Settings › General, and
   press **Check now** at any time.
 - **macOS:** the app has no Apple signature, so it cannot update itself. It shows "A new version is
   out" with a link. Download the new `.dmg` from that link.

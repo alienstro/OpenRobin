@@ -45,7 +45,7 @@ Translate the catalog and the browser extension messages. Do **not** translate:
    (the browser uses `pt_BR` with an underscore) and translate the `message` values.
 4. Run `npm run check`. The test `catalogs` finds a key that English lacks, a missing or extra
    `{marker}`, and an empty text.
-5. Start the app (`npm run dev`), choose the language in Settings › Language, and look at each
+5. Start the app (`npm run dev`), choose the language in Settings › General, and look at each
    window: the overlay, the typed question box, the tour, Settings, the jobs window and the tray menu.
 
 ## The voice follows the language

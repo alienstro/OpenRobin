@@ -2,7 +2,7 @@
 
 A ring, box, arrow or line stays on its target when the window scrolls or moves. The shape does
 not fade after 6 seconds. It stays until the target is gone, a new question starts, or 45 seconds
-pass. Settings › Talking has a switch.
+pass. Settings › On screen has a switch.
 
 ## How it works
 

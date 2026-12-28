@@ -15,6 +15,7 @@ import {
 import { browserStatus, installBrowserHost, startPairing, unpairAll } from './browser'
 import { listRoutines, morningNow, removeRoutine, runNow, saveRoutine } from './routines/ipc'
 import { listServers, removeServer, saveServer, setTrust, signIn, testServer } from './mcp/ipc'
+import { knownPane, permissions, requestMacPermission } from './mac-permissions'
 import { clearApiKey, getApiKey, keyStatus, saveApiKey } from './keystore'
 import { applyTypedTrigger, stopTypedTrigger, typedStatus } from './key-trigger'
 import { keysProblem, rebindKeys } from './rebind'
@@ -183,6 +184,8 @@ export function registerSettingsIpc(): void {
     return { settings: saved, error }
   })
   handle(IPC.keysPause, (paused: unknown) => pauseKeys(paused === true))
+  handle(IPC.macPermissions, () => permissions())
+  handle(IPC.macRequest, (pane: unknown) => requestMacPermission(knownPane(pane)))
   handle(IPC.keySave, async (key: unknown): Promise<string | null> => {
     try {
       await saveApiKey(String(key))
@@ -266,11 +269,12 @@ export function openSettings(): BrowserWindow {
     return win
   }
   win = new BrowserWindow({
-    // The side menu takes 240px of the width (issue 29).
-    width: 880,
-    height: 780,
-    minWidth: 760,
-    minHeight: 560,
+    // Each page fits this content size in its default state, in English.
+    width: 720,
+    height: 624,
+    minWidth: 720,
+    minHeight: 480,
+    useContentSize: true,
     title: t('window.settings'),
     backgroundColor: '#ffffff',
     autoHideMenuBar: true,

@@ -27,7 +27,7 @@
     "message": "Payagan ang access sa mga page"
   },
   "pairHelp": {
-    "message": "Sa OpenRobin, buksan ang Settings › Browser at pindutin ang <b>Pair</b>. I-type dito ang 6 na digit.",
+    "message": "Sa OpenRobin, buksan ang Settings › Browser at mga app at pindutin ang <b>Pair</b>. I-type dito ang 6 na digit.",
     "description": "The word Pair is bold. Keep the b tags."
   },
   "codeLabel": {

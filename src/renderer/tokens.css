@@ -127,6 +127,7 @@
 /* Values of the settings window (issue 29). */
 :root {
   --pen-tint: #eef2f8;
+  --switch-off: #6b7788;
   --shadow-list: 0 12px 28px rgb(23 32 43 / 18%);
   /* The highlighter as a stroke behind the text, for the current choice (ADR 0006). */
   --highlighter-mark: linear-gradient(
@@ -137,7 +138,6 @@
   );
   --text-caption: 13px;
   --text-control: 15px;
-  --text-brand: 18px;
   --text-note: 19px;
   --text-heading: 21px;
 }

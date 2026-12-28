@@ -27,7 +27,7 @@
     "message": "Allow access to pages"
   },
   "pairHelp": {
-    "message": "In OpenRobin, open Settings › Browser and press <b>Pair</b>. Type the 6 digits here.",
+    "message": "In OpenRobin, open Settings › Browser and apps and press <b>Pair</b>. Type the 6 digits here.",
     "description": "The word Pair is bold. Keep the b tags."
   },
   "codeLabel": {

@@ -1,5 +1,5 @@
-/* The Marker settings window: a side menu and one scroll area of sections (issue 29).
-   The tour (onboarding.html) also loads this file, so the layout of each window has its own scope. */
+/* The Marker settings window: a side menu and one page at a time (issue 29).
+   The tour links only onboarding.css (ADR 0006). */
 * {
   box-sizing: border-box;
 }
@@ -12,7 +12,7 @@ body {
 }
 body.settings {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: 184px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
   height: 100vh;
   overflow: hidden;
@@ -23,21 +23,37 @@ body.settings {
   grid-row: 1 / 3;
   display: flex;
   flex-direction: column;
-  padding: 24px 16px;
+  padding: 14px 10px;
   overflow-y: auto;
   background: var(--panel);
   border-right: 1px solid var(--rule);
 }
 .brand {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
-  margin: 0 0 8px;
-  font-size: var(--text-brand);
+  margin: 0 0 10px;
+  padding: 0 4px;
+  font-size: var(--text-lead);
   font-weight: 700;
 }
+.find {
+  position: relative;
+}
+.settings .menu .find input {
+  padding: 0 8px 0 32px;
+}
+/* A screen reader reads the number of matches. */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 .group {
-  margin: 20px 0 4px;
+  margin: 12px 0 2px;
   padding: 0 8px;
   font-size: var(--text-caption);
   font-weight: 700;
@@ -51,8 +67,8 @@ body.settings {
 .menu a {
   display: flex;
   align-items: center;
-  min-height: 40px;
-  padding: 6px 8px;
+  min-height: 30px;
+  padding: 3px 8px;
   border-radius: var(--radius);
   color: var(--ink);
   font-size: var(--text-control);
@@ -78,21 +94,13 @@ body.settings {
   transform: rotate(-2deg);
 }
 
-/* ---- sections ---- */
+/* ---- pages ---- */
 .settings main {
   overflow-y: auto;
-  /* The space under the last section lets each section reach the top, so the menu marks it (issue 29). */
-  padding: 0 40px calc(100vh - 200px);
+  padding: 16px 24px 20px;
 }
 .settings main > section {
   max-width: 640px;
-  padding: 26px 0;
-}
-.settings section + section {
-  border-top: 1px solid var(--rule);
-}
-.settings section > button {
-  margin-top: 12px;
 }
 h1,
 h2 {
@@ -100,53 +108,47 @@ h2 {
   margin: 0;
 }
 .settings h2 {
-  margin-bottom: 14px;
+  margin-bottom: 6px;
   font-size: var(--text-heading);
-  /* A menu link scrolls the h2 into view, with the rule line of its section (issue 29). */
-  scroll-margin-top: 26px;
 }
-h3 {
-  margin: 20px 0 8px;
-  font-size: var(--text-control);
+.settings h3 {
+  margin: 16px 0 2px;
+  font-size: var(--text-body);
   font-weight: 700;
+  color: var(--muted);
+}
+.settings h2 + h3 {
+  margin-top: 4px;
 }
 label {
   display: block;
-  margin: 16px 0 6px;
+}
+.settings label {
   font-size: var(--text-control);
-  font-weight: 700;
 }
-label:first-of-type {
-  margin-top: 0;
+.settings h3 label {
+  font-size: inherit;
 }
-.model-row {
-  display: grid;
-  grid-template-columns: 170px minmax(0, 1fr);
-  gap: 12px;
-  align-items: center;
-  margin-top: 12px;
-}
-.model-row label {
-  margin: 0;
-}
-input[type='password'],
-input[type='text'],
-input[type='time'],
-select {
+.settings input:not([type='checkbox'], [type='radio']),
+.settings select {
   width: 100%;
-  min-height: 44px;
-  padding: 0 12px;
+  min-height: 34px;
+  padding: 0 10px;
   border-radius: var(--radius);
   border: 1px solid var(--field-border);
   background: var(--paper);
   color: var(--ink);
   font: inherit;
-  font-size: var(--text-control);
 }
-textarea {
+.settings input[type='time'] {
+  width: 132px;
+}
+.settings textarea {
+  display: block;
   width: 100%;
-  min-height: 120px;
-  padding: 10px 12px;
+  min-height: 72px;
+  margin-top: 6px;
+  padding: 8px 10px;
   border-radius: var(--radius);
   border: 1px solid var(--field-border);
   background: var(--paper);
@@ -161,6 +163,7 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 button:focus-visible,
+summary:focus-visible,
 a:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);
@@ -171,32 +174,65 @@ a:focus-visible {
   gap: 8px;
   align-items: center;
 }
-.settings .row {
-  margin-top: 12px;
+/* The display of .row beats the hidden attribute, and showKeys hides the ask-box row (ADR 0019). */
+.settings .row[hidden] {
+  display: none;
 }
-.row > input {
-  flex: 1 1 200px;
+/* One setting: its text on the left, its control on the right. A long text wraps the control. */
+.settings .row.between {
+  gap: 6px 16px;
+  min-height: 42px;
+  padding: 6px 0;
+}
+.settings .row.between + .row.between,
+.settings .row.between + p + .row.between {
+  border-top: 1px solid var(--rule);
+}
+.settings .row.between > :last-child {
+  margin-left: auto;
+}
+.settings .row.between > select {
+  width: auto;
+  min-width: 150px;
+  max-width: 100%;
+}
+.settings .row.between > .wide {
+  flex: 0 1 320px;
   min-width: 0;
 }
-.row.between {
-  justify-content: space-between;
+.settings .wide > input {
+  flex: 1 1 120px;
+  min-width: 0;
 }
-button {
-  min-height: 44px;
-  padding: 0 18px;
+.what {
+  flex: 1 1 140px;
+  min-width: 0;
+  font-size: var(--text-control);
+  overflow-wrap: anywhere;
+}
+.settings .row .row,
+.settings .row.end {
+  justify-content: flex-end;
+}
+.settings .row.end {
+  margin-top: 6px;
+}
+.settings button {
+  min-height: 34px;
+  padding: 0 14px;
   border-radius: var(--radius);
   border: 1px solid var(--field-border);
   background: var(--paper);
   color: var(--ink);
-  font: 700 var(--text-control) var(--font-body);
+  font: 700 var(--text-body) var(--font-body);
   cursor: pointer;
 }
-button.primary {
+.settings button.primary {
   background: var(--pen);
   border-color: var(--pen);
   color: var(--paper);
 }
-button.danger {
+.settings button.danger {
   background: transparent;
   border-color: var(--danger);
   color: var(--danger);
@@ -208,21 +244,27 @@ button:disabled {
 .muted {
   color: var(--muted);
 }
-.small {
-  margin: 8px 0 0;
-  font-size: var(--text-body);
+.settings .small,
+.settings .status {
+  margin: 4px 0 0;
+  font-size: var(--text-caption);
+}
+.settings .row .small,
+.settings .row .status,
+.settings .status:empty,
+.settings .small:empty {
+  margin: 0;
+}
+.what small {
+  display: block;
+}
+#language-voice-note {
+  margin-bottom: 6px;
 }
 a {
   color: var(--pen);
 }
-.status {
-  margin: 8px 0 0;
-  min-height: 1.4em;
-}
-.row .status {
-  margin: 0;
-}
-.status.ok {
+.ok {
   color: var(--ok);
 }
 .status.bad {
@@ -230,26 +272,203 @@ a {
 }
 kbd {
   font: 700 var(--text-caption) var(--font-body);
-  padding: 4px 10px;
+  padding: 4px 9px;
   border-radius: var(--radius);
   background: var(--paper);
   border: 1px solid var(--field-border);
 }
-label.check {
+p kbd {
+  padding: 0 4px;
+}
+#browser-code {
+  font-size: var(--text-heading);
+}
+
+/* ---- Search results ---- */
+#results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#results li {
+  border-top: 1px solid var(--rule);
+}
+#results button {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 42px;
+  padding: 6px 0;
+  border: 0;
+  font-size: var(--text-control);
+  font-weight: 400;
+  text-align: left;
+}
+#results button:hover {
+  text-decoration: underline;
+}
+#results .small {
+  flex: none;
+  margin: 0;
+}
+#no-match-text {
+  margin: 8px 0 0;
+  font-size: var(--text-control);
+  overflow-wrap: anywhere;
+}
+
+/* ---- Permissions ---- */
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+legend {
+  padding: 0;
+  font-size: var(--text-control);
+}
+.segments {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 6px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius);
+}
+.segments label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 34px;
+  border-radius: var(--radius);
+  font-size: var(--text-body);
+}
+.segments label + label {
+  border-left: 1px solid var(--field-border);
+  border-radius: 0;
+}
+/* The radio button covers its label, so the label draws the focus ring. */
+.segments input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.segments label:has(:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.segments :checked + span {
+  font-weight: 700;
+  background: var(--highlighter-mark);
+}
+.cells {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 6px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+.cells label {
   display: flex;
   gap: 10px;
-  align-items: center;
-  min-height: 44px;
-  margin: 0;
-  font-weight: 400;
+  align-items: flex-start;
+  padding: 8px 10px;
+  cursor: pointer;
 }
-label.check input {
-  width: 18px;
-  height: 18px;
+.cells label:nth-child(even) {
+  border-left: 1px solid var(--rule);
+}
+.cells label:nth-child(n + 3) {
+  border-top: 1px solid var(--rule);
+}
+.settings .cells .small {
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: 1.35;
+}
+#mac-section + .row.between {
+  border-top: 1px solid var(--rule);
+}
+#mac-section[hidden] + .row.between {
+  margin-top: 10px;
+}
+/* The Smart commands need the space, so the rows below them show only their names. */
+#smart-box:not([hidden]) ~ * .what .small {
+  display: none;
+}
+#always-warning,
+.warn {
+  color: var(--warn);
 }
 input[type='checkbox'],
 input[type='radio'] {
   accent-color: var(--pen);
+}
+/* An on/off setting. The knob shows the state without the colour. */
+.settings input[role='switch'] {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 22px;
+  margin: 0;
+  border-radius: 11px;
+  background: var(--switch-off);
+  cursor: pointer;
+}
+.settings input[role='switch']::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--paper);
+}
+.settings input[role='switch']:checked {
+  background: var(--pen);
+}
+.settings input[role='switch']:checked::after {
+  left: 17px;
+}
+.settings input[role='switch']:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---- Add forms ---- */
+summary {
+  width: fit-content;
+  margin-top: 4px;
+  padding: 4px 0;
+  color: var(--pen);
+  font-size: var(--text-control);
+  font-weight: 700;
+  cursor: pointer;
+}
+.form {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 8px 12px;
+  align-items: center;
+  padding: 6px 0;
+}
+.form > :not(label) {
+  grid-column: 2;
+}
+.form > button {
+  justify-self: start;
+}
+.form .row select {
+  flex: 1 1 180px;
+  width: auto;
 }
 
 /* ---- Cancel and Save bar ---- */
@@ -263,7 +482,7 @@ input[type='radio'] {
   border-top: 1px solid var(--rule);
 }
 .settings .foot {
-  padding: 14px 40px;
+  padding: 10px 24px;
 }
 .foot .status {
   margin: 0 auto 0 0;
@@ -310,33 +529,25 @@ main:where(.tour) {
 .combo .field {
   position: relative;
 }
-.combo svg.search {
+svg.search {
   position: absolute;
-  left: 12px;
-  top: 14px;
+  left: 10px;
+  top: 9px;
   width: 16px;
   height: 16px;
   color: var(--muted);
   pointer-events: none;
 }
-.combo input {
-  width: 100%;
-  min-height: 44px;
-  padding: 0 44px 0 36px;
-  border-radius: var(--radius);
-  border: 1px solid var(--field-border);
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--text-control);
+.settings .combo input {
+  padding: 0 32px 0 34px;
 }
-.combo .chevron {
+.settings .combo .chevron {
   position: absolute;
   top: 0;
   right: 0;
   display: grid;
   place-items: center;
-  width: 44px;
+  width: 32px;
   height: 100%;
   min-height: 0;
   padding: 0;
@@ -388,27 +599,21 @@ main:where(.tour) {
 .combo .text {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .combo .name {
-  display: block;
-  width: fit-content;
-  max-width: 100%;
   font-size: var(--text-control);
   font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .combo li[aria-selected='true'] .name {
   background: var(--highlighter-mark);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 .combo .mid {
   display: block;
   font-size: var(--text-caption);
   color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .combo .badge {
   flex: none;
@@ -435,42 +640,13 @@ main:where(.tour) {
 
 /* ---- lists: past chats, routines, apps ---- */
 .history {
-  display: grid;
-  gap: 6px;
-  margin: 0 0 12px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
-.history li {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  padding: 8px 10px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-  background: var(--paper);
+.settings .history .row.between + .row.between {
+  border-top: 0;
 }
-/* The trust warning has its own row, so it wraps at the full width (issue 16). */
-#apps li {
-  flex-wrap: wrap;
-}
-#apps .what {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-#apps .trust {
-  flex: 1 1 100%;
-  margin: 0;
-  font-weight: 400;
-}
-.history .when {
-  flex: none;
-  color: var(--muted);
-  font-size: var(--text-small);
-}
-.history .what {
-  flex: 1;
-}
-.history button {
-  flex: none;
+.settings .history .row.between {
+  border-bottom: 1px solid var(--rule);
 }

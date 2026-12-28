@@ -4,8 +4,9 @@ import type { SettingsSnapshot } from '../shared/ipc'
 import type { UpdateState } from '../shared/update'
 import { LOCALES } from '../shared/locales'
 import { pickVoice } from '../shared/voice-language'
+import type { MessageKey } from '../shared/i18n'
 import { applyI18n, onExternalLink, t, tn } from './i18n'
-import { currentSection, markCurrent, SPY_LINE } from './settings-menu'
+import { findSettings, markCurrent, showPage, type SettingRow } from './settings-menu'
 import {
   CHORD_MESSAGES,
   ChordRecorder,
@@ -174,6 +175,8 @@ class ModelCombo {
     }
     this.list.replaceChildren(...frag)
     this.list.hidden = false
+    // The list of a low field, such as Voice, would end under the Save bar.
+    this.list.scrollIntoView({ block: 'nearest' })
     this.input.setAttribute('aria-expanded', 'true')
     if (this.active >= 0)
       this.input.setAttribute('aria-activedescendant', `${this.input.id}-opt-${this.active}`)
@@ -229,6 +232,12 @@ function say(el: HTMLElement, text: string, kind: 'ok' | 'bad' | '' = ''): void 
   el.className = `status ${kind}`
 }
 
+/** The answer of an Add form. It is under the form, so it can be below the edge of the page. */
+function sayAdded(el: HTMLElement, err: string | null, done: string): void {
+  say(el, err || done, err ? 'bad' : 'ok')
+  el.scrollIntoView({ block: 'nearest' })
+}
+
 async function loadVoices(ttsModel: string, current: string): Promise<void> {
   let voices: string[] | null = null
   try {
@@ -244,11 +253,17 @@ async function loadVoices(ttsModel: string, current: string): Promise<void> {
   voiceSelect.value = voiceInput.value = voice
 }
 
+const robinNote = document.querySelector('.menu .note') as HTMLElement
+function showRobinNote(): void {
+  robinNote.hidden = snap.key.source !== 'none'
+}
+
 function keyHelp(): void {
   const k = snap.key
+  showRobinNote()
   if (k.source === 'stored') say(keyStatus, t('settings.keyInKeychain'), 'ok')
   else if (k.source === 'env') say(keyStatus, t('settings.keyFromEnv'))
-  else say(keyStatus, k.canStore ? t('settings.noKey') : keychainWarning())
+  else say(keyStatus, k.canStore ? t('settings.noKey') : keychainWarning(), 'bad')
   if (!k.canStore && k.source !== 'stored') keyStatus.className = 'status bad'
 }
 
@@ -264,6 +279,7 @@ async function persistTypedKey(): Promise<boolean> {
   }
   keyInput.value = ''
   snap.key.source = 'stored'
+  showRobinNote()
   return true
 }
 
@@ -296,18 +312,46 @@ const showVoiceNote = (): void => {
   voiceNote.hidden = !LOCALES[languageSelect.value]?.voiceLimited
 }
 languageSelect.addEventListener('change', showVoiceNote)
-// Smart permissions and Always allow show their own notes (ADR 0021).
-const modeSelect = $<HTMLSelectElement>('permission-mode')
+// Each mode shows its own note (ADR 0021).
+const modes = [...$('permission-mode').querySelectorAll('input')]
+const modeValue = (): string => modes.find((m) => m.checked)?.value ?? 'ask'
 function showMode(): void {
-  $('smart-box').hidden = modeSelect.value !== 'smart'
-  $('always-warning').hidden = modeSelect.value !== 'always'
+  $('ask-note').hidden = modeValue() !== 'ask'
+  $('smart-box').hidden = modeValue() !== 'smart'
+  $('always-warning').hidden = modeValue() !== 'always'
 }
-modeSelect.addEventListener('change', showMode)
+$('permission-mode').addEventListener('change', showMode)
+
+const MAC_PANES = ['microphone', 'screen', 'accessibility'] as const
+async function loadMac(): Promise<void> {
+  if ($('mac-section').hidden) return
+  const now = await api.macPermissions()
+  for (const pane of MAC_PANES) {
+    const allowed = now[pane] === true || now[pane] === 'granted'
+    const state = $(`mac-${pane}-state`)
+    state.textContent = t(allowed ? 'settings.macAllowed' : 'settings.off')
+    state.className = allowed ? 'ok' : 'warn'
+    $(`mac-${pane}-open`).textContent = t(allowed ? 'settings.macOpen' : 'settings.macAllow')
+  }
+}
+for (const pane of MAC_PANES) {
+  $(`mac-${pane}-open`).addEventListener('click', async () => {
+    await api.requestMacPermission(pane)
+    void loadMac()
+  })
+}
+// The user changes these states in System Settings, so read them again on the way back.
+window.addEventListener('focus', () => void loadMac())
+$('open-apps').addEventListener('click', () => goTo('apps'))
 $('cancel').addEventListener('click', () => api.close())
 
 $('save').addEventListener('click', async () => {
   say(saveStatus, t('settings.saving'))
-  if (!(await persistTypedKey())) return say(saveStatus, t('settings.keyNotSaved'), 'bad')
+  if (!(await persistTypedKey())) {
+    // Only Key and models shows the reason.
+    goTo('models')
+    return say(saveStatus, t('settings.keyNotSaved'), 'bad')
+  }
   const next: Settings = {
     ...snap.settings,
     chatModel: combos.chat.value,
@@ -323,7 +367,7 @@ $('save').addEventListener('click', async () => {
     pinAnnotations: $<HTMLInputElement>('pin').checked,
     memoryEnabled: $<HTMLInputElement>('memory-on').checked,
     morningEnabled: $<HTMLInputElement>('morning-on').checked,
-    agentPermissionMode: modeSelect.value as Settings['agentPermissionMode'],
+    agentPermissionMode: modeValue() as Settings['agentPermissionMode'],
     agentSmart: {
       navigation: $<HTMLInputElement>('smart-navigation').checked,
       apps: $<HTMLInputElement>('smart-apps').checked,
@@ -364,7 +408,10 @@ const pttInUse = (): readonly string[] => resolvePtt(draft.ptt, onHook())
 function showKeys(): void {
   const custom = snap.hotkey.custom && snap.hotkey.path !== 'portal'
   if (custom) $('hotkey').textContent = chordLabel(pttInUse(), snap.hotkey.mac)
-  $('ptt-change').hidden = $('ptt-reset').hidden = !custom
+  $('ptt-change').hidden = !custom
+  // Reset has no use while the default keys are in use, unless it clears an error.
+  $('ptt-reset').hidden = !custom || !(draft.ptt.length || keyErrors.ptt)
+  $('ask-reset').hidden = !(draft.ask.length || keyErrors.ask)
   $('ask-keys').textContent = chordLabel(resolveAsk(draft.ask), snap.hotkey.mac)
   const askHidden = !snap.hotkey.custom || typedSelect.value !== 'custom'
   $('ask-row').hidden = keyStatusOf('ask').hidden = askHidden
@@ -376,11 +423,13 @@ function showHotkey(): void {
   $('hotkey').textContent = snap.hotkey.label
   $('hotkey-status').textContent = snap.hotkey.status
   $('typed-status').textContent = snap.typedStatus
+  // The system owns the keys on Wayland only, and there the user cannot record keys (ADR 0019).
+  $('wayland-note').hidden = snap.hotkey.custom
   $('hotkey-how').setAttribute(
     'data-i18n',
     snap.hotkey.toggle ? 'settings.pressItToStart' : 'settings.holdItWhileYou'
   )
-  applyI18n($('h-talk').parentElement as ParentNode)
+  applyI18n($('page-voice'))
   showKeys()
 }
 
@@ -405,6 +454,11 @@ function setKeyError(which: Which, text: string): void {
   keyErrors[which] = !!text
   say(keyStatusOf(which), text, text ? 'bad' : '')
   showKeys()
+}
+
+function cancelRecording(): void {
+  if (recording) setKeyError(recording.which, '')
+  stopRecording()
 }
 
 function onRecordKey(type: 'down' | 'up', e: KeyboardEvent): void {
@@ -432,15 +486,14 @@ function onRecordKey(type: 'down' | 'up', e: KeyboardEvent): void {
 
 window.addEventListener('keydown', (e) => onRecordKey('down', e), true)
 window.addEventListener('keyup', (e) => onRecordKey('up', e), true)
-window.addEventListener('blur', () => {
-  if (recording) setKeyError(recording.which, '')
-  stopRecording()
-})
+window.addEventListener('blur', cancelRecording)
 for (const w of ['ptt', 'ask'] as const) {
   $(`${w}-change`).addEventListener('click', () => startRecording(w))
   $(`${w}-reset`).addEventListener('click', () => {
     stopRecording()
     draft[w] = []
+    // Reset hides itself, so the focus goes to its neighbour.
+    $(`${w}-change`).focus()
     setKeyError(w, '')
   })
 }
@@ -456,6 +509,7 @@ function showUpdate(u: UpdateState): void {
   const open = $<HTMLButtonElement>('update-open')
   restart.hidden = u.phase !== 'ready'
   open.hidden = u.phase !== 'available'
+  $('update-note').hidden = u.phase === 'current'
   $<HTMLButtonElement>('update-now').disabled = u.kind === 'none' || u.phase === 'checking'
   if (u.kind === 'none') {
     $('update-note').textContent = t('settings.update.none')
@@ -480,12 +534,19 @@ $('update-now').addEventListener('click', async () => showUpdate(await api.updat
 $('update-restart').addEventListener('click', () => api.update.restart())
 $('update-open').addEventListener('click', () => api.update.openRelease())
 
+/** Both pages with a model list show why the list is short. */
+function showModelsNote(text: string): void {
+  for (const id of ['models-note', 'voice-models-note']) $(id).textContent = text
+}
+
 async function init(): Promise<void> {
   snap = await api.get()
   const s = snap.settings
   draft.ptt = s.pttKeys
   draft.ask = s.askKeys
   $('cua-option').hidden = !navigator.userAgent.includes('Macintosh')
+  $('mac-section').hidden = !navigator.userAgent.includes('Macintosh')
+  void loadMac()
   $<HTMLInputElement>('cua-driver').checked = s.cuaDriver
   $<HTMLInputElement>('wake-word').checked = s.wakeWord
   $<HTMLInputElement>('follow').checked = s.followCursor
@@ -495,7 +556,8 @@ async function init(): Promise<void> {
   $<HTMLInputElement>('pin').checked = s.pinAnnotations
   $<HTMLInputElement>('memory-on').checked = s.memoryEnabled
   $<HTMLInputElement>('morning-on').checked = s.morningEnabled
-  modeSelect.value = s.agentPermissionMode
+  // An unknown value leaves Ask, the first choice of the page (ADR 0021).
+  for (const m of modes) if (m.value === s.agentPermissionMode) m.checked = true
   for (const c of SMART_CATEGORIES) $<HTMLInputElement>(`smart-${c}`).checked = s.agentSmart[c]
   showMode()
   $<HTMLInputElement>('update-on').checked = s.updateChecks
@@ -516,10 +578,9 @@ async function init(): Promise<void> {
     live.stt = m.stt
     live.tts = m.tts
     await loadVoices(s.ttsModel, s.ttsVoice)
-    $('models-note').textContent = ''
+    showModelsNote('')
   } catch {
-    $('models-note').textContent =
-      "Couldn't load the model lists (offline?). Your current choices still work."
+    showModelsNote("Couldn't load the model lists (offline?). Your current choices still work.")
   }
 }
 
@@ -528,29 +589,45 @@ async function init(): Promise<void> {
 const profileBox = $<HTMLTextAreaElement>('profile')
 const historyList = $<HTMLUListElement>('history')
 
+/** One row of a list: a name with its help text on the left, and the controls on the right. */
+function listRow(
+  name: string,
+  help: string,
+  controls: HTMLElement[],
+  tag: 'div' | 'label' = 'div'
+): HTMLElement {
+  const row = document.createElement(tag)
+  row.className = 'row between'
+  const what = document.createElement('span')
+  what.className = 'what'
+  const sub = document.createElement('small')
+  sub.className = 'muted small'
+  sub.textContent = help
+  what.append(name, sub)
+  const group = document.createElement('span')
+  group.className = 'row'
+  group.append(...controls)
+  row.append(what, group)
+  return row
+}
+
+function listItem(...rows: HTMLElement[]): HTMLLIElement {
+  const li = document.createElement('li')
+  li.append(...rows)
+  return li
+}
+
 function renderHistory(entries: { id: string; at: string; summary: string }[]): void {
   $('history-empty').hidden = entries.length > 0
   historyList.replaceChildren(
     ...[...entries].reverse().map((e) => {
-      const li = document.createElement('li')
-      const when = document.createElement('span')
-      when.className = 'when'
-      when.textContent = e.at.slice(0, 10)
-      const what = document.createElement('span')
-      what.className = 'what'
-      what.textContent = e.summary
-      const del = document.createElement('button')
-      del.type = 'button'
-      del.className = 'secondary'
-      del.textContent = t('settings.delete')
-      del.setAttribute('aria-label', t('settings.deleteNote', { date: e.at.slice(0, 10) }))
-      del.addEventListener('click', async () => {
+      const date = e.at.slice(0, 10)
+      const del = appButton(t('settings.delete'), t('settings.deleteNote', { date }), async () => {
         await api.deleteMemoryEntry(e.id)
         void loadMemory()
         void loadApps()
       })
-      li.append(when, what, del)
-      return li
+      return listItem(listRow(e.summary, date, [del]))
     })
   )
 }
@@ -558,7 +635,7 @@ function renderHistory(entries: { id: string; at: string; summary: string }[]): 
 async function loadMemory(): Promise<void> {
   const m = await api.getMemory()
   profileBox.value = m.profile
-  $('memory-note').textContent = t('settings.memoryNote', { dir: ` (${m.dir})` })
+  $('memory-note').textContent = t('settings.memoryNote', { dir: m.dir })
   renderHistory(m.history)
 }
 
@@ -632,16 +709,11 @@ async function loadRoutines(): Promise<void> {
   $('routines-empty').hidden = list.length > 0
   routineList.replaceChildren(
     ...list.map((r) => {
-      const li = document.createElement('li')
-      const what = document.createElement('span')
-      what.className = 'what'
       const when =
         r.schedule.kind === 'daily'
           ? t('settings.routineDaily', { time: r.schedule.time })
           : t('settings.routineStartup')
-      what.textContent = `${r.name} (${when}): ${r.prompt}`
-      li.append(
-        what,
+      const row = listRow(r.name, `${when} · ${r.prompt}`, [
         appButton(t('settings.runNow'), t('settings.runNowAria', { name: r.name }), async () => {
           const err = await api.routines.run(r.id)
           say($('routine-status'), err ?? t('settings.started'), err ? 'bad' : 'ok')
@@ -650,8 +722,8 @@ async function loadRoutines(): Promise<void> {
           await api.routines.remove(r.id)
           void loadRoutines()
         })
-      )
-      return li
+      ])
+      return listItem(row)
     })
   )
 }
@@ -665,9 +737,9 @@ $('routine-add').addEventListener('click', async () => {
     kind: routineKind.value as 'daily' | 'startup',
     time: $<HTMLInputElement>('routine-time').value
   })
-  if (err) return say($('routine-status'), err, 'bad')
+  sayAdded($('routine-status'), err, t('settings.saved'))
+  if (err) return
   name.value = prompt.value = ''
-  say($('routine-status'), t('settings.saved'), 'ok')
   void loadRoutines()
 })
 
@@ -698,20 +770,16 @@ function appButton(label: string, aria: string, onClick: () => void): HTMLButton
   return b
 }
 
-/** The "Trust read-only marks" box of one server. It is off until the user turns it on. */
+/** The "Trust the read-only marks" switch of one server. It is off until the user turns it on. */
 function trustToggle(id: string, name: string, on: boolean): HTMLElement {
-  const wrap = document.createElement('label')
-  wrap.className = 'small trust'
+  const label = t('settings.trustAria', { name })
   const box = document.createElement('input')
   box.type = 'checkbox'
+  box.setAttribute('role', 'switch')
   box.checked = on
-  box.setAttribute('aria-label', t('settings.trustAria', { name }))
+  box.setAttribute('aria-label', label)
   box.addEventListener('change', () => void api.mcp.setTrust(id, box.checked))
-  const warn = document.createElement('span')
-  warn.className = 'muted'
-  warn.textContent = t('settings.trustWarning')
-  wrap.append(box, warn)
-  return wrap
+  return listRow(label, t('settings.trustWarning'), [box], 'label')
 }
 
 async function loadApps(): Promise<void> {
@@ -719,15 +787,7 @@ async function loadApps(): Promise<void> {
   $('apps-empty').hidden = list.length > 0
   appsList.replaceChildren(
     ...list.map((s) => {
-      const li = document.createElement('li')
-      const what = document.createElement('span')
-      what.className = 'what'
       const where = s.transport === 'stdio' ? [s.command, ...s.args].join(' ') : s.url
-      what.textContent = t('settings.appLine', {
-        name: s.name,
-        kind: t(s.transport === 'stdio' ? 'settings.appCommand' : 'settings.appAddress'),
-        where
-      })
       const buttons: HTMLButtonElement[] = [
         appButton(t('settings.test'), t('settings.testAria', { name: s.name }), async () => {
           say($('app-status'), t('settings.connecting'), 'ok')
@@ -755,8 +815,7 @@ async function loadApps(): Promise<void> {
           void loadApps()
         })
       )
-      li.append(what, ...buttons, trustToggle(s.id, s.name, s.trustReadOnly))
-      return li
+      return listItem(listRow(s.name, where, buttons), trustToggle(s.id, s.name, s.trustReadOnly))
     })
   )
 }
@@ -770,9 +829,9 @@ $('app-add').addEventListener('click', async () => {
     auth: appAuth.value as 'none' | 'token' | 'oauth',
     token: appToken.value
   })
-  if (err) return say($('app-status'), err, 'bad')
+  sayAdded($('app-status'), err, t('settings.appAdded'))
+  if (err) return
   name.value = target.value = appToken.value = ''
-  say($('app-status'), t('settings.appAdded'), 'ok')
   void loadApps()
 })
 
@@ -784,15 +843,113 @@ void loadApps()
 void loadRoutines()
 void loadBrowser()
 
-// The side menu: a link scrolls to its section, and the section in view has the highlighter (issue 29).
+// The side menu: a link opens its page, and the open page has the highlighter (issue 29).
 const content = document.querySelector('main') as HTMLElement
+const pages = [...content.querySelectorAll<HTMLElement>(':scope > section')]
 const menuLinks = [...document.querySelectorAll<HTMLAnchorElement>('.menu a')]
-const sections = menuLinks.map((a) => $(a.hash.slice(1)).closest('section') as HTMLElement)
-function spy(): void {
-  const top = content.getBoundingClientRect().top
-  const tops = sections.map((sec) => sec.getBoundingClientRect().top - top)
-  markCurrent(menuLinks, currentSection(tops, SPY_LINE))
+const findInput = $<HTMLInputElement>('find')
+/** The page that shows again when the search ends. */
+let lastPage = 'models'
+function openPage(id: string): void {
+  if (id !== 'results') lastPage = id
+  // A hidden recorder would still take each key.
+  cancelRecording()
+  // A refused key blocks Save, and only Voice and keys shows why. The draft keeps the old keys.
+  for (const w of ['ptt', 'ask'] as const) if (keyErrors[w]) setKeyError(w, '')
+  markCurrent(menuLinks, showPage(pages, `page-${id}`))
+  content.scrollTop = 0
 }
-content.addEventListener('scroll', spy, { passive: true })
-menuLinks.forEach((a, n) => a.addEventListener('click', () => markCurrent(menuLinks, n)))
-spy()
+/** Opens a page from a control. The Tab position goes to the heading, as with a hash jump. */
+function goTo(id: string): void {
+  endSearch(id)
+  $(`h-${id}`).focus()
+}
+for (const a of menuLinks) {
+  a.addEventListener('click', (e) => {
+    e.preventDefault()
+    goTo(a.hash.slice('#h-'.length))
+  })
+}
+
+// The search. The rows come from the page at each search, so the language and the hidden rows are current.
+interface PageRow extends SettingRow {
+  id: string
+  el: HTMLElement
+}
+function settingRows(): PageRow[] {
+  return pages.flatMap((section) =>
+    [...section.querySelectorAll<HTMLElement>('[data-setting]')]
+      // A page that does not show is hidden too, but its rows count.
+      .filter((el) => [null, section].includes(el.closest<HTMLElement>('[hidden]')))
+      .map((el) => ({
+        el,
+        id: section.id.slice('page-'.length),
+        label: (
+          el.querySelector('legend, summary, h3, .what > :first-child') ?? el
+        ).textContent.trim(),
+        page: section.querySelector('h2')!.textContent,
+        words: (el.dataset['find'] ?? '')
+          .split(' ')
+          .map((k) => t(k as MessageKey))
+          .join(' ')
+      }))
+  )
+}
+
+function endSearch(id: string): void {
+  findInput.value = ''
+  $('find-status').textContent = ''
+  openPage(id)
+}
+
+function openSetting({ id, el }: PageRow): void {
+  endSearch(id)
+  const form = el.closest('details')
+  if (form) form.open = true
+  // Of a radio group, the chosen button takes the focus, as with Tab.
+  const control = [
+    ...el.querySelectorAll<HTMLElement>(
+      'input:enabled:not([type=radio]:not(:checked)), select:enabled, textarea:enabled, button:enabled'
+    )
+  ].find((c) => c.checkVisibility())
+  ;(control ?? $(`h-${id}`)).focus({ preventScroll: true })
+  el.scrollIntoView({ block: 'center' })
+}
+
+function resultItem(row: PageRow): HTMLElement {
+  const name = document.createElement('span')
+  name.textContent = row.label
+  const where = document.createElement('span')
+  where.className = 'muted small'
+  where.textContent = row.page
+  const b = document.createElement('button')
+  b.type = 'button'
+  b.append(name, where)
+  b.addEventListener('click', () => openSetting(row))
+  const li = document.createElement('li')
+  li.append(b)
+  return li
+}
+
+function search(): void {
+  const query = findInput.value.trim()
+  if (!query) {
+    $('find-status').textContent = ''
+    if (!$('page-results').hidden) openPage(lastPage)
+    return
+  }
+  const found = findSettings(settingRows(), query)
+  $('results').replaceChildren(...found.map(resultItem))
+  $('no-match').hidden = found.length > 0
+  $('no-match-text').textContent = t('settings.noSettingMatches', { query })
+  $('find-status').textContent = tn('settings.found', found.length)
+  openPage('results')
+}
+// Chromium clears a search field on Escape and sends `input`.
+findInput.addEventListener('input', search)
+findInput.addEventListener('keydown', (e) => {
+  // Escape in a composition belongs to the input method.
+  if (e.key === 'Escape' && e.isComposing) e.preventDefault()
+})
+// A key recorder that waits would take each typed letter.
+findInput.addEventListener('focus', cancelRecording)

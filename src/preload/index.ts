@@ -93,6 +93,8 @@ if (page.endsWith('panel.html')) {
     save: (s) => ipcRenderer.invoke(IPC.settingsSave, s),
     pauseKeys: (paused) => ipcRenderer.invoke(IPC.keysPause, paused),
     onChanged: on(IPC.settingsChanged),
+    macPermissions: () => ipcRenderer.invoke(IPC.macPermissions),
+    requestMacPermission: (pane) => ipcRenderer.invoke(IPC.macRequest, pane),
     saveKey: (key) => ipcRenderer.invoke(IPC.keySave, key),
     clearKey: () => ipcRenderer.invoke(IPC.keyClear),
     testKey: (key) => ipcRenderer.invoke(IPC.keyTest, key),

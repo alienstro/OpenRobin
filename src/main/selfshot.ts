@@ -236,41 +236,39 @@ export async function runSelfShot(prefix: string): Promise<void> {
   })
   await shot('error')
 
-  const settings = openSettings()
-  await sleep(2500)
-  await writeFile(`${prefix}-settings.png`, (await settings.webContents.capturePage()).toPNG())
-  log('selfshot', 'wrote', `${prefix}-settings.png`)
-  const js = (code: string): Promise<unknown> => settings.webContents.executeJavaScript(code)
-  await js(
-    `(() => { const i = document.getElementById('chat'); i.focus(); i.dispatchEvent(new Event('focus')) })()`
-  )
-  await sleep(500)
-  await writeFile(
-    `${prefix}-settings-combo.png`,
-    (await settings.webContents.capturePage()).toPNG()
-  )
-  await js(
-    `(() => { const i = document.getElementById('chat'); i.value = 'gemini'; i.dispatchEvent(new Event('input')) })()`
-  )
-  await sleep(500)
-  await writeFile(
-    `${prefix}-settings-search.png`,
-    (await settings.webContents.capturePage()).toPNG()
-  )
-  await js(
-    `(() => { const i = document.getElementById('chat'); i.value = ''; i.dispatchEvent(new Event('input')); i.blur() })()`
-  )
-
   const winShot = async (w: BrowserWindow, name: string, wait = 600): Promise<void> => {
     await sleep(wait)
     await writeFile(`${prefix}-${name}.png`, (await w.webContents.capturePage()).toPNG())
     log('selfshot', 'wrote', `${prefix}-${name}.png`)
   }
-  const sections = ['type', 'memory', 'language', 'updates', 'routines', 'browser', 'apps', 'tour']
-  for (const id of sections) {
-    await js(`document.getElementById('h-${id}').scrollIntoView({ block: 'start' })`)
-    await winShot(settings, `settings-${id}`, 400)
+  const settings = openSettings()
+  await sleep(2500)
+  const js = (code: string): Promise<unknown> => settings.webContents.executeJavaScript(code)
+  // A click from a script draws the focus ring on the heading. A real click does not.
+  const openPage = (id: string): Promise<unknown> =>
+    js(`document.querySelector('.menu a[href="#h-${id}"]').click(); document.activeElement.blur()`)
+  const settingsPages = async (suffix = ''): Promise<void> => {
+    const ids = await js(
+      `[...document.querySelectorAll('.menu a')].map((a) => a.hash.slice('#h-'.length))`
+    )
+    for (const id of ids as string[]) {
+      await openPage(id)
+      await winShot(settings, `settings-${id}${suffix}`, 400)
+    }
   }
+  await settingsPages()
+  await openPage('models')
+  await js(
+    `(() => { const i = document.getElementById('chat'); i.focus(); i.dispatchEvent(new Event('focus')) })()`
+  )
+  await winShot(settings, 'settings-combo', 500)
+  await js(
+    `(() => { const i = document.getElementById('chat'); i.value = 'gemini'; i.dispatchEvent(new Event('input')) })()`
+  )
+  await winShot(settings, 'settings-search', 500)
+  await js(
+    `(() => { const i = document.getElementById('chat'); i.value = ''; i.dispatchEvent(new Event('input')); i.blur() })()`
+  )
 
   // The panel cards. Fixed demo text, so no real job shows.
   showWalkCard({
@@ -329,9 +327,8 @@ export async function runSelfShot(prefix: string): Promise<void> {
     w.focus()
   }
   await front(settings)
-  await winShot(settings, 'settings-fil', 1500)
-  await js(`document.getElementById('h-language').scrollIntoView({ block: 'start' })`)
-  await winShot(settings, 'settings-language-fil', 400)
+  await sleep(1500)
+  await settingsPages('-fil')
   await front(tour)
   await winShot(tour, 'tour-key-fil', 1500)
   agentCard({ action: 'Click the "Move to folder" button', canJob: true })

@@ -17,6 +17,13 @@ const PANES: Record<MacPane, string> = {
   inputMonitoring: 'x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent'
 }
 
+/** A pane name from a page. An unknown name throws, so a page cannot open another address. */
+export function knownPane(value: unknown): MacPane {
+  const known = (Object.keys(PANES) as MacPane[]).find((p) => p === value)
+  if (!known) throw new Error('bad pane')
+  return known
+}
+
 export const openPane = (pane: MacPane): Promise<void> => shell.openExternal(PANES[pane])
 
 /** Screen Recording: 'granted', 'denied', 'restricted' or 'not-determined'. */
@@ -41,6 +48,16 @@ export function permissions(): MacPermissions {
 export async function ensureMicAccess(): Promise<void> {
   if (!isMac || systemPreferences.getMediaAccessStatus('microphone') !== 'not-determined') return
   await systemPreferences.askForMediaAccess('microphone')
+}
+
+/** macOS asks for the microphone only once, and does not tell if it showed the Accessibility prompt.
+ * So each case but a first microphone request also opens System Settings. */
+export async function requestMacPermission(pane: MacPane): Promise<void> {
+  if (!isMac) return
+  const now = permissions()
+  if (pane === 'microphone' && now.microphone === 'not-determined') return ensureMicAccess()
+  if (pane === 'accessibility' && !now.accessibility) hasAccessibility(true)
+  await openPane(pane)
 }
 
 let lastPromptAt = 0

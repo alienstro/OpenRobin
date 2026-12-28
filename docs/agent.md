@@ -55,13 +55,13 @@ The default is to ask for the first action. One **Allow all for this job** answe
 once. The grant ends with the job, and the next job asks again. After the grant you do not see the later actions before
 they run, so text on the screen that tricks the model is not checked (ADR 0017).
 
-**Permissions.** Settings › Agent jobs › **Permissions** has three modes (ADR 0017, ADR 0021):
+**Permissions.** Settings › **Permissions** has three modes (ADR 0017, ADR 0021):
 
-| Mode                  | Effect                                                                                                    |
-| --------------------- | --------------------------------------------------------------------------------------------------------- |
-| **Ask** (default)     | The rules above.                                                                                          |
-| **Smart permissions** | An exact direct command of an enabled category runs once with no prompt. All other actions ask as in Ask. |
-| **Always allow**      | Each action of each job runs with no prompt.                                                              |
+| Mode                 | Effect                                                                                                       |
+| -------------------- | ------------------------------------------------------------------------------------------------------------ |
+| **Ask me** (default) | The rules above.                                                                                             |
+| **Smart**            | An exact direct command of an enabled category runs once with no prompt. All other actions ask as in Ask me. |
+| **Always allow**     | Each action of each job runs with no prompt.                                                                 |
 
 Direct commands are a fixed English list (`src/shared/agent-direct.ts`). You say or type the whole
 command, with no other words. The voice, the ask box, `/do` and the jobs window accept them. They run
@@ -134,7 +134,7 @@ with a **Stop** button shows in the corner. You stop the job at once with any of
 One interface, `InputBackend` (`src/main/agent/input.ts`), has three backends:
 
 - **Optional Cua Driver on macOS.** Install CuaDriver in Applications. Allow CuaDriver to use Accessibility.
-  Select **Settings → Agent → Apps (MCP) → Use Cua Driver for desktop jobs**. Select **Save**.
+  Select **Settings → Browser and apps → Use Cua Driver for desktop jobs**. Select **Save**.
   Robin uses Cua Driver for the next job on a Mac with one display.
   Robin uses native controls if the driver cannot start or lacks permission.
   The Jobs window shows the selected backend during the job. See [ADR 0023](adr/0023-optional-cua-driver.md) for the benchmark.

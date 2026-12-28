@@ -23,7 +23,7 @@ Manifest V3 extension for **Chromium browsers** (Chrome, Brave, Edge, Chromium) 
 
 ## Install
 
-1. **Set up the link.** Settings › **Browser** › **Set up the browser link**. The app writes a small
+1. **Set up the link.** Settings › **Browser and apps**. In the row **Browser link**, press **Set up**. The app writes a small
    start script and a "native messaging manifest" for each browser that it finds
    (`~/.config/google-chrome`, `chromium`, `BraveSoftware/Brave-Browser`, `microsoft-edge`,
    `~/.mozilla`; on macOS the folders under `~/Library/Application Support`). A manifest lets only the
@@ -36,7 +36,7 @@ Manifest V3 extension for **Chromium browsers** (Chrome, Brave, Edge, Chromium) 
      (it writes `out/extension-firefox/` with no Chromium `key`, so Firefox shows no manifest
      warning), press **Load Temporary Add-on** and choose `out/extension-firefox/manifest.json`. A temporary add-on goes away when Firefox closes. A permanent install
      needs a signed build (not in this PR).
-3. **Pair.** In Settings › Browser press **Pair a browser**. A 6-digit code shows for 2 minutes. Click
+3. **Pair.** In Settings › Browser and apps press **Pair a browser**. A 6-digit code shows for 2 minutes. Click
    the OpenRobin icon of the browser, type the code and press **Pair**. The browser asks once for the
    right to use pages ("Read and change all your data on all websites"): the agent needs it to read and
    act on a page. Press **Allow**.
