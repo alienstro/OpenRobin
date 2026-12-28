@@ -9,11 +9,14 @@ issue: none
 
 The local detector can hear “Robin” when the transcription service omits the name.
 A service can also put a tone label before the name.
+The microphone hears the chime, so a service can put a label such as “[beep]” after the name.
 The user needs a way to recover a request without a shortcut.
 
 ## Decision
 
 Remove initial bracket labels before the name check in ADR 0022.
+Remove the same labels at the start of the request and at the start of a draft.
+Keep a bracket label in the middle of a request, because the user can dictate it.
 Keep the name check for automatic requests.
 When the check fails, show a short request only if the user enables captions.
 Keep one draft in memory for up to 20 seconds.
