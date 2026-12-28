@@ -566,12 +566,12 @@ export async function askText(text: string, typed = true): Promise<boolean> {
   }
 }
 
-/** Keep a turn for the follow-up questions, and for the memory when it is on. */
-function keepTurn(turn: Turn): void {
+/** Keep a turn for the follow-up questions, and `note` for the memory when it is on. */
+function keepTurn(turn: Turn, note = turn): void {
   history = [...history, turn].slice(-HISTORY_TURNS)
   lastTurnAt = Date.now()
   if (!getSettings().memoryEnabled) return
-  pending = [...pending, turn].slice(-MAX_PENDING_TURNS)
+  pending = [...pending, note].slice(-MAX_PENDING_TURNS)
   clearTimeout(summaryTimer)
   summaryTimer = setTimeout(() => void summarizeConversation(), SUMMARY_IDLE_MS)
   summaryTimer.unref()
@@ -585,7 +585,8 @@ export async function tellResult(task: string, text: string, suggestions: string
   // The user already asks something else: do not talk over it.
   if (run || recording) return sendBubble({ text, kind: 'info', ttlMs: 9000 })
   if (lastTurnAt && Date.now() - lastTurnAt > IDLE_RESET_MS) newConversation()
-  keepTurn({ user: task, assistant: text })
+  // The text can come from a web page, so the long-term memory gets only the task.
+  keepTurn({ user: task, assistant: text }, { user: task, assistant: 'The job is done.' })
   const ctl = new AbortController()
   run = ctl
   showResultCard(text, getSettings().showSuggestions ? suggestions : [])

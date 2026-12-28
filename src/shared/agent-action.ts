@@ -8,6 +8,7 @@ import { HIDDEN_CHARS, MAX_TOOL_ARGS, SERVER_ID, describeToolCall } from './mcp'
 import { MAX_REF, hostOf, parseWebUrl } from './browser'
 import type { Point } from './pointing'
 import type { AppId } from './agent-direct'
+import { ReplyParser } from './reply'
 
 export const MOUSE_BUTTONS = ['left', 'right', 'middle'] as const
 export type MouseButton = (typeof MOUSE_BUTTONS)[number]
@@ -166,6 +167,14 @@ export function parseCombo(raw: string): KeyCombo | null {
   return null
 }
 
+/** The answer goes into the conversation: a tag from a web page must not get there (ADR 0029). */
+function withoutTags(text: string): string {
+  const parser = new ReplyParser()
+  parser.push(text)
+  parser.end()
+  return parser.spoken
+}
+
 /** Read the reply of the model for one step. Throws ReplyError when it has no valid step. */
 export function parseAgentReply(text: string): AgentReply {
   const raw = extractJson(text)
@@ -181,9 +190,9 @@ export function parseAgentReply(text: string): AgentReply {
       const list = Array.isArray(act['suggest']) ? act['suggest'] : []
       const suggest = list
         .map((v) => clip(v, MAX_LABEL))
-        .filter(Boolean)
+        .filter((s) => s && !HIDDEN_CHARS.test(s))
         .slice(0, MAX_SUGGEST)
-      const summary = clip(act['summary'], MAX_ANSWER) || 'Done.'
+      const summary = withoutTags(clip(act['summary'], MAX_ANSWER)) || 'Done.'
       return { thought, step: { kind: 'done', summary, ...(suggest.length ? { suggest } : {}) } }
     }
     case 'fail':

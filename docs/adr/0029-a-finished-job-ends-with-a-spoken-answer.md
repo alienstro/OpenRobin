@@ -22,8 +22,8 @@ causes:
   finds or compares something is finished only when the model can read the answer on the screen.
 - Robin speaks the summary. A result card shows it in the corner until the user closes it or asks
   something else. The card has up to 3 next requests and **Ask a follow-up**.
-- The text comes from the last step of the job, so the answer needs no second model request. Tags in
-  the text do nothing.
+- The text comes from the last step of the job, so the answer needs no second model request. The app
+  removes reply tags from it, and drops a next request that has hidden characters.
 - The answer is a turn of the conversation, so "open it" can refer to it.
 - The next requests are not saved in the job history. They hide when "Show follow-up questions after
   an answer" is off.
@@ -33,8 +33,8 @@ causes:
 ## Consequences
 
 - The answer costs one text-to-speech request more for each finished job.
-- The answer can hold text from a web page. With memory on, that text goes into the notes, as it
-  does for an answer about the screen.
+- The answer can hold text from a web page. The next questions of the same conversation see it, as
+  they see an answer about the screen. The memory notes get only the task, not the answer.
 - The model decides that the job is finished. Nothing compares the answer with a new screenshot.
 
 ## Other options considered
