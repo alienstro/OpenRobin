@@ -48,7 +48,7 @@ The microphone listens for “Robin” on your device by default after setup.
 After the chime, OpenRobin sends the spoken request to OpenRouter for transcription.
 The clip includes up to 1.28 seconds before the chime. A false detection can include nearby speech.
 If you stay silent after the name, Robin cancels after six seconds.
-To use only the shortcut, clear **Listen for “Robin”** in Settings and select **Save**.
+To use only the shortcut, turn off **Settings → Voice and keys → Listen for “Robin”** and select **Save**.
 Close Settings to resume hands-free use.
 
 | Action                    | macOS                         | Linux                         |
@@ -57,21 +57,21 @@ Close Settings to resume hands-free use.
 | Type a question           | Tap **Ctrl** twice            | Tap **Ctrl** twice            |
 | Interrupt a spoken answer | Press the talk shortcut again | Press the talk shortcut again |
 
-Change the shortcuts in **Settings → Talking** and **Settings → Typing**. To hide the reminder, turn off **Settings → Talking → Appearance → Show keyboard shortcut reminder**.
+Change the shortcuts in **Settings → Voice and keys**. To hide the reminder, turn off **Settings → On screen → Show keyboard shortcut reminder**.
 
 See [platform notes](docs/platform-notes.md) for Wayland support and [installation and updates](docs/install.md#updates) for update options.
 
 ## Agent jobs
 
-Open **Settings → Agent jobs → Permissions** to choose how Robin handles actions.
+Open **Settings → Permissions** to choose how Robin handles actions.
 
-| Mode                  | When Robin asks                                                                                         |
-| --------------------- | ------------------------------------------------------------------------------------------------------- |
-| **Ask** (default)     | Approve one action with **Allow once** or the rest of the job with **Allow all for this job**.          |
-| **Smart permissions** | Robin skips the prompt for exact commands in categories you enable. Other actions follow the Ask rules. |
-| **Always allow**      | Robin runs actions across jobs without an approval prompt.                                              |
+| Mode                 | When Robin asks                                                                                            |
+| -------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **Ask me** (default) | Approve one action with **Allow once** or the rest of the job with **Allow all for this job**.             |
+| **Smart**            | Robin skips the prompt for exact commands in categories you enable. Other actions follow the Ask me rules. |
+| **Always allow**     | Robin runs actions across jobs without an approval prompt.                                                 |
 
-With **Smart permissions**, enable **Navigation** and say “next tab.” Robin can switch tabs locally without a vision model call. Voice input still uses cloud transcription.
+With **Smart**, enable **Navigation** and say “next tab.” Robin can switch tabs locally without a vision model call. Voice input still uses cloud transcription.
 
 <p align="center">
   <img src="docs/shots/smart-permissions.png" width="640" alt="Smart permissions in Settings with options for navigation, app launches, media controls and web searches.">

@@ -1,6 +1,6 @@
 # MCP app connections (phase 5b)
 
-An MCP server is an app that offers tools to the agent. Settings › **Apps (MCP)** lets you add one.
+An MCP server is an app that offers tools to the agent. Settings › **Browser and apps** › **Apps (MCP)** lets you add one.
 The agent can then list the tools and call them in a job.
 
 ## Add a server

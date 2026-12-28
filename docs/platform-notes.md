@@ -362,7 +362,7 @@ the system dialogs. The approval prompts were answered through the debug port of
 - ✅ **Routines.** A startup routine started 80 s after the app (the scheduler ticks once a minute),
   showed the card with "Routine <name>", got no answer, and the action counted as **Deny** after 90 s.
   The morning suggestions showed 3 pills at the set time.
-- ✅ **Browser extension, Brave 158 and Firefox 161.** "Set up the browser link" wrote the manifests.
+- ✅ **Browser extension, Brave 158 and Firefox 161.** **Set up** in the row "Browser link" wrote the manifests.
   Pairing with the 6-digit code worked in both, through the toolbar icon and the two-step popup (first
   "Allow access to pages", then the code). The agent read the page with no prompt. The prompts for type,
   click and go showed the label, the site and the full text. A type into the password field was blocked

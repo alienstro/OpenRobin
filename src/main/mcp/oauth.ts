@@ -76,7 +76,9 @@ export class McpOAuthProvider implements OAuthClientProvider {
 
   redirectToAuthorization(url: URL): void {
     if (!this.onAuthorize || !/^https?:$/.test(url.protocol)) {
-      throw new Error('This server needs a sign-in. Open Settings › Apps and press Sign in.')
+      throw new Error(
+        'This server needs a sign-in. Open Settings › Browser and apps and press Sign in.'
+      )
     }
     this.onAuthorize(url)
   }
