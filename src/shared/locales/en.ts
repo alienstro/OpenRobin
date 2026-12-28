@@ -161,11 +161,11 @@ export const en = {
   'activity.thinking': 'Thinking…',
   'activity.speaking': 'Speaking…',
   'loop.wakeQuiet':
-    'I heard “Robin” but missed the rest. Say “Robin” again, then ask after the chime.',
+    'I heard “Robin” but missed the rest. Say it in one sentence, such as “Robin, open Google.”',
   'loop.wakeReview':
     'I heard “{request}”. Say “Robin, confirm” or “Robin, cancel” within 20 seconds.',
   'loop.wakeRetry':
-    'I could not confirm the full request. Say “Robin,” wait for the chime, then ask again.',
+    'I could not confirm the full request. Say it in one sentence, such as “Robin, open Google.”',
   'loop.noSpeech': "I didn't catch that. Use the shortcut and try again.",
   'walk.stopped': 'Okay, I stopped the walkthrough.',
   'walk.done': 'All steps done.',
