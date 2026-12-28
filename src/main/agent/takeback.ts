@@ -12,6 +12,7 @@ import { PointerWatch } from '../../shared/agent-watch'
 import type { Point } from '../../shared/pointing'
 import { getBus, portalRequest, registerAppId, type DBusIface } from '../dbus-types'
 import { getLastPointer, getPointerSource } from '../cursor'
+import { hasAccessibility } from '../mac-permissions'
 import { subscribeKeys } from '../key-hook'
 import { log } from '../log'
 
@@ -60,7 +61,7 @@ export async function startTakeBack(
         ends.push(esc)
         channels.push('Esc')
       }
-    } else {
+    } else if (hasAccessibility(false)) {
       const off = await subscribeKeys({
         onKey: (type, code) => {
           if (type === 'down' && code === KEY_ESCAPE) onStop('esc')

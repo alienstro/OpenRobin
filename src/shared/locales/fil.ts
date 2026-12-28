@@ -170,6 +170,12 @@ export const fil: Record<MessageKey, string> = {
   'activity.listening': 'Nakikinig…',
   'activity.thinking': 'Nag-iisip…',
   'activity.speaking': 'Nagsasalita…',
+  'loop.wakeQuiet':
+    'Narinig ko ang “Robin” pero hindi ang tanong. Sabihin ulit ang “Robin” at magtanong pagkatapos ng tunog.',
+  'loop.wakeReview':
+    'Narinig ko ang “{request}”. Sabihin ang “Robin, confirm” o “Robin, cancel” sa loob ng 20 segundo.',
+  'loop.wakeRetry':
+    'Hindi ko matiyak ang buong hiling. Sabihin ang “Robin,” hintayin ang tunog, at magtanong ulit.',
   'loop.noSpeech': 'Hindi ko narinig. Gamitin ang shortcut at subukan ulit.',
   'walk.stopped': 'Sige, inihinto ko ang walkthrough.',
   'walk.done': 'Tapos na ang lahat ng hakbang.',
@@ -272,7 +278,13 @@ export const fil: Record<MessageKey, string> = {
   'onboarding.testKey': 'I-test ang key',
   'onboarding.2Microphone': '2. Mikropono',
   'onboarding.openrobinListensOnlyWhile':
-    'Nakikinig lang ang OpenRobin kapag ginamit mo ang shortcut. Tingnan kung naririnig ka nito: pindutin ang button at magsabi ng ilang salita.',
+    'Pagkatapos ng setup, awtomatikong nakikinig ang OpenRobin sa “Robin” sa device mo. Maaari mo itong i-off sa Mga Setting.',
+  'settings.cuaDriver': 'Gamitin ang Cua Driver para sa mga gawain sa desktop',
+  'settings.cuaHelp':
+    'Karaniwang ginagamit ni Robin ang mga kontrol ng Mac. Kailangan ng Cua Driver ng isang display at pahintulot sa Accessibility. Kung hindi magsimula ang Cua, gagamitin ni Robin ang mga kontrol ng Mac.',
+  'settings.wakeWord': 'Pakinggan ang “Robin”',
+  'settings.wakeHint':
+    'Sabihin ang “Robin, open Google for me.” Bukas ang mikropono habang naghihintay si Robin. Lokal ang pagtukoy. Pagkatapos ng tunog, ipinapadala ng OpenRobin ang hiling mo para sa transkripsiyon. Isara ang Mga Setting para subukan ito.',
   'onboarding.checkMicrophone': 'Suriin ang mikropono',
   'onboarding.openMicrophoneSettings': 'Buksan ang Microphone settings',
   'onboarding.3ScreenCapture': '3. Screen capture',
@@ -312,6 +324,7 @@ export const fil: Record<MessageKey, string> = {
   'onboarding.askADemoQuestion': 'Magtanong ng demo',
   'onboarding.back': 'Bumalik',
   'onboarding.next': 'Susunod',
+  'overlay.wake': 'Sabihin ang “Robin” o gamitin ang <kbd>{hotkey}</kbd>',
   'overlay.hold': 'Pindutin nang matagal ang <kbd>{hotkey}</kbd> para magtanong sa OpenRobin',
   'overlay.toggle':
     'Pindutin ang <kbd>{hotkey}</kbd> para magtanong sa OpenRobin, at pindutin ulit para ipadala',
@@ -491,7 +504,7 @@ export const fil: Record<MessageKey, string> = {
   'onboarding.stepOf': 'Hakbang {n} ng {total}',
   'onboarding.note.key':
     'i-paste mo lang nang isang beses. Itatago ko ito nang naka-encrypt sa computer na ito.',
-  'onboarding.note.mic': 'mag-hi ka! Nakikinig lang ako kapag ginamit mo ang key.',
+  'onboarding.note.mic': 'Magsalita para subukan ang mikropono.',
   'onboarding.note.screen': 'isang larawan bawat tanong, tapos itatapon ko na.',
   'onboarding.note.keys': 'Magandang piliin ang Alt: bihira mo itong pindutin nang mag-isa.',
   'onboarding.note.morning': 'hanggang 3 ideya, isang beses sa isang araw. Laktawan kung gusto mo.',

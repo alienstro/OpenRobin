@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
   createOverlays,
+  getOverlay,
   isOverlayWindow,
   overlayBounds,
   sendBubble,
@@ -13,6 +14,8 @@ import {
 } from './overlay'
 import {
   askText,
+  wakeFrame,
+  resetWake,
   initLoop,
   onWalkAction,
   openTyped,
@@ -24,6 +27,7 @@ import {
 } from './loop'
 import {
   initAgent,
+  isJobRunning,
   isAsking,
   onAgentCard,
   openJobsWindow,
@@ -49,6 +53,7 @@ import {
   hideSuggestions,
   openSettings,
   pushOverlayConfig,
+  wakeEnabled,
   registerSettingsIpc,
   setHotkeyInfo,
   setKeyControl,
@@ -278,6 +283,11 @@ app.whenReady().then(async () => {
     isAsking,
     answer: onAgentCard
   })
+  ipcMain.on(IPC.wakeFrame, (event, frame: unknown) => {
+    if (event.sender !== getOverlay()?.webContents) return
+    if (!wakeEnabled() || frame === null) return resetWake()
+    if (frame instanceof Float32Array && frame.length === 1024) wakeFrame(frame, isJobRunning())
+  })
   initPanel({
     onAsk: (text, typed) => void askOrJob(text, typed),
     onWalk: onWalkAction,
@@ -294,6 +304,7 @@ app.whenReady().then(async () => {
   let started = false
   const win = createOverlays(() => {
     // Runs when the primary overlay has loaded, and again after a display change.
+    resetWake()
     pushOverlayConfig()
     if (started) return
     started = true

@@ -15,6 +15,8 @@ export interface Settings {
   ttsModel: string
   /** Voice id; voices are model-specific. */
   ttsVoice: string
+  cuaDriver: boolean
+  wakeWord: boolean
   followCursor: boolean
   showCaptions: boolean
   /** Show the idle shortcut reminder at the bottom right of the screen (issue 67). */
@@ -65,6 +67,8 @@ export const DEFAULT_SETTINGS: Settings = {
   sttModel: 'openai/gpt-4o-mini-transcribe',
   ttsModel: 'hexgrad/kokoro-82m',
   ttsVoice: 'af_heart',
+  cuaDriver: false,
+  wakeWord: true,
   followCursor: true,
   showCaptions: true,
   showShortcutHint: true,
@@ -98,6 +102,8 @@ export function normalizeSettings(raw: unknown): Settings {
   // An empty voice means the model default (see docs/adr/0009).
   if (o.ttsVoice === '') out.ttsVoice = ''
   for (const k of [
+    'cuaDriver',
+    'wakeWord',
     'followCursor',
     'showCaptions',
     'showShortcutHint',

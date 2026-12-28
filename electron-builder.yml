@@ -18,6 +18,8 @@ files:
   - '!node_modules/uiohook-napi/prebuilds/win32-*/**'
 # The browser extension is loaded unpacked by the user (docs/browser-extension.md): keep it as plain files.
 extraResources:
+  - from: wake-model
+    to: wake-model
   - from: extension
     to: extension
 # electron-updater reads this at run time (Linux AppImage). It also writes latest*.yml next to each build.
@@ -27,6 +29,7 @@ publish:
   repo: OpenRobin
   releaseType: release
 asarUnpack:
+  - 'node_modules/sherpa-onnx-*/**'
   - '**/*.node'
 # The native modules (uiohook-napi, libnut-darwin) ship prebuilt binaries for both Mac architectures.
 npmRebuild: false
@@ -76,7 +79,7 @@ mac:
     # A menu-bar app: no Dock icon.
     LSUIElement: true
     LSMinimumSystemVersion: '14.0'
-    NSMicrophoneUsageDescription: OpenRobin listens to your voice only while you hold the push-to-talk keys, to turn your question into text.
+    NSMicrophoneUsageDescription: OpenRobin listens for “Robin” on this Mac. It sends spoken requests for transcription. You can turn off the wake word in Settings.
     NSScreenCaptureUsageDescription: OpenRobin takes a screenshot of your screens when you ask a question, so it can see what you see. It never saves the screenshot.
 dmg:
   title: ${productName} ${version}

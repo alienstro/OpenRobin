@@ -3,6 +3,7 @@
  * action, with no model request. Only text of the user comes here, never text of the model or of
  * the screen. This file has no Electron imports, so the unit tests can run it.
  */
+import { directSite } from './agent-command'
 import { parseCombo, type AgentAction, type KeyCombo } from './agent-action'
 
 /** The groups that Smart permissions can allow one by one (ADR 0021). */
@@ -25,7 +26,8 @@ export const APPS = ['calculator', 'terminal', 'files', 'text-editor', 'system-s
 export type AppId = (typeof APPS)[number]
 
 export type DirectAction =
-  Extract<AgentAction, { kind: 'key' }> | Extract<AgentAction, { kind: 'open_app' | 'web_search' }>
+  | Extract<AgentAction, { kind: 'key' }>
+  | Extract<AgentAction, { kind: 'open_app' | 'web_search' | 'page_go' }>
 
 export interface DirectCommand {
   category: SmartCategory
@@ -98,6 +100,8 @@ export function directCommand(text: string): DirectCommand | undefined {
     .replace(/[.!]+$/, '')
     .replace(/\s+/g, ' ')
   const lower = said.toLowerCase()
+  const url = directSite(text)
+  if (url) return { category: 'navigation', action: { kind: 'page_go', url } }
   const nav = NAVIGATION.get(lower)
   const navCombo = nav ? parseCombo(nav) : null
   if (navCombo) return { category: 'navigation', action: keyAction(navCombo, said) }

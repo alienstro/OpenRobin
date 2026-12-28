@@ -145,6 +145,11 @@
           Shortcuts.
         </p>
         <p id="hotkey-status" class="muted small"></p>
+        <label class="check">
+          <input id="wake-word" type="checkbox" />
+          <span data-i18n="settings.wakeWord">Listen for “Robin”</span>
+        </label>
+        <p class="muted small" data-i18n="settings.wakeHint"></p>
         <label class="check"
           ><input id="follow" type="checkbox" />
           <span data-i18n="settings.followMyCursor">Follow my cursor</span></label
@@ -469,6 +474,13 @@
 
       <section aria-labelledby="h-apps">
         <h2 id="h-apps" data-i18n="settings.appsMcp">Apps (MCP)</h2>
+        <div id="cua-option" hidden>
+          <label class="check">
+            <input id="cua-driver" type="checkbox" aria-describedby="cua-help" />
+            <span data-i18n="settings.cuaDriver">Use Cua Driver for desktop jobs</span>
+          </label>
+          <p class="muted small" id="cua-help" data-i18n="settings.cuaHelp"></p>
+        </div>
         <p class="muted small" data-i18n="settings.letTheAgentUse2">
           Let the agent use the tools of an app. Each tool call shows its name and all of its
           arguments, and runs only after you say yes. You can trust the read-only marks of one app.

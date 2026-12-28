@@ -41,8 +41,8 @@ as one job action with no model request, but each one still asks.
   purchase (`isRisky` in `src/shared/agent-action.ts`). That action asks each time.
 - Ask and Always allow keep the rules of ADR 0017. A stored mode that the app does not know counts
   as Ask. A stored `agentAlwaysAllow: true` with no mode becomes Always allow.
-- An app or a search opens no input session. The Esc and mouse watch of each job still starts, so
-  a first job can still show the dialog of that watch.
+- An app or a search opens no input session. Each job starts the mouse watch.
+  On macOS, ADR 0026 limits the Esc listener to apps with existing access.
 - A failed command ends the job with the reason. The job never runs it again.
 
 ## Consequences

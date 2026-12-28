@@ -6,7 +6,7 @@ import type {
   OverlayConfig,
   PointMessage
 } from '../shared/ipc'
-import { ClipPlayer, Recorder } from './mic'
+import { ClipPlayer, Recorder, micErrorMessage } from './mic'
 import { applyI18n, setRich, switchLocale, t } from './i18n'
 
 applyI18n()
@@ -42,7 +42,9 @@ let config: OverlayConfig = {
 const drawHint = (): void =>
   setRich(
     $('hint'),
-    t(config.hotkeyToggle ? 'overlay.toggle' : 'overlay.hold', { hotkey: config.hotkeyLabel })
+    t(config.wakeWord ? 'overlay.wake' : config.hotkeyToggle ? 'overlay.toggle' : 'overlay.hold', {
+      hotkey: config.hotkeyLabel
+    })
   )
 drawHint()
 /** Where the buddy lives when idle: the cursor tip, or a fixed spot if not following. */
@@ -80,7 +82,9 @@ function setAway(v: boolean): void {
   document.body.classList.toggle('away', v)
 }
 
+let cursor: { x: number; y: number } | null = null
 window.openrobin.onBuddyMove((m) => {
+  cursor = m.displayId === myDisplay ? m : null
   // The robin lives on the display that holds the pointer. The fixed corner is on the primary.
   setAway(
     m.source === 'fixed-corner' || !config.followCursor ? !isPrimary : m.displayId !== myDisplay
@@ -108,7 +112,37 @@ const drawControl = (): void => {
   $<HTMLDivElement>('control').hidden = !control.on
   $<HTMLSpanElement>('control-text').textContent = t('overlay.inControl', { hint: control.hint })
 }
+const agentPointer = $<HTMLDivElement>('agent-pointer')
+function drawAgentPointer({ on, target }: ControlState): void {
+  agentPointer.getAnimations({ subtree: true }).forEach((animation) => animation.cancel())
+  agentPointer.hidden = !on || target?.displayId !== myDisplay
+  if (!target || agentPointer.hidden) return
+  const { x, y } = target
+  agentPointer.style.left = x + 'px'
+  agentPointer.style.top = y + 'px'
+  agentPointer.classList.toggle('from-right', x < 96)
+  agentPointer.classList.toggle('from-top', y > window.innerHeight - 68)
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const dx = (cursor?.x ?? x) - x
+  const dy = (cursor?.y ?? y) - y
+  const duration = Math.min(180, Math.round(Math.hypot(dx, dy) * 0.45))
+  if (duration) {
+    agentPointer.animate(
+      [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0,0)' }],
+      { duration, easing: 'cubic-bezier(.2,.8,.25,1)' }
+    )
+  }
+  agentPointer.querySelector('i')?.animate(
+    [
+      { transform: 'scale(.25)', opacity: 1 },
+      { transform: 'scale(1.45)', opacity: 0 }
+    ],
+    { duration: 360, delay: duration }
+  )
+}
+
 window.openrobin.onControl((c) => {
+  drawAgentPointer(c)
   control = c
   drawControl()
 })
@@ -123,6 +157,7 @@ window.openrobin.onLocale((code) => {
 
 window.openrobin.onPttState(() => wake())
 
+let syncWake = (): void => {}
 window.openrobin.onBuddyState((s: BuddyState) => {
   document.body.dataset['state'] = s
   wake()
@@ -137,6 +172,7 @@ window.openrobin.onStatus((lines) => {
 
 window.openrobin.onConfig((c) => {
   config = c
+  syncWake()
   drawHint()
   $('hint').hidden = !c.showShortcutHint
   document.body.classList.toggle('hud-on', c.hud)
@@ -158,7 +194,37 @@ if (isPrimary) {
       b.style.height = `${3 + Math.round(11 * level * k)}px`
     })
   })
+  const monitor = new Recorder(() => {})
+  let monitoring = false
+  let manual = false
+  syncWake = () => {
+    const enabled = !!config.wakeWord && !manual
+    if (enabled === monitoring) return
+    monitoring = enabled
+    if (!enabled) {
+      monitor.cancel()
+      window.openrobin.sendWakeFrame(null)
+      return
+    }
+    void monitor.monitor(window.openrobin.sendWakeFrame).catch((error: unknown) => {
+      monitoring = false
+      monitor.cancel()
+      window.openrobin.sendWakeFrame(null)
+      config.wakeWord = false
+      drawHint()
+      showBubble({ kind: 'error', text: micErrorMessage(error) })
+    })
+  }
   window.openrobin.onMic(({ cmd }) => {
+    if (cmd === 'wake-off') {
+      config.wakeWord = false
+      drawHint()
+      syncWake()
+      return
+    }
+    if (cmd === 'chime') return monitor.chime()
+    manual = cmd === 'start'
+    if (manual) syncWake()
     if (cmd === 'start') {
       player.warm()
       recorder.start()
@@ -194,7 +260,7 @@ function hideBubble(): void {
   bubble.classList.remove('show')
 }
 
-window.openrobin.onBubble((b: BubbleMessage | null) => {
+function showBubble(b: BubbleMessage | null): void {
   window.clearTimeout(bubbleTimer)
   if (!b || (b.kind === 'answer' && !config.showCaptions)) return hideBubble()
   bubble.textContent = b.text
@@ -205,7 +271,8 @@ window.openrobin.onBubble((b: BubbleMessage | null) => {
   placeBubble()
   wake()
   if (!b.sticky) bubbleTimer = window.setTimeout(hideBubble, b.ttlMs ?? 6000)
-})
+}
+window.openrobin.onBubble(showBubble)
 
 // ---- pointing: the robin flies to the spot and back. The ring is an annotation. ----
 

@@ -1574,3 +1574,50 @@ describe('browser actions', () => {
     bad({ type: 'page_go', url: 'https://user:pw@example.com/' })
   })
 })
+
+describe('direct website requests', () => {
+  it('asks for the Facebook address without a screenshot, desktop input or a model', async () => {
+    const r = rig([], ['once'])
+    r.page.connected = false
+    r.deps.desktop.openSite = async (url) => {
+      r.pageCalls.push(url)
+    }
+    r.deps.capture = async () => {
+      throw Error('unexpected screenshot')
+    }
+    const result = await run(r, DEFAULT_LIMITS, 'open my Facebook.').run(
+      directCommand('open my Facebook.')
+    )
+    expect(r.asked).toEqual([{ kind: 'page_go', url: 'https://www.facebook.com/' }])
+    expect(r.pageCalls).toEqual(['https://www.facebook.com/'])
+    expect(r.calls).not.toContain('start')
+    expect(result.status).toBe('done')
+    expect(result.tokens).toBe(0)
+  })
+  it('never opens the site after a denial', async () => {
+    const r = rig([], ['deny'])
+    r.deps.desktop.openSite = async (url) => {
+      r.pageCalls.push(url)
+    }
+    const result = await run(r, DEFAULT_LIMITS, 'Open Google for me!').run(
+      directCommand('Open Google for me!')
+    )
+    expect(r.asked).toEqual([{ kind: 'page_go', url: 'https://www.google.com/' }])
+    expect(r.pageCalls).toEqual([])
+    expect(result.steps[0]?.outcome).toBe('denied')
+  })
+  it('keeps extra instructions and lookalike domains out of direct navigation', async () => {
+    for (const task of [
+      'open facebook.com.evil.example',
+      'open my Facebook and read notifications'
+    ]) {
+      const r = rig([done])
+      r.deps.desktop.openSite = async (url) => {
+        r.pageCalls.push(url)
+      }
+      await run(r, DEFAULT_LIMITS, task).run(directCommand(task))
+      expect(r.pageCalls).toEqual([])
+      expect(r.calls).toContain('start')
+    }
+  })
+})

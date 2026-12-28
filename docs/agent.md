@@ -5,6 +5,9 @@ you the action, and runs it only after you say yes.
 
 ## Start a job
 
+- Say “Robin, stop” in one phrase to interrupt an answer or a job. Keep “Listen for Robin” on.
+- Say “Robin, open Google for me.” You can also wait for the chime after “Robin” before you give the command.
+  Close Settings first. Robin uses the same approval rules for voice and typed jobs.
 - Tray › **Agent jobs…** opens the jobs window. Write the task and press **Start**.
 - Or open the typed box and write `/do rename the files on my desktop` (`/task` and `/agent`
   also work).
@@ -122,19 +125,25 @@ with a **Stop** button shows in the corner. You stop the job at once with any of
   late.
 - The mouse watch runs only while the input of an action runs: the move and the click, or the
   typing. It judges at once. While the model thinks or the card waits for your answer, you can use
-  the mouse, and the job goes on (ADR 0018).
+  the mouse, and the job goes on (ADR 0023).
 - **The job does not start when the app cannot see the pointer** (for example a Wayland desktop with
   no KWin script). Without that, a mouse move could not stop it.
 
 ## Platform layers
 
-One interface, `InputBackend` (`src/main/agent/input.ts`), has two backends:
+One interface, `InputBackend` (`src/main/agent/input.ts`), has three backends:
+
+- **Optional Cua Driver on macOS.** Install CuaDriver in Applications. Allow CuaDriver to use Accessibility.
+  Select **Settings → Agent → Apps (MCP) → Use Cua Driver for desktop jobs**. Select **Save**.
+  Robin uses Cua Driver for the next job on a Mac with one display.
+  Robin uses native controls if the driver cannot start or lacks permission.
+  The Jobs window shows the selected backend during the job. See [ADR 0023](adr/0023-optional-cua-driver.md) for the benchmark.
 
 - **Linux Wayland: the RemoteDesktop portal** (`input-portal.ts`). The desktop shows its own consent
   dialog ("Allow OpenRobin to gain remote control privileges?"). The user can revoke it. The
   portal gives the pointer position inside a stream, so a position needs a ScreenCast stream in the
   same session. The keys are sent as keysyms, so every layout and every Unicode character works.
-- **macOS and X11: `@nut-tree-fork/libnut`** (`input-nut.ts`), loaded only when a job starts. On
+- **macOS default and X11: `@nut-tree-fork/libnut`** (`input-nut.ts`), loaded only when a job starts. On
   macOS it needs the **Accessibility** permission, the same one that the key hook needs. The job
   asks for it and fails with a clear message if it is off.
 

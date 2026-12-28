@@ -49,6 +49,7 @@ export const desktop: DesktopBackend = {
       throw fail()
     })
   },
+  openSite: (url) => shell.openExternal(url),
   async search(query: string) {
     await shell.openExternal(searchUrl(query))
   }

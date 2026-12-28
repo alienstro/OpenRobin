@@ -26,6 +26,7 @@ const api: OverlayApi = {
   onAnnotateMove: on(IPC.annotateMove),
   onAnnotateDrop: on(IPC.annotateDrop),
   onMic: on(IPC.mic),
+  sendWakeFrame: (samples) => ipcRenderer.send(IPC.wakeFrame, samples),
   sendMicResult: (r) => ipcRenderer.send(IPC.micResult, r),
   onClip: on(IPC.playClip),
   onStopAudio: (cb) => {
