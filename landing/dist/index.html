@@ -36,7 +36,8 @@
         ><img src="robin-idle.webp" width="128" height="128" alt="" />OpenRobin</a
       >
       <nav>
-        <a href="#example">How it works</a><a href="#permissions">Permissions</a
+        <a href="#example">How it works</a><a href="#benchmark">Benchmark</a>
+        <a href="#permissions">Permissions</a
         ><a href="#faq">FAQ</a>
       </nav>
       <a class="github" href="https://github.com/alienstro/OpenRobin"
@@ -134,6 +135,21 @@
           <span>Try an example</span><button aria-pressed="true">Brighten</button
           ><button aria-pressed="false">Add contrast</button
           ><button aria-pressed="false">Boost color</button>
+        </div>
+      </section>
+      <section class="info" id="benchmark" aria-labelledby="benchmark-title">
+        <div>
+          <h2 id="benchmark-title">OpenRobin vs. <em>Freefall</em></h2>
+          <p>Our test build sent text first in 9 of 10 trials. Its median time to first text was 31% lower.</p>
+          <a href="https://github.com/alienstro/OpenRobin/blob/main/docs/benchmarks/2026-12-29/live.md">Read the method and results</a>
+        </div>
+        <div>
+          <h3>Median time to first text</h3>
+          <dl>
+            <div><dt>OpenRobin</dt><dd>1.12 s</dd></div>
+            <div><dt>Freefall</dt><dd>1.62 s</dd></div>
+          </dl>
+          <p>Both apps used Gemini 3.1 Flash Lite to read the same label. We measured from key release and excluded voice playback.</p>
         </div>
       </section>
       <section class="info" id="permissions">
