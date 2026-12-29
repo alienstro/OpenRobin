@@ -77,6 +77,8 @@ With **Smart**, enable **Navigation** and say “next tab.” Robin can switch t
   <img src="docs/shots/smart-permissions.png" width="640" alt="Smart permissions in Settings with options for navigation, app launches, media controls and web searches.">
 </p>
 
+You can also turn on **Always allow** from the prompt, after a warning. When a job is done, Robin tells you the answer and keeps it on the screen.
+
 Press **Esc** or select **Stop** to end a job. You can also move the mouse while Robin performs an action. Read the [agent guide](docs/agent.md) for voice approvals and job limits.
 
 ## More ways to use Robin

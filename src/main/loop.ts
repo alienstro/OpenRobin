@@ -27,7 +27,7 @@ import {
   sendStopAudio,
   stopMic
 } from './overlay'
-import { closePanel, openAskBox, showPills } from './panel'
+import { closePanel, closeResultCard, openAskBox, showPills, showResultCard } from './panel'
 import { buildMessages, buildSummaryMessages, type Turn } from './prompt'
 import { getSettings } from './settings-store'
 import { SpeechSession } from './speech'
@@ -364,6 +364,7 @@ async function processWake(wav: Uint8Array, pending?: PendingWake): Promise<void
       return
     }
     if ((await handleWalkIntent(command.text)) || ctl.signal.aborted) return
+    closeResultCard()
     const direct = isWalking() ? undefined : directCommand(command.text)
     if (direct) {
       await startDirect(command.text, direct)
@@ -565,6 +566,39 @@ export async function askText(text: string, typed = true): Promise<boolean> {
   }
 }
 
+/** Keep a turn for the follow-up questions, and `note` for the memory when it is on. */
+function keepTurn(turn: Turn, note = turn): void {
+  history = [...history, turn].slice(-HISTORY_TURNS)
+  lastTurnAt = Date.now()
+  if (!getSettings().memoryEnabled) return
+  pending = [...pending, note].slice(-MAX_PENDING_TURNS)
+  clearTimeout(summaryTimer)
+  summaryTimer = setTimeout(() => void summarizeConversation(), SUMMARY_IDLE_MS)
+  summaryTimer.unref()
+}
+
+/**
+ * A job ended with an answer (ADR 0029): show it in a card that stays, and say it. The text comes
+ * from the last step of the job, so this makes no model request. The tags in it do nothing.
+ */
+export async function tellResult(task: string, text: string, suggestions: string[]): Promise<void> {
+  // The user already asks something else: do not talk over it.
+  if (run || recording) return sendBubble({ text, kind: 'info', ttlMs: 9000 })
+  if (lastTurnAt && Date.now() - lastTurnAt > IDLE_RESET_MS) newConversation()
+  // The text can come from a web page, so the long-term memory gets only the task.
+  keepTurn({ user: task, assistant: text }, { user: task, assistant: 'The job is done.' })
+  const ctl = new AbortController()
+  run = ctl
+  showResultCard(text, getSettings().showSuggestions ? suggestions : [])
+  try {
+    await runReply(text, { screens: [], frames: new Map() }, ctl, 'result')
+  } catch (e) {
+    if (!ctl.signal.aborted) showError(e)
+  } finally {
+    finishRun(ctl)
+  }
+}
+
 /** Ask the model, speak the reply sentence by sentence, and run its tags as the voice goes. */
 async function answer(
   transcript: string,
@@ -587,22 +621,12 @@ async function answer(
   const out = await runReply(messages, shots, ctl, 'answer', {
     onText: (parser) => {
       // The text is complete (the voice may still talk): keep the turn for follow-up questions.
-      const turn = { user: transcript, assistant: parser.spoken || 'Here.' }
-      history = [...history, turn].slice(-HISTORY_TURNS)
-      lastTurnAt = Date.now()
-      if (memoryOn) {
-        pending = [...pending, turn].slice(-MAX_PENDING_TURNS)
-        clearTimeout(summaryTimer)
-        summaryTimer = setTimeout(() => void summarizeConversation(), SUMMARY_IDLE_MS)
-        summaryTimer.unref()
-        if (parser.remembered.length > 0) {
-          void memory
-            .remember(parser.remembered)
-            .then(
-              (changed) => changed && log('memory', 'profile updated', parser.remembered.length)
-            )
-            .catch((e: Error) => log('memory', 'save failed:', e.message))
-        }
+      keepTurn({ user: transcript, assistant: parser.spoken || 'Here.' })
+      if (memoryOn && parser.remembered.length > 0) {
+        void memory
+          .remember(parser.remembered)
+          .then((changed) => changed && log('memory', 'profile updated', parser.remembered.length))
+          .catch((e: Error) => log('memory', 'save failed:', e.message))
       }
     }
   })
@@ -618,19 +642,24 @@ async function answer(
   setStatus('last', `ok ${Date.now() - t0}ms`)
 }
 
+type ReplyMode = 'answer' | 'step' | 'result'
+type Shots = Pick<ModelShots, 'screens' | 'frames'>
+
 /**
  * Stream one reply, speak it sentence by sentence and run its tags as the voice reaches them.
  * In 'step' mode the shapes stay until the walkthrough removes them, and no pills show.
+ * In 'result' mode `messages` is the text itself, and the result card shows it (ADR 0029).
  */
 async function runReply(
-  messages: ChatMessage[],
-  shots: ModelShots,
+  messages: ChatMessage[] | string,
+  shots: Shots,
   ctl: AbortController,
-  mode: 'answer' | 'step',
+  mode: ReplyMode,
   hooks: ReplyHooks = {}
 ): Promise<ReplyOutcome> {
   const { signal } = ctl
   const settings = getSettings()
+  const captions = settings.showCaptions && mode !== 'result'
   const id = ++runId
   const parser = new ReplyParser()
   const shown: string[] = []
@@ -659,7 +688,7 @@ async function runReply(
         state('speaking')
       }
       if (unit.text) shown.push(unit.text)
-      if (settings.showCaptions && shown.length > 0) {
+      if (captions && shown.length > 0) {
         sendBubble({ text: shown.join(' '), kind: 'answer', sticky: true })
       }
       const made = runTags(unit, shots, mode)
@@ -672,7 +701,11 @@ async function runReply(
   const t1 = Date.now()
   let first = true
   try {
-    for await (const delta of client.chatStream(settings.chatModel, messages, { signal })) {
+    const deltas =
+      typeof messages === 'string'
+        ? [messages]
+        : client.chatStream(settings.chatModel, messages, { signal })
+    for await (const delta of deltas) {
       if (first) {
         first = false
         log('loop', 'first text', `${Date.now() - t1}ms`)
@@ -720,7 +753,7 @@ async function runReply(
   if (result.problem) {
     sendBubble({ text: `${parser.spoken}\n\n(${result.problem})`, kind: 'error', ttlMs: 9000 })
     log('loop', 'voice problem', result.problem)
-  } else if (settings.showCaptions && parser.spoken) {
+  } else if (captions && parser.spoken) {
     sendBubble({ text: parser.spoken, kind: 'answer', ttlMs: 1200 })
   }
   const walking = mode === 'step' || isWalking() || parser.plan !== null
@@ -731,7 +764,7 @@ async function runReply(
 }
 
 /** Clear the doodles of an answer a short time after its speech ends. A step keeps them. */
-function clearDoodlesLater(items: AnnotationItem[], mode: 'answer' | 'step'): void {
+function clearDoodlesLater(items: AnnotationItem[], mode: ReplyMode): void {
   const ids = mode === 'answer' ? speechTiedIds(items) : []
   if (ids.length > 0) setTimeout(() => sendAnnotationDrops(ids), DOODLE_GRACE_MS)
 }
@@ -741,7 +774,7 @@ function clearDoodlesLater(items: AnnotationItem[], mode: 'answer' | 'step'): vo
  * watcher moves it with its target and removes it. In 'step' mode every shape stays until the
  * step ends.
  */
-function runTags(unit: SpokenUnit, shots: ModelShots, mode: 'answer' | 'step'): AnnotationItem[] {
+function runTags(unit: SpokenUnit, shots: Shots, mode: ReplyMode): AnnotationItem[] {
   const screens: ScreenInfo[] = shots.screens
   const frames: Map<number, Gray> = shots.frames
   const pin = getSettings().pinAnnotations

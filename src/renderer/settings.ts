@@ -321,6 +321,20 @@ function showMode(): void {
   $('always-warning').hidden = modeValue() !== 'always'
 }
 $('permission-mode').addEventListener('change', showMode)
+function setMode(mode: string): void {
+  // An unknown value leaves the choice as it is (ADR 0021).
+  for (const m of modes) if (m.value === mode) m.checked = true
+  showMode()
+}
+/** A user can take the marked mode for the active one, so say that Save is still necessary. */
+function showUnsaved(): void {
+  const s = snap.settings
+  const saved =
+    modeValue() === s.agentPermissionMode &&
+    SMART_CATEGORIES.every((c) => $<HTMLInputElement>(`smart-${c}`).checked === s.agentSmart[c])
+  say(saveStatus, saved ? '' : t('settings.modeNotSaved'), 'bad')
+}
+$('page-permissions').addEventListener('change', showUnsaved)
 
 const MAC_PANES = ['microphone', 'screen', 'accessibility'] as const
 async function loadMac(): Promise<void> {
@@ -500,7 +514,9 @@ for (const w of ['ptt', 'ask'] as const) {
 typedSelect.addEventListener('change', showKeys)
 // The pills can turn themselves off while this window is open (issue 51). Save then keeps it.
 api.onChanged((s) => {
+  snap.settings = s
   $<HTMLInputElement>('suggestions').checked = s.showSuggestions
+  setMode(s.agentPermissionMode)
 })
 
 function showUpdate(u: UpdateState): void {
@@ -556,10 +572,8 @@ async function init(): Promise<void> {
   $<HTMLInputElement>('pin').checked = s.pinAnnotations
   $<HTMLInputElement>('memory-on').checked = s.memoryEnabled
   $<HTMLInputElement>('morning-on').checked = s.morningEnabled
-  // An unknown value leaves Ask, the first choice of the page (ADR 0021).
-  for (const m of modes) if (m.value === s.agentPermissionMode) m.checked = true
   for (const c of SMART_CATEGORIES) $<HTMLInputElement>(`smart-${c}`).checked = s.agentSmart[c]
-  showMode()
+  setMode(s.agentPermissionMode)
   $<HTMLInputElement>('update-on').checked = s.updateChecks
   languageSelect.value = s.language
   showVoiceNote()

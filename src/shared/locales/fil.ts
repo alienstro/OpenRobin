@@ -229,6 +229,12 @@ export const fil: Record<MessageKey, string> = {
   'panel.step': 'Hakbang {step} sa {total}',
   'panel.close': 'Isara',
   'panel.hidePills': 'Huwag nang ipakita',
+  'panel.followUp': 'Magtanong pa',
+  'panel.alwaysAsk': 'Laging payagan, sa bawat job…',
+  'panel.alwaysTitle': 'Gawin ang bawat job nang hindi nagtatanong?',
+  'panel.alwaysUndo': 'Mababago mo ito sa Settings › Mga pahintulot.',
+  'panel.alwaysOn': 'I-on ang Laging payagan',
+  'panel.back': 'Bumalik',
   'jobs.openrobinJobs': 'Mga job ng OpenRobin',
   'jobs.agentJobs': 'Mga agent job',
   'jobs.askOpenrobinToDo':
@@ -537,6 +543,7 @@ export const fil: Record<MessageKey, string> = {
   'settings.saving': 'Sine-save…',
   'settings.keyNotSaved': 'Hindi na-save ang key.',
   'settings.saved': 'Na-save.',
+  'settings.modeNotSaved': 'Hindi pa naka-on. I-click ang I-save.',
   'settings.update.none':
     'Hindi nakakakuha ng update mula sa app ang kopyang ito. Dev run o ang package manager mo (halimbawa ang AUR) ang may hawak nito.',
   'settings.update.notify':
@@ -640,6 +647,7 @@ export const fil: Record<MessageKey, string> = {
   'settings.findHint': 'hint hotkey pahiwatig',
   'settings.findMemory': 'history kasaysayan tala privacy burahin',
   'settings.findAllow': 'pahintulot payagan permission allow',
+  'settings.findAsk': 'laktawan aprubahan tanong kumpirma skip approve stop asking',
   'settings.findMicrophone': 'mic microphone audio privacy mac',
   'settings.findScreen': 'screenshot privacy mac',
   'settings.findAccessibility': 'keyboard shortcut privacy mac',

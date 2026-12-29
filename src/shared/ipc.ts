@@ -53,6 +53,8 @@ export const IPC = {
   panelAgent: 'panel:agent',
   /** panel -> main: "Don't show these" on the follow-up pills (issue 51). */
   panelHideSuggestions: 'panel:hide-suggestions',
+  /** result card -> main: open the question box. */
+  panelFollowUp: 'panel:follow-up',
   /** main -> overlay: show or hide the "OpenRobin is in control" frame. */
   control: 'overlay:control',
 
@@ -268,15 +270,19 @@ export interface AgentCard {
 
 /** A button of the agent card. */
 export type AgentCardAction = 'stop' | 'once' | 'job' | 'deny'
+/** Only a click in the prompt can turn on Always allow: no voice, and no jobs window (ADR 0030). */
+export type PanelAgentAction = AgentCardAction | 'always'
 
 export interface PanelInit {
-  /** 'ask' shows a text box. 'pills' shows follow-up questions. 'walk' shows the step card. */
-  mode: 'ask' | 'pills' | 'walk' | 'agent'
+  /** 'ask' shows a text box. 'pills' shows follow-up questions. 'walk' shows the step card.
+   * 'result' shows the answer of a finished job (ADR 0029). */
+  mode: 'ask' | 'pills' | 'walk' | 'agent' | 'result'
   suggestions: string[]
   /** Pills that follow an answer: they offer "Don't show these". The morning ideas do not. */
   followUp?: boolean
   walk?: WalkCard
   agent?: AgentCard
+  result?: string
 }
 
 export interface PanelApi {
@@ -285,8 +291,10 @@ export interface PanelApi {
   close(): void
   /** Turn the follow-up pills off (showSuggestions: false) and close them. */
   hideSuggestions(): void
+  /** Close the result card and open the question box. */
+  followUp(): void
   walk(action: WalkAction): void
-  agent(action: AgentCardAction): void
+  agent(action: PanelAgentAction): void
 }
 
 // ---- Jobs window ----

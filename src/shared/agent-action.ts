@@ -8,6 +8,7 @@ import { HIDDEN_CHARS, MAX_TOOL_ARGS, SERVER_ID, describeToolCall } from './mcp'
 import { MAX_REF, hostOf, parseWebUrl } from './browser'
 import type { Point } from './pointing'
 import type { AppId } from './agent-direct'
+import { ReplyParser } from './reply'
 
 export const MOUSE_BUTTONS = ['left', 'right', 'middle'] as const
 export type MouseButton = (typeof MOUSE_BUTTONS)[number]
@@ -79,7 +80,9 @@ export type AgentAction =
 export type ActionKind = AgentAction['kind']
 
 /** The model ends the job with one of these. They do nothing on the screen. */
-export type AgentEnd = { kind: 'done'; summary: string } | { kind: 'fail'; reason: string }
+/** `suggest`: what the user may ask Robin to do next (ADR 0029). */
+export type AgentEnd =
+  { kind: 'done'; summary: string; suggest?: string[] } | { kind: 'fail'; reason: string }
 
 export interface AgentReply {
   thought: string
@@ -91,6 +94,8 @@ export class ReplyError extends Error {}
 export const MAX_TYPE_CHARS = 400
 export const MAX_SCROLL = 15
 const MAX_LABEL = 80
+const MAX_ANSWER = 500
+const MAX_SUGGEST = 3
 const MAX_THOUGHT = 240
 
 const clip = (s: unknown, n: number): string =>
@@ -162,6 +167,17 @@ export function parseCombo(raw: string): KeyCombo | null {
   return null
 }
 
+/**
+ * The answer goes into the conversation: a tag from a web page must not get there (ADR 0029).
+ * A removed part can leave a new tag, so this repeats until the text stays the same.
+ */
+function withoutTags(text: string): string {
+  const parser = new ReplyParser()
+  parser.push(text.replace(new RegExp(HIDDEN_CHARS, 'gu'), ''))
+  parser.end()
+  return parser.spoken === text ? text : withoutTags(parser.spoken)
+}
+
 /** Read the reply of the model for one step. Throws ReplyError when it has no valid step. */
 export function parseAgentReply(text: string): AgentReply {
   const raw = extractJson(text)
@@ -173,8 +189,15 @@ export function parseAgentReply(text: string): AgentReply {
   const act = a as Record<string, unknown>
   const target = clip(act['target'], MAX_LABEL)
   switch (act['type']) {
-    case 'done':
-      return { thought, step: { kind: 'done', summary: clip(act['summary'], 300) || 'Done.' } }
+    case 'done': {
+      const list = Array.isArray(act['suggest']) ? act['suggest'] : []
+      const suggest = list
+        .map((v) => clip(v, MAX_LABEL))
+        .filter((s) => s && !HIDDEN_CHARS.test(s))
+        .slice(0, MAX_SUGGEST)
+      const summary = withoutTags(clip(act['summary'], MAX_ANSWER)) || 'Done.'
+      return { thought, step: { kind: 'done', summary, ...(suggest.length ? { suggest } : {}) } }
+    }
     case 'fail':
       return { thought, step: { kind: 'fail', reason: clip(act['reason'], 300) || 'Stopped.' } }
     case 'move':

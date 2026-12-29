@@ -29,7 +29,7 @@ import { log } from '../log'
 import { sendAnnotations, sendBubble, sendControl } from '../overlay'
 import { closePanel, showAgentCard } from '../panel'
 import { getSettings } from '../settings-store'
-import { client } from '../loop'
+import { client, tellResult } from '../loop'
 import { JobHistory } from './history'
 import type { InputBackend } from './input'
 import { CuaDriver, CuaInput, CUA_PATH } from './input-cua'
@@ -366,9 +366,11 @@ export async function startJob(
   sendControl({ on: true, hint })
   card(t('agent.waitingPermission'))
   pushState()
-  ended = job
-    .run(direct)
-    .then(finish, (e: Error) => finish(failedEarly(job.record, e.message, Date.now())))
+  ended = job.run(direct).then(
+    // A direct command shows its result on the screen, and nobody waits for a routine (ADR 0029).
+    (rec) => finish(rec, direct || routine ? undefined : job.suggestions),
+    (e: Error) => finish(failedEarly(job.record, e.message, Date.now()))
+  )
   return null
 }
 
@@ -413,7 +415,8 @@ function askUser(a: ResolvedAction, signal: AbortSignal): Promise<Decision> {
   })
 }
 
-function finish(rec: JobRecord): void {
+/** `suggestions` is set when the end of the job can show the result card. */
+function finish(rec: JobRecord, suggestions?: string[]): void {
   activeInput = null
   void mcp?.close()
   mcp = null
@@ -428,12 +431,16 @@ function finish(rec: JobRecord): void {
   closePanel()
   onActivity(null)
   log('agent', 'job ended', rec.status, `${rec.steps.length} steps`, `${rec.tokens} tokens`)
-  sendBubble({
-    text: `${t(LABEL[rec.status])}: ${rec.reason ?? ''}`.trim(),
-    // Only a failure is red. A stop, a limit or a denial is the user's choice.
-    kind: rec.status === 'failed' ? 'error' : 'info',
-    ttlMs: 7000
-  })
+  if (rec.status === 'done' && rec.reason && suggestions) {
+    void tellResult(rec.task, rec.reason, suggestions)
+  } else {
+    sendBubble({
+      text: `${t(LABEL[rec.status])}: ${rec.reason ?? ''}`.trim(),
+      // Only a failure is red. A stop, a limit or a denial is the user's choice.
+      kind: rec.status === 'failed' ? 'error' : 'info',
+      ttlMs: 7000
+    })
+  }
   pushState()
 }
 
