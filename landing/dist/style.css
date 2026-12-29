@@ -44,7 +44,7 @@ header {
   position: relative;
 }
 nav {
-  gap: 36px;
+  gap: clamp(14px, 2vw, 36px);
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
@@ -348,6 +348,73 @@ p {
   gap: 8%;
   border-top: 1px solid var(--rule);
 }
+#benchmark {
+  align-items: center;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 40px 6%;
+}
+#benchmark .results,
+#benchmark .limits {
+  align-self: start;
+  border-top: 1px solid var(--rule);
+  padding-top: 22px;
+}
+#benchmark .limits {
+  grid-column: 1 / -1;
+  font-size: 15px;
+}
+#benchmark p + p,
+#benchmark h3 + p {
+  margin-top: 10px;
+}
+#benchmark table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+#benchmark th,
+#benchmark td {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rule);
+}
+#benchmark th:first-child {
+  text-align: left;
+}
+#benchmark tbody th {
+  font-weight: 400;
+}
+#benchmark td {
+  white-space: nowrap;
+  padding-left: 6px;
+}
+#benchmark a {
+  display: inline-block;
+  margin-top: 16px;
+}
+#benchmark dl {
+  margin: 20px 0;
+}
+#benchmark dl div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-top: 16px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+#benchmark dl div::after {
+  content: '';
+  width: 100%;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 5px;
+  background: #737570;
+}
+#benchmark dl div:first-child::after {
+  background: linear-gradient(to right, var(--accent) 69.1%, var(--rule) 69.1%);
+}
 h2 {
   font-size: clamp(42px, 4.3vw, 70px);
 }
@@ -471,6 +538,9 @@ video {
   .panel {
     padding: 18px;
   }
+  #benchmark table {
+    font-size: 14px;
+  }
   .info {
     gap: 5%;
   }
@@ -586,6 +656,7 @@ video {
     display: block;
     padding: 45px 0;
   }
+  #benchmark > * + *,
   .info > div:last-child {
     margin-top: 32px;
   }

@@ -36,7 +36,8 @@
         ><img src="robin-idle.webp" width="128" height="128" alt="" />OpenRobin</a
       >
       <nav>
-        <a href="#example">How it works</a><a href="#permissions">Permissions</a
+        <a href="#example">How it works</a><a href="#benchmark">Benchmark</a>
+        <a href="#permissions">Permissions</a
         ><a href="#faq">FAQ</a>
       </nav>
       <a class="github" href="https://github.com/alienstro/OpenRobin"
@@ -135,6 +136,53 @@
           ><button aria-pressed="false">Add contrast</button
           ><button aria-pressed="false">Boost color</button>
         </div>
+      </section>
+      <section class="info" id="benchmark" aria-labelledby="benchmark-title">
+        <div>
+          <h2 id="benchmark-title">OpenRobin vs. <em>Freefall</em></h2>
+          <p>Our test build sent text first in 9 of 10 trials. Its median time to first text was 31% lower.</p>
+          <p>29 December 2026 · Apple M5 Mac</p>
+        </div>
+        <div>
+          <h3>Median time to first text</h3>
+          <dl>
+            <div><dt>OpenRobin</dt><dd>1.12 s</dd></div>
+            <div><dt>Freefall</dt><dd>1.62 s</dd></div>
+          </dl>
+          <p>Both apps used Gemini 3.1 Flash Lite to read the same label. We measured from key release and excluded voice playback.</p>
+        </div>
+        <div class="results">
+          <h3>Live model · 10 pairs</h3>
+          <p>We asked, “What does the result label say?” We checked for “No search yet” in each reply.</p>
+          <table aria-label="Live model results">
+            <thead><tr><th>Measure</th><th>OpenRobin</th><th>Freefall</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">First text</th><td>1.12 s</td><td>1.62 s</td></tr>
+              <tr><th scope="row">Replies with the label</th><td>10 of 10</td><td>6 of 10</td></tr>
+              <tr><th scope="row">Time to the label</th><td>1.12 s</td><td>2.02 s</td></tr>
+            </tbody>
+          </table>
+          <p>Times show medians. The first text can be a status message. Both apps gave the label in six pairs. OpenRobin gave it sooner in five.</p>
+          <a href="https://github.com/alienstro/OpenRobin/blob/main/docs/benchmarks/2026-12-29/live.md">Live report</a> ·
+          <a href="https://github.com/alienstro/OpenRobin/blob/main/docs/benchmarks/2026-12-29/live.csv">Trial data</a>
+        </div>
+        <div class="results">
+          <h3>Offline captions · 20 trials per build</h3>
+          <p>Both apps received seven characters every 10 ms from a simulated model.</p>
+          <table aria-label="Offline caption times">
+            <thead><tr><th>Measure</th><th>OpenRobin</th><th>Freefall</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">First text · median</th><td>11.14 ms</td><td>19.5 ms</td></tr>
+              <tr><th scope="row">First text · p95</th><td>11.22 ms</td><td>27 ms</td></tr>
+              <tr><th scope="row">Full text · median</th><td>43.83 ms</td><td>68 ms</td></tr>
+              <tr><th scope="row">Full text · p95</th><td>44.91 ms</td><td>76 ms</td></tr>
+            </tbody>
+          </table>
+          <p>The p95 is the second slowest time in 20 trials. Early captions cut OpenRobin’s median time to first text from 44.06 ms to 11.14 ms.</p>
+          <a href="https://github.com/alienstro/OpenRobin/blob/main/docs/benchmarks/2026-12-29/README.md">Offline report</a> ·
+          <a href="https://github.com/alienstro/OpenRobin/blob/main/docs/benchmarks/2026-12-29/caption-times.csv">Trial data</a>
+        </div>
+        <p class="limits">We tested a local OpenRobin build and Freefall 97f98bf on one question. The test simulated voice input and screen capture. We timed OpenRobin when it sent text and Freefall when its test client received text. Neither time includes display updates.</p>
       </section>
       <section class="info" id="permissions">
         <div>
