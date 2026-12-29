@@ -1,0 +1,70 @@
+[
+  {
+    "app": "OpenRobin",
+    "requests": 1,
+    "effort": {
+      "enabled": false
+    },
+    "provider": "Google",
+    "model": "google/gemini-3.1-flash-lite",
+    "cost": 0.00067075,
+    "input": 2335,
+    "output": 58,
+    "reasoning": 0,
+    "first": 2292,
+    "correct": 2292,
+    "full": 2601,
+    "text": "The label says no search yet. Why don't you try searching for something?",
+    "ok": true,
+    "events": [
+      {
+        "ms": 0,
+        "text": ""
+      },
+      {
+        "ms": 2291.8705410000002,
+        "text": "The label says no search yet"
+      },
+      {
+        "ms": 2406.76275,
+        "text": "The label says no search yet."
+      },
+      {
+        "ms": 2600.6079580000005,
+        "text": "The label says no search yet. Why don't you try searching for something?"
+      }
+    ]
+  },
+  {
+    "app": "Freefall",
+    "requests": 1,
+    "effort": {
+      "enabled": false
+    },
+    "provider": "Google",
+    "model": "google/gemini-3.1-flash-lite",
+    "cost": 0.00119625,
+    "input": 4335,
+    "output": 75,
+    "reasoning": 0,
+    "first": 2367,
+    "correct": 2367,
+    "full": 2367,
+    "text": "I copied a picture to your clipboard. It replaced what you had copied before. The result label says 'No search yet' initially, and after searching it says 'test'.",
+    "ok": true,
+    "events": [
+      {
+        "ms": 0,
+        "text": ""
+      },
+      {
+        "ms": 2367.237832979299,
+        "text": "I copied a picture to your clipboard. It replaced what you had copied before."
+      },
+      {
+        "ms": 2367.308916989714,
+        "text": "I copied a picture to your clipboard. It replaced what you had copied before. The result label says 'No search yet' initially, and after searching it says 'test'."
+      }
+    ]
+  }
+]
