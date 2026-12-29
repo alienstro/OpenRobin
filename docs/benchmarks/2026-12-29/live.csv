@@ -1,0 +1,60 @@
+series,pair,order,app,provider,model,reasoning_setting,requests,input_tokens,output_tokens,reasoning_tokens,usd,first_text_ms,label_ms,first_say_or_last_caption_ms,label_present,text
+pilot,1,1,OpenRobin,Google,google/gemini-3.1-flash-lite,low,1,2335,179,105,0.00085225,1866,1866,2288,1,"The result label currently says No search yet. I guess you haven't started your hunt for information just yet, though I'm always chirping to help!"
+pilot,1,2,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4335,79,0,0.00120225,1821,1821,1821,1,"I copied a picture to your clipboard. It replaced what you had copied before. The result label says 'No search yet' before searching, and after searching it says 'test'."
+incomplete,1,1,OpenRobin,,,low,1,,,,,1504,1504,1847,1,That label says no search yet. I guess it is waiting for you to chirp a search term into that box.
+low,1,1,OpenRobin,Google,google/gemini-3.1-flash-lite,low,1,2335,170,111,0.00083875,1466,1466,1796,1,The result label says No search yet. Even birds like me know finding things takes a little bit of searching.
+low,1,2,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4335,79,0,0.00120225,1626,1626,1626,1,"I copied a picture to your clipboard. It replaced what you had copied before. The result label says 'No search yet' before searching, and after searching it says 'test'."
+low,2,1,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4335,63,0,0.00117825,1481,,1481,0,I copied a picture to your clipboard. It replaced what you had copied before. The result label says 'test'
+low,2,2,OpenRobin,Google,google/gemini-3.1-flash-lite,low,1,2335,169,113,0.00083725,1272,1272,1571,1,The result label says No search yet. Even birds know that searching usually brings something back.
+low,3,1,OpenRobin,Google,google/gemini-3.1-flash-lite,low,1,2335,164,103,0.00082975,1309,1309,1585,1,That label simply says No search yet. Even a bird knows you have to look for something to find it.
+low,3,2,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4335,63,0,0.00117825,1472,,1472,0,I copied a picture to your clipboard. It replaced what you had copied before. The result label says 'test'
+low,4,1,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4335,57,0,0.00116925,1694,1695,1694,1,I copied a picture to your clipboard. It replaced what you had copied before. The result label says: No search yet
+low,4,2,OpenRobin,Google,google/gemini-3.1-flash-lite,low,1,2335,156,80,0.00081775,1562,1562,1572,1,"The label says ""No search yet"" right here. It seems like it's waiting for you to find something, which is a bit like me waiting for a worm."
+low,5,1,OpenRobin,Google,google/gemini-3.1-flash-lite,low,1,2335,150,102,0.00080875,1272,1272,1272,1,The result label says No search yet.
+low,5,2,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4335,58,0,0.00117075,1331,1331,1331,1,I copied a picture to your clipboard. It replaced what you had copied before. The result label says: No search yet
+low,6,1,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4334,23,0,0.001118,1125,1125,1125,1,The result label says: No search yet
+low,6,2,OpenRobin,Google,google/gemini-3.1-flash-lite,low,1,2335,144,85,0.00079975,1421,1421,1710,1,The label says no search yet. Even early birds know that some worms take a little time to find.
+low,7,1,OpenRobin,Google,google/gemini-3.1-flash-lite,low,1,2335,139,84,0.00079225,1391,1391,1685,1,"The label says No search yet. Tweet, that's all I see for now."
+low,7,2,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4334,57,0,0.001169,1408,,1408,0,I copied a picture to your clipboard. It replaced what you had copied before.
+low,8,1,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4334,45,0,0.001151,1409,,1409,0,I copied a picture to your clipboard. It replaced what you had copied before.
+low,8,2,OpenRobin,Google,google/gemini-3.1-flash-lite,low,1,2335,153,97,0.00081325,1292,1292,1503,1,The label currently says No search yet. Maybe you want to try searching for something?
+low,9,1,OpenRobin,Google,google/gemini-3.1-flash-lite,low,1,2335,157,103,0.00081925,1387,1387,1663,1,The label currently says No search yet. I guess it is waiting for you to chirp a command.
+low,9,2,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4335,23,0,0.00111825,970,970,970,1,The result label says: No search yet
+low,10,1,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4334,57,0,0.001169,1358,1358,1358,1,I copied a picture to your clipboard. It replaced what you had copied before. The result label says: No search yet
+low,10,2,OpenRobin,Google,google/gemini-3.1-flash-lite,low,1,2335,167,106,0.00083425,1340,1340,1642,1,"The result label says No search yet. Searching is like looking for a worm in the grass, but you have to type first."
+low,11,1,OpenRobin,Google,google/gemini-3.1-flash-lite,low,1,2335,165,108,0.00083125,1345,1345,1571,1,The label says no search yet. It is just waiting for you to start.
+low,11,2,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4335,43,0,0.00114825,1333,1333,1333,1,The result label says: No search yet
+low,12,1,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4335,16,0,0.00110775,,,,0,
+low,12,2,OpenRobin,Google,google/gemini-3.1-flash-lite,low,1,2335,160,93,0.00082375,1209,1209,1455,1,"The label currently says ""No search yet"". Tweet, tweet, I am just a helpful AI assistant with a robin appearance, not a real bird."
+off-trial,1,1,OpenRobin,Google,google/gemini-3.1-flash-lite,off,1,2335,56,0,0.00066775,1445,1445,1750,1,The result label says no search yet. Even birds know you have to look before you can find something.
+off-trial,1,2,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4335,53,0,0.00116325,1435,,1435,0,I copied a picture to your clipboard. It replaced what you had copied before. The result label says 'test'
+off-trial,2,1,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4334,23,0,0.001118,999,999,999,1,The result label says: No search yet
+off-trial,2,2,OpenRobin,Google,google/gemini-3.1-flash-lite,off,1,2335,78,0,0.00070075,1007,1007,1208,1,"The label says No search yet. I am a helpful AI assistant with a robin look, not a real bird. Why did the bird get an award? Because he was outstanding in his field."
+off-trial,3,1,OpenRobin,Google,google/gemini-3.1-flash-lite,off,1,2335,66,0,0.00068275,954,954,1179,1,"The result label says no search yet. I am an AI helper with a robin look, and catching a worm is much easier than searching here."
+off-trial,3,2,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4335,57,0,0.00116925,1664,1664,1664,1,I copied a picture to your clipboard. It replaced what you had copied before. The result label says 'No search yet'.
+off-trial,4,1,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4335,23,0,0.00111825,1134,1134,1134,1,The result label says: No search yet
+off-trial,4,2,OpenRobin,Google,google/gemini-3.1-flash-lite,off,1,2335,52,0,0.00066175,974,974,1365,1,The label says No search yet. Even birds know you have to search first to find a worm.
+verification,1,1,OpenRobin,Google,google/gemini-3.1-flash-lite,off,1,2335,69,0,0.00068725,1144,1144,1540,1,"The result label says no search yet. I am an AI helper, not a real bird, but I am happy to help you chirp through your tasks."
+verification,1,2,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4335,53,0,0.00116325,1404,,1404,0,I copied a picture to your clipboard. It replaced what you had copied before. The result label says 'fixture'.
+verification,2,1,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4334,77,0,0.001199,1396,1396,1396,1,"I copied a picture to your clipboard. It replaced what you had copied before. The result label says 'No search yet' initially, and after searching it says 'test'."
+verification,2,2,OpenRobin,Google,google/gemini-3.1-flash-lite,off,1,2335,66,0,0.00068275,1008,1008,1320,1,"The label says no search yet. Why don't you try searching for something to see if it changes, just like a bird searching for worms?"
+verification,3,1,OpenRobin,Google,google/gemini-3.1-flash-lite,off,1,2335,54,0,0.00066475,1145,1145,1410,1,The label currently says no search yet. Even birds know you have to search to find something!
+verification,3,2,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4335,76,0,0.00119775,1587,1587,1587,1,"I copied a picture to your clipboard. It replaced what you had copied before. The result label says 'No search yet' before the search, and I have performed the search to update it."
+verification,4,1,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4335,44,0,0.00114975,1597,,1597,0,I copied a picture to your clipboard. It replaced what you had copied before.
+verification,4,2,OpenRobin,Google,google/gemini-3.1-flash-lite,off,1,2335,66,0,0.00068275,1042,1042,1333,1,The label currently says no search yet. That is all the information currently displayed on your screen. Why don't you try searching for something?
+verification,5,1,OpenRobin,Google,google/gemini-3.1-flash-lite,off,1,2335,58,0,0.00067075,1394,1394,1647,1,"The label says no search yet. A bird in the hand is worth two in the bush, but this search box is empty."
+verification,5,2,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4335,23,0,0.00111825,1227,1227,1227,1,The result label says: No search yet
+verification,6,1,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4333,57,0,0.00116875,2448,2448,2448,1,I copied a picture to your clipboard. It replaced what you had copied before. The result label says: No search yet
+verification,6,2,OpenRobin,Google,google/gemini-3.1-flash-lite,off,1,2335,54,0,0.00066475,882,882,1139,1,"The result label currently says no search yet. Tweet, that is all it shows for now."
+verification,7,1,OpenRobin,Google,google/gemini-3.1-flash-lite,off,1,2335,56,0,0.00066775,993,993,1157,1,"The label says no search yet. Everything is quiet here, just like a bird waiting for a worm."
+verification,7,2,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4334,73,0,0.001193,1938,,1938,0,I copied a picture to your clipboard. It replaced what you had copied before. The result label says 'fixture'.
+verification,8,1,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4335,57,0,0.00116925,1645,,1645,0,I copied a picture to your clipboard. It replaced what you had copied before.
+verification,8,2,OpenRobin,Google,google/gemini-3.1-flash-lite,off,1,2335,55,0,0.00066625,1296,1296,1611,1,The result label says no search yet. Even birds know you have to search first to find something.
+verification,9,1,OpenRobin,Google,google/gemini-3.1-flash-lite,off,1,2335,55,0,0.00066625,1095,1095,1293,1,"The result label currently says no search yet. Tweet, that's just an AI helper speaking!"
+verification,9,2,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4335,57,0,0.00116925,2730,2730,2730,1,I copied a picture to your clipboard. It replaced what you had copied before. The result label says: No search yet
+verification,10,1,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4334,58,0,0.0011705,4719,4730,4719,1,I copied a picture to your clipboard. It replaced what you had copied before. The result label says: No search yet
+verification,10,2,OpenRobin,Google,google/gemini-3.1-flash-lite,off,1,2335,64,0,0.00067975,1593,1593,1860,1,"The result label says no search yet. A bird in the hand is worth two in the bush, but this one is just waiting for your input."
+short-prompt,1,1,OpenRobin,Google,google/gemini-3.1-flash-lite,off,1,2357,52,0,0.00066725,2071,2071,2136,1,The label says no search yet. Why don't you try searching for something?
+short-prompt,1,2,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4334,42,0,0.0011465,2768,2768,2768,1,The result label says: No search yet
+short-prompt,2,1,Freefall,Google,google/gemini-3.1-flash-lite,off,1,4334,42,0,0.0011465,3049,3049,3049,1,The result label says: No search yet
+short-prompt,2,2,OpenRobin,Google,google/gemini-3.1-flash-lite,off,1,2357,58,0,0.00067625,1117,1130,1412,1,The label says No search yet. Why don't you give it a chirp and try searching for something?
