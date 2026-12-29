@@ -350,8 +350,44 @@ p {
 }
 #benchmark {
   align-items: center;
-  grid-template-columns: 4fr 5fr;
-  gap: 6%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 40px 6%;
+}
+#benchmark .results,
+#benchmark .limits {
+  align-self: start;
+  border-top: 1px solid var(--rule);
+  padding-top: 22px;
+}
+#benchmark .limits {
+  grid-column: 1 / -1;
+  font-size: 15px;
+}
+#benchmark p + p,
+#benchmark h3 + p {
+  margin-top: 10px;
+}
+#benchmark table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+#benchmark th,
+#benchmark td {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rule);
+}
+#benchmark th:first-child {
+  text-align: left;
+}
+#benchmark tbody th {
+  font-weight: 400;
+}
+#benchmark td {
+  white-space: nowrap;
+  padding-left: 6px;
 }
 #benchmark a {
   display: inline-block;
@@ -502,6 +538,9 @@ video {
   .panel {
     padding: 18px;
   }
+  #benchmark table {
+    font-size: 14px;
+  }
   .info {
     gap: 5%;
   }
@@ -617,6 +656,7 @@ video {
     display: block;
     padding: 45px 0;
   }
+  #benchmark > * + *,
   .info > div:last-child {
     margin-top: 32px;
   }
